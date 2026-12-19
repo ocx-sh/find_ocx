@@ -806,9 +806,9 @@ Measured on the `windows-latest` runner of pull request 13 (CMake 3.25.2, 3.31.1
 
 Measured on the `macos-latest` runner (Apple silicon, target `aarch64-apple-darwin`, Python 3.15 from Homebrew). 494 tests, 0 skipped, 0 failed.
 
-**24.1 `http.server.HTTPServer.server_bind` takes 30 s.** It calls `socket.getfqdn()`, a reverse lookup that stalls on the runner. Every server fixture cost 36 s, which made the dl cases run past 10 minutes. Bind through `socketserver.TCPServer.server_bind` instead.
+**24.1 `http.server.HTTPServer.server_bind` takes 30 s.** It calls `socket.getfqdn()`, a reverse lookup that stalls on the runner. Every server fixture cost 36 s, which made every dl case slow. Bind through `socketserver.TCPServer.server_bind` instead.
 
-**24.2 CMake 3.25.2 failed with curl error 60 on the first macOS run; 3.31.12 and 4.4.6 passed.** The certificate then had no extended key usage and was reached by IP address. The next run added `extendedKeyUsage=serverAuth` (Apple's TLS stack wants it on a server certificate) in the same commit as the lookup fix, and all three legs pass with `TLS_CAINFO`. Which of the two changes cured 3.25.2 was not separated.
+**24.2 CMake 3.25.2 failed with curl error 60 on the first macOS run; 3.31.12 and 4.4.6 passed.** The certificate then had no extended key usage and was reached by IP address. The next run added `extendedKeyUsage=serverAuth` in the same commit as the lookup fix, and all three legs pass with `TLS_CAINFO`. Which of the two changes cured 3.25.2 is not isolated.
 
 **24.3 Passing without change.** `~/Library/Caches` as the default cache root, the unsuffixed `ocx` name, `chmod`, symlink and hardlink member checks, the fake shell scripts.
 

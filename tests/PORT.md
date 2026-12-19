@@ -10,13 +10,13 @@ The case names are the scratch names. A case that cannot run on an operating sys
 the driver exits 77, CTest reports it as skipped, and the reason is the test property `OCX_SKIP_REASON`
 (label `skipped-on-this-os`). A skip is never a pass.
 
-Summary: 148 of 148 ported; 9 skipped on Windows (all for the fake `ocx` or `chmod -x`, see below); none skipped on Linux or macOS; 18 cases added.
+Summary: 148 of 148 ported; 9 skipped on Windows (all for the fake `ocx` or `chmod -x`, see below); none skipped on Linux or macOS; 20 cases added.
 
 ## Skips per platform
 
 | Platform | Cases | Reason |
 |---|---|---|
-| Windows | `contract_extras_tolerated`, `contract_mismatch`, `contract_missing_entry`, `include_alone_runs_nothing`, `reason_core_needs_three_parts`, `reason_exit`, `reason_no_contract`, `reason_not_json` | A shell script cannot stand in for `ocx.exe`, and no portable fake binary exists. The refusals they cover (exit status, not JSON, contract drift) are covered on Windows by the real previous release (`ocx 0.6.8 is below 0.7.0`) and by `reason_did_not_run`. |
+| Windows | `contract_extras_tolerated`, `contract_mismatch`, `contract_missing_entry`, `include_alone_runs_nothing`, `reason_core_needs_three_parts`, `reason_exit`, `reason_no_contract`, `reason_not_json` | A shell script cannot stand in for `ocx.exe`, and no portable fake binary exists. Only the below-0.7.0 refusal (the real previous release) and the did-not-run refusal (`reason_did_not_run`) run on Windows. The exit-status, not-JSON and contract-drift refusals, and the `string(JSON)` and line-ending handling on that path, are unverified on Windows. |
 | Windows | `row2_non_executable_source` | `chmod -x` has no meaning on Windows. |
 
 ## Cases
@@ -184,6 +184,8 @@ Summary: 148 of 148 ported; 9 skipped on Windows (all for the fake `ocx` or `chm
 | `find_explicit_executable/cmake-<version>` | `OCX_EXECUTABLE` through the find module. |
 | `find_exact_version_of_a_prerelease/cmake-<version>` | `find_package(ocx 0.7.0 EXACT)` accepts the canary (version compares by its core). |
 | `find_version_too_high/cmake-<version>` | An unmet version fails REQUIRED with the exit status and the FPHSA message together. |
+| `find_version_too_high_plain_leaves_no_result/cmake-<version>` | An unmet version without REQUIRED is not found, sets no result variable and creates no `ocx::ocx`, even when the variables were set before. |
+| `find_not_found_clears_stale_results/cmake-<version>` | A not-found find clears result variables an earlier find left. |
 | `find_not_found_required_fails/cmake-<version>` | Nothing found and no permission: REQUIRED fails with the `find_ocx:` reason. |
 | `find_not_found_plain_and_quiet_do_not_fail/cmake-<version>` | Plain and QUIET calls do not fail, set no result and download nothing (the server sees no request). |
 | `find_bootstrap_on_permits_the_download/cmake-<version>` | `OCX_BOOTSTRAP=ON` permits the download through the find module. |

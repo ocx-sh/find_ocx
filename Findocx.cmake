@@ -82,3 +82,18 @@ find_package_handle_standard_args(
   REASON_FAILURE_MESSAGE "${__ocx_reason}"
 )
 unset(__ocx_reason)
+
+if(ocx_FOUND)
+  if(NOT CMAKE_SCRIPT_MODE_FILE)
+    if(NOT TARGET ocx::ocx)
+      add_executable(ocx::ocx IMPORTED GLOBAL)
+    endif()
+    set_target_properties(ocx::ocx PROPERTIES IMPORTED_LOCATION "${ocx_EXECUTABLE}")
+  endif()
+else()
+  # An unmet version request leaves no result behind.
+  unset(ocx_EXECUTABLE)
+  unset(ocx_VERSION)
+  unset(ocx_VERSION_FULL)
+  unset(ocx_SOURCE)
+endif()

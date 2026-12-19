@@ -78,6 +78,26 @@ def find_version_too_high(t):
 
 
 @case()
+def find_version_too_high_plain_leaves_no_result(t):
+    t.link_ocx("bin")
+    find(t, "-DFIND_ARGS=9.0", "-DSEED_STALE=ON")
+    t.assert_ok()
+    for prefix in ("TOP", "SUB"):
+        found, exe, version, full, source, target = line(t, prefix)
+        t.expect(found == "FALSE", f"{prefix}: ocx_FOUND is {found}")
+        t.expect((exe, version, full, source, target) == ("",) * 5, f"{prefix}: a result is set: {exe} {version} {full} {source} {target}")
+
+
+@case()
+def find_not_found_clears_stale_results(t):
+    t.path = []
+    find(t, "-DFIND_ARGS=0.7", "-DSEED_STALE=ON")
+    t.assert_ok()
+    found, exe, version, full, source, _ = line(t, "TOP")
+    t.expect(found == "FALSE" and (exe, version, full, source) == ("",) * 4, f"stale result survived: {exe} {version} {full} {source}")
+
+
+@case()
 def find_not_found_required_fails(t):
     t.path = []
     find(t, "-DFIND_ARGS=0.7;REQUIRED")
