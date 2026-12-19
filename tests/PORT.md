@@ -466,6 +466,7 @@ CMake knows none of the Visual Studio generators the runner has.
 | `status_not_json/cmake-<version>` | `ocx status` printing text is a refusal that names no group list (a split of `status_not_a_report`). |
 | `surf_compiler_env_bare_fails/cmake-<version>` | A compiler named `CC=zig cc` in a preset's `environment` is not found: CMake looks `CC` up on the process `PATH`, not on `CMAKE_PROGRAM_PATH`. |
 | `surf_compiler_env_absolute/cmake-<version>` | `CC` with the absolute link path configures twice without `--fresh`, at the price of hard-coding the link layout. |
+| `surf_provider_digest_join_real/cmake-<version>` | The digest join of `ocx_dependency_provider` without a fake ocx (runs on Windows): the zig binding of another group adds no row to `Python3_ROOT`. |
 | `surf_compiler_preamble_recipe/cmake-<version>` | The documented recipe: the include file names the compiler after `ocx_toolchain`; a second preset configure needs no `--fresh`, and the program builds and runs. |
 
 `offline_warm` (ported, in the table) is the replacement of the `Offline determinism` CI job of the 0.6 module: a

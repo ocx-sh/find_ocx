@@ -306,6 +306,19 @@ def surf_provider_python3(t):
     cache_has(t, rf"^Python3_ROOT:PATH={served_re(t, 'deps', 'Python3', PY_SUB)}$")
 
 
+# The same join without a fake ocx, so it runs on Windows: the zig binding of another group shares the
+# report, and none of its rows may reach Python3_ROOT (a single prefix, no ';').
+@case(needs="warm")
+def surf_provider_digest_join_real(t):
+    t.project_files("surf")
+    t.plain(HEAD + "find_package(Python3 3.8 REQUIRED COMPONENTS Interpreter)\n")
+    t.preamble("ocx_dependency_provider(GROUPS toolchain deps)\n")
+    t.conf(t.top_level())
+    t.assert_ok()
+    cache_has(t, rf"^Python3_ROOT:PATH={served_re(t, 'deps', 'Python3', PY_SUB)}$")
+    cache_has(t, r"^Python3_ROOT:PATH=[^;]*$")
+
+
 @case(needs="warm")
 def surf_provider_quiet(t):
     surf_python3(t, "3.8 QUIET COMPONENTS Interpreter")

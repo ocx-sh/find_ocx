@@ -1035,6 +1035,9 @@ def run_case(entry, cfg):
         return "skip", platform_skip
     t = T(cfg, entry["name"])
     if entry["needs"] == "warm":
+        warm = Path(cfg.warm) if cfg.warm else None
+        if warm is None or not any((warm / "packages").glob("*")):
+            return "fail", f"the warm store is missing or empty ({cfg.warm}); run the warm_store/setup fixture first"
         t.ocx_home = cfg.warm
     status, text = "pass", ""
     try:

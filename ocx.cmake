@@ -365,6 +365,7 @@ The groups are required: the module chooses none for you.
   ``<X>_ROOT`` is set from the rows as for ``ROOT`` of :command:`ocx_package`: a cache entry, and ``<X>_DIR`` is dropped from the cache when the value changes.
   The binding wins over a ``-D<X>_ROOT`` of the caller: the entry is written with ``FORCE``, so leave the package out of ``GROUPS`` to choose the prefix yourself.
   A project link keeps its path when the package behind a binding changes, so the module resolves each prefix to the directory the link points to before it compares: ``<X>_ROOT`` holds that directory.
+  The digests behind the binding are kept in the internal cache entry ``__OCX_ROOT_KEY_<X>``, which is the only entry besides ``<X>_ROOT``: CMake before 4.4 does not resolve a Windows project link, so the digests tell a package change.
   Then ``find_package(<X> <arguments> BYPASS_PROVIDER)`` runs with the arguments as they came, so a version, ``REQUIRED``, ``QUIET`` and ``COMPONENTS`` reach CMake.
   Any other name, and any method but ``FIND_PACKAGE``, falls through to CMake untouched.
   A binding whose rows are missing or deferred is refused with the fix.
