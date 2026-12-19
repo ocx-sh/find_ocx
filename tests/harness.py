@@ -412,7 +412,7 @@ class Fixture:
             "releases": rows,
         }
         text = json.dumps(doc, indent=1) + (" " * pad)
-        (self.root / f"{name}.json").write_text(text, encoding="utf-8")
+        (self.root / f"{name}.json").write_bytes(text.encode())
         return text
 
     def good_sha(self):
@@ -484,13 +484,13 @@ class Fixture:
         directory = "hashed-bad" if changed else "hashed"
         (self.root / directory).mkdir(exist_ok=True)
         body = text.replace("stable", "stablf", 1) if changed else text
-        (self.root / directory / f"{digest}.json").write_text(body, encoding="utf-8")
+        (self.root / directory / f"{digest}.json").write_bytes(body.encode())
         return f"{self.url}/{directory}/{digest}.json"
 
     def short_hex_manifest(self):
         """The good manifest under a name that looks like a hash but is not a sha256 pin."""
         text = self.manifest("m-good", [self.row("good")])
-        (self.root / "beef.json").write_text(text, encoding="utf-8")
+        (self.root / "beef.json").write_bytes(text.encode())
         return f"{self.url}/beef.json"
 
 

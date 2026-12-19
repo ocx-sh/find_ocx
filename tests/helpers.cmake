@@ -6,7 +6,7 @@
 # Wall-clock bound for every test; a ctest --timeout on the CI line covers
 # anything registered outside these helpers.
 if(NOT DEFINED OCX_TEST_TIMEOUT)
-  set(OCX_TEST_TIMEOUT 600)
+  set(OCX_TEST_TIMEOUT 180)
 endif()
 
 # Probes the leg's cmake for its full version and sets <out_var> to a
