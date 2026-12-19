@@ -14,6 +14,9 @@ A download takes the archive from the URL of the manifest row and checks its sha
 That sha256 is the security boundary, and it ships inside the file you vendored and review.
 A refused download leaves nothing in the cache.
 
+The module never runs `ocx self setup` and never edits `PATH` or a shell profile.
+A downloaded binary stays in the module cache.
+
 ## A manifest of your own {#custom-manifest}
 
 `OCX_INSTALL_DIST_URL` replaces the snapshot.

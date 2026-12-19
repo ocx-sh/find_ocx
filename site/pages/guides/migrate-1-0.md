@@ -24,7 +24,7 @@ This page replaces the guide for the move from 0.3 to 0.4, and the pages it name
 <!-- doc-norun: a search of your own tree, the pattern lists the silent names of the tables below -->
 
 ```bash-norun
-grep -rnE 'OCX_[A-Za-z0-9]+_(RUN|PATHS|ENV_|CONTENT)|OCX_(INDEX|FROZEN|DEFAULT_PLATFORM|PROJECT_FILE)|OCX_VERSION_STRING' CMakeLists.txt cmake CMakePresets.json
+grep -rnE 'OCX_[A-Za-z0-9_]+_(RUN|PATHS|ENV_|CONTENT)|OCX_(INDEX|FROZEN|DEFAULT_PLATFORM|PROJECT_FILE)|OCX_VERSION_STRING|OCX_(HOME|OFFLINE|JOBS|REMOTE|MIRRORS|INSECURE_REGISTRIES|DEFAULT_REGISTRY|MANAGED_CONFIG|PATCHES|PATCH_SNAPSHOT|SIGSTORE_TRUSTED_ROOT|CONFIG|NO_CONFIG)\b' CMakeLists.txt cmake CMakePresets.json
 ```
 
 <!-- /doc-norun -->
@@ -37,6 +37,8 @@ grep -rnE 'OCX_[A-Za-z0-9]+_(RUN|PATHS|ENV_|CONTENT)|OCX_(INDEX|FROZEN|DEFAULT_P
 | Floor ocx 0.6 | ocx 0.7.0 or later. A candidate below it is rejected, and the download of a version below it is refused. |
 | `OCX_BOOTSTRAP=ALWAYS` | Refused: `OCX_BOOTSTRAP is 'ALWAYS', which is neither ON nor OFF`. Use `ocx_bootstrap(FORCE)` or `OCX_INSTALL_FORCE=1`, and `OCX_INSTALL_VERSION` to pin. |
 | `ocx_bootstrap(DIST_MANIFEST <file>)` and a `file://` manifest or mirror | Refused: `ocx_bootstrap: unexpected arguments: DIST_MANIFEST;<file>` and `is not an https URL`. Serve the manifest over https with `OCX_INSTALL_DIST_URL`, or name the binary with `OCX_EXECUTABLE`. |
+| A relative path in `OCX_BOOTSTRAP_CACHE` or `OCX_INSTALL_CA_BUNDLE` | Refused: `the ocx cache root '<path>' is not an absolute path without a semicolon` and `OCX_INSTALL_CA_BUNDLE=<path> is not a file`. Pass an absolute path. |
+| The cache of bootstrapped binaries under `find_ocx`, and the `<build>/_ocx/cache` fallback | The module keeps its files in `find_ocx/v1` below the cache root. A host with no cache directory has no fallback in the build tree: the download is refused until you set `OCX_BOOTSTRAP_CACHE`. |
 | `OCX_EXECUTABLE` as a cached result | An input only. The results are `ocx_EXECUTABLE`, `ocx_VERSION`, `ocx_VERSION_FULL` and `ocx_SOURCE`. |
 | `OCX_VERSION_STRING` and the other results of `find_package(ocx)` | `ocx_FOUND`, `ocx_EXECUTABLE`, `ocx_VERSION`, `ocx_VERSION_FULL` and `ocx_SOURCE`. The target `ocx::ocx` stays. The old names are silent. |
 
@@ -49,12 +51,12 @@ grep -rnE 'OCX_[A-Za-z0-9]+_(RUN|PATHS|ENV_|CONTENT)|OCX_(INDEX|FROZEN|DEFAULT_P
 | `BINS <tool>...` | `TOOLS <tool>...`. With `TARGETS` the names are executables. Refused with the usage message. |
 | `PLATFORM <p>` on a project | Refused with the usage message. Use `ocx_package(... ROOT PLATFORM <p>)` for content of another platform. |
 | `PULL` keyword and `OCX_PULL` | The keyword is refused with the usage message. `OCX_PULL` is refused: `OCX_PULL was removed: configure moves no package bytes`. Use `TARGETS`, a build, or `ocx pull`. |
-| `CONFIG`, `NO_CONFIG` and `PATCH_SNAPSHOT` | Refused with the usage message. The environment of the build reaches ocx, and ocx's own configuration applies. |
+| `CONFIG`, `NO_CONFIG` and `PATCH_SNAPSHOT` | Refused with the usage message on `ocx_project`. Not refused on `ocx_package`, where they are read as package identifiers (next table). The environment of the build reaches ocx, and ocx's own configuration applies. |
 | `ocx lock --check` on every call | One `ocx status` per project file. A stale or missing lock is refused with `run: ocx --project <dir> lock`. |
 | `OCX_<NAME>_RUN` and `OCX_<NAME>_RUN_<BIN>` | `<name>_RUN`, one prefix per call, and the tool name follows it. The old names are silent, and `${OCX_TOOLS_RUN} jq` expands to a bare `jq`. |
 | `OCX_<NAME>_PATHS`, `OCX_<NAME>_ENV_<KEY>`, `OCX_<NAME>_ENV_KEYS` and `OCX_<NAME>_CONTENT` | `TARGETS` for tools and `ROOT` for prefixes. The old names are silent. |
 | `ocx_package(NAME <n> PACKAGE <id> ...)` | `ocx_package(<name> PACKAGES <id>...)`. The old form is refused: `ocx_package: expected exactly one name before the keywords`. |
-| `BINS`, `NO_ROOT`, `INDEX`, `NO_INDEX` and `PULL` after `PACKAGES` | Not refused. Each word is read as one more package identifier, and ocx rejects it when the tool first runs. Use `TOOLS` with `TARGETS`, and `ROOT` only when you need `<name>_ROOT`. |
+| `BINS`, `NO_ROOT`, `INDEX`, `NO_INDEX`, `PULL`, `CONFIG`, `NO_CONFIG` and `PATCH_SNAPSHOT` after `PACKAGES` | Not refused. Each word is read as one more package identifier, and ocx rejects it when the tool first runs. Use `TOOLS` with `TARGETS`, and `ROOT` only when you need `<name>_ROOT`. |
 | `<name>_ROOT` set by default | Set only with `ROOT`. |
 | Same `NAME` twice with different arguments is an error | A second call with the same `<name>` is allowed. For `TARGETS`, a different file for the same `<name>::<tool>` is refused. |
 
@@ -68,6 +70,8 @@ grep -rnE 'OCX_[A-Za-z0-9]+_(RUN|PATHS|ENV_|CONTENT)|OCX_(INDEX|FROZEN|DEFAULT_P
 | `OCX_INDEX` and `OCX_FROZEN` | No longer read, and silent. Use `OCX_ARGS`, as in [Build offline or frozen](offline-and-frozen.md). |
 | `OCX_DEFAULT_PLATFORM` | No longer read, and silent. Pass `PLATFORM` to `ocx_package`. |
 | `OCX_AUTH_*` and `OCX_MIRRORS` handled by the module | The module reads none of them. ocx reads them from the environment of the build. |
+| The CMake variables `OCX_HOME`, `OCX_OFFLINE`, `OCX_JOBS`, `OCX_REMOTE`, `OCX_MIRRORS`, `OCX_INSECURE_REGISTRIES`, `OCX_DEFAULT_REGISTRY`, `OCX_MANAGED_CONFIG`, `OCX_PATCHES`, `OCX_CONFIG`, `OCX_NO_CONFIG`, `OCX_PATCH_SNAPSHOT` and `OCX_SIGSTORE_TRUSTED_ROOT` | No longer read, and silent. A preset that set one as a cache variable, such as `OCX_OFFLINE=ON`, no longer changes the build. Only the environment of the build reaches ocx, so export the variable there. A root flag goes through `OCX_ARGS`, for example `--offline`. |
+| `ocx_policy` called twice with different keywords, and the call placed before the first `ocx_project` | 0.4 made a differing repeat a fatal error and wanted the call first. In 1.0 a later call replaces the earlier one and applies to the commands that follow, and a call without keywords withdraws the policy. Nothing is refused. |
 | `ocx_policy(SIGSTORE_TRUSTED_ROOT <file>)` | Refused: `ocx_policy: unexpected arguments: SIGSTORE_TRUSTED_ROOT;<file>`. Only `ALLOW_UNVERIFIED` and `ALLOW_YANKED` remain, and this page names no replacement for the trusted root. |
 | The table of hints for exit codes 64 to 87 | Three mapped cases: 75, 74 with an `extra_ca_` detail and the two lock slugs. Every other code prints the message of ocx. |
 
