@@ -474,6 +474,13 @@ CMake knows none of the Visual Studio generators the runner has.
 | `removed_results_cache_and_read/cmake-<version>` | The cache entries of `OCX_<NAME>_RUN` and kin are removed by the call, and a read of one fails in 13 forms (a function, a subdirectory, `if(DEFINED)`, a deferred call, `cmake -P`, a fresh tree, `ocx_package`). |
 | `removed_names_documented_stay/cmake-<version>` | No variable or keyword that `ocx.cmake` documents is in the lists of removed names, and a call with every 1.0 keyword and variable passes. |
 | `dl_file_url_names_binary_pair/cmake-<version>` | A `file://` manifest or mirror is refused with the `OCX_INSTALL_BINARY` pair named; an `http://` URL keeps its text. |
+| `bootstrap_force_skips_pin/cmake-<version>` | `ocx_bootstrap(FORCE)` skips an inherited `OCX_BINARY_PIN` as it skips `PATH`. |
+| `bootstrap_install_force_values/cmake-<version>` | `OCX_INSTALL_FORCE` of `1`, `true` or `yes` in any case, as a variable or in the environment, skips `PATH` and the pin. |
+| `bootstrap_install_force_other_values/cmake-<version>` | Any other value (`ON`, `0`, `no`, `2`) leaves discovery alone. |
+| `bootstrap_second_call_same_request/cmake-<version>` | A second `ocx_bootstrap()` gives the same result, also with a `VERSION` that names the resolved core or full version. |
+| `bootstrap_second_call_other_version/cmake-<version>` | A second call with another `VERSION` is refused with the fix `pass FORCE`; with `FORCE` the request is checked against the sources again. |
+| `error_timeout_install_calls/cmake-<version>` | The long limit reaches `ocx env` and `ocx package env` (through the seam `__OCX_T_INSTALL_TIMEOUT`). |
+| `root_platform_libc_verbatim/cmake-<version>` | A libc-qualified `PLATFORM` reaches `ocx package env -p` as one unchanged argument. |
 | `fake_ocx/setup` | The CTest fixture that compiles `tests/ocxfake.c` into `build/fake/` once per run; every case that declares `needs="fake"` requires it. |
 
 `offline_warm` (ported, in the table) is the replacement of the `Offline determinism` CI job of the 0.6 module: a

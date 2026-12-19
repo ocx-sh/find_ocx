@@ -604,6 +604,62 @@ def bootstrap_force_skips_discovery(t):
 
 
 @case()
+def bootstrap_force_skips_pin(t):
+    t.env["OCX_BINARY_PIN"] = t.canary
+    t.configure("-DBOOT_ARGS=FORCE")
+    t.assert_refused(BELOW_FLOOR)
+
+
+@case()
+def bootstrap_install_force_values(t):
+    # 1, true and yes in any case act like the FORCE argument: PATH and the inherited pin are skipped
+    t.link_ocx("bin")
+    for value in ("1", "true", "TRUE", "yes", "Yes"):
+        t.configure(f"-DOCX_INSTALL_FORCE={value}")
+        t.assert_refused(BELOW_FLOOR)
+    t.env["OCX_INSTALL_FORCE"] = "1"
+    t.configure()
+    t.assert_refused(BELOW_FLOOR)
+    del t.env["OCX_INSTALL_FORCE"]
+    t.path = []
+    t.env["OCX_BINARY_PIN"] = t.canary
+    t.configure("-DOCX_INSTALL_FORCE=yes")
+    t.assert_refused(BELOW_FLOOR)
+
+
+@case()
+def bootstrap_install_force_other_values(t):
+    # any other value leaves discovery alone
+    link = t.link_ocx("bin")
+    for value in ("ON", "0", "no", "2"):
+        t.configure(f"-DOCX_INSTALL_FORCE={value}")
+        t.assert_result(link, "path")
+
+
+@case()
+def bootstrap_second_call_same_request(t):
+    link = t.link_ocx("bin")
+    t.configure("-DMODE=again")
+    t.assert_ok()
+    t.assert_out(f"AGAIN exe={link} full={t.canary_full} source=path")
+    t.configure("-DMODE=again", f"-DBOOT_ARGS=VERSION;{t.canary_core}")
+    t.assert_out(f"AGAIN exe={link} full={t.canary_full} source=path")
+    t.configure("-DMODE=again", f"-DBOOT_ARGS=VERSION;{t.canary_full}")
+    t.assert_out("source=path")
+
+
+@case()
+def bootstrap_second_call_other_version(t):
+    t.link_ocx("bin")
+    t.configure("-DMODE=again", "-DBOOT_ARGS=VERSION;0.7.1")
+    t.assert_refused(f"ocx {t.canary_full} is already resolved, not the requested 0.7.1")
+    t.assert_out(f"Fix: pass FORCE, or ask for {t.canary_core}")
+    # FORCE resolves again, so the request is checked against the sources, not against the first call
+    t.configure("-DMODE=again", "-DBOOT_ARGS=FORCE;VERSION;0.7.1")
+    t.assert_refused("lists no ocx 0.7.1 for")
+
+
+@case()
 def bootstrap_version_ok(t):
     link = t.link_ocx("bin")
     t.configure("-DBOOT_ARGS=VERSION;0.7.0")

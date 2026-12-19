@@ -905,6 +905,16 @@ def root_platform(t):
 
 
 @case(needs="fake")
+def root_platform_libc_verbatim(t):
+    # a libc-qualified platform reaches ocx as one argument, unchanged; ocx decides whether it matches
+    t.wrap(log=True)
+    t.env["ID"] = ninja(t)
+    t.mk('ocx_package(Foo PACKAGES "$ENV{ID}" ROOT PLATFORM linux/arm64+libc.musl)\n')
+    t.conf()
+    t.expect(t.log_count(r"package env -p linux/arm64\+libc\.musl ocx\.sh") == 1, "expected one 'package env -p linux/arm64+libc.musl' call")
+
+
+@case(needs="fake")
 def root_bad_platform(t):
     t.wrap(log=True)
     t.env["ID"] = ninja(t)
@@ -1657,6 +1667,20 @@ def error_timeout(t):
     t.conf()
     t.assert_refused("ocx status did not finish: Process terminated due to timeout (limit 1 s)")
     t.assert_out("Fix: run the configure again")
+
+
+@case(needs="fake")
+def error_timeout_install_calls(t):
+    # the long limit of `ocx env` and `ocx package env` (1800 s in the module) reaches the call
+    t.fixture("basic")
+    t.wrap(on=[("* env*", t.answer(sleep=30))])
+    t.mk('set(__OCX_T_INSTALL_TIMEOUT 1)\nocx_project(dev FILE "${PROJ}" TARGETS)\n')
+    t.conf()
+    t.assert_refused("ocx env did not finish: Process terminated due to timeout (limit 1 s)")
+    t.env["ID"] = ninja(t)
+    t.mk('set(__OCX_T_INSTALL_TIMEOUT 1)\nocx_package(Foo PACKAGES "$ENV{ID}" ROOT)\n')
+    t.conf()
+    t.assert_refused("ocx package env did not finish: Process terminated due to timeout (limit 1 s)")
 
 
 @case(needs="warm+fake")
