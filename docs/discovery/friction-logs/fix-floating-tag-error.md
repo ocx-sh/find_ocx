@@ -98,7 +98,7 @@ ocx_package(NAME jq PACKAGE ocx.sh/jqlang/jq:latest)
 
 $ ocx package exec ocx.sh/kitware/cmake:4 -- cmake -S . -B build
 ```
--- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+-- find_ocx: using ocx from PATH (<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
 CMake Error at cmake/ocx.cmake:1095 (message):
   find_ocx: ocx_package jq: 'ocx.sh/jqlang/jq:latest' is floating and no
   index snapshot is in effect - resolution is not reproducible
@@ -202,10 +202,10 @@ c295300441831e002c0ba54df8e6126cdd4064c63be2464bdc6b68d0012beec6.json
 
 $ rm -rf build; ocx package exec ocx.sh/kitware/cmake:4 -- cmake -S . -B build
 ```
--- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+-- find_ocx: using ocx from PATH (<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
 -- Configuring done (0.0s)
 -- Generating done (0.0s)
--- Build files have been written to: /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-fix-floating-tag-error/proj/build
+-- Build files have been written to: <scratch>/friction-fix-floating-tag-error/proj/build
 [exit 0]
 ```
 
@@ -244,7 +244,7 @@ $ cat .ocx/ocx.sh/p/jqlang/jq.json | head -c 800; ls build; grep -i jq build/CMa
 CMakeFiles
 cmake_install.cmake
 Makefile
-OCX_JQ_RUN:INTERNAL=/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-fix-floating-tag-error/ocxhome/packages/ocx.sh/sha256/03/ea6ed6709a4e7a2331fc356f6baee9/content/bin/cmake;-E;env;OCX_PROJECT=;OCX_HOME=/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-fix-floating-tag-error/ocxhome;/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx;--index;/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-fix-floating-tag-error/proj/.ocx;--frozen;package;exec;ocx.sh/jqlang/jq:latest;--
+OCX_JQ_RUN:INTERNAL=<scratch>/friction-fix-floating-tag-error/ocxhome/packages/ocx.sh/sha256/03/ea6ed6709a4e7a2331fc356f6baee9/content/bin/cmake;-E;env;OCX_PROJECT=;OCX_HOME=<scratch>/friction-fix-floating-tag-error/ocxhome;<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx;--index;<scratch>/friction-fix-floating-tag-error/proj/.ocx;--frozen;package;exec;ocx.sh/jqlang/jq:latest;--
 __OCX_R_JQ_FP:INTERNAL=c48687240f0647da0110a4899337bb5d7f55d2f4578290b58ba0849db3a579f9
 __OCX_R_JQ_GUARD:INTERNAL=
 [exit 0]
@@ -267,10 +267,10 @@ I guessed `1` as the value (fresh build dir, because the knobs are sticky per bu
 
 $ rm -rf build2; OCX_FROZEN=1 OCX_OFFLINE=1 ocx package exec ocx.sh/kitware/cmake:4 -- cmake -S . -B build2
 ```
--- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+-- find_ocx: using ocx from PATH (<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
 -- Configuring done (0.0s)
 -- Generating done (0.0s)
--- Build files have been written to: /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-fix-floating-tag-error/proj/build2
+-- Build files have been written to: <scratch>/friction-fix-floating-tag-error/proj/build2
 [exit 0]
 ```
 
@@ -278,7 +278,7 @@ $ grep -E "OCX_(FROZEN|OFFLINE|INDEX)" build2/CMakeCache.txt; echo; grep -c . bu
 ```
 OCX_FROZEN:STRING=1
 OCX_OFFLINE:STRING=1
-OCX_JQ_RUN:INTERNAL=/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-fix-floating-tag-error/ocxhome/packages/ocx.sh/sha256/03/ea6ed6709a4e7a2331fc356f6baee9/content/bin/cmake;-E;env;OCX_PROJECT=;OCX_HOME=/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-fix-floating-tag-error/ocxhome;OCX_OFFLINE=1;OCX_FROZEN=1;/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx;--index;/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-fix-floating-tag-error/proj/.ocx;--frozen;package;exec;ocx.sh/jqlang/jq:latest;--
+OCX_JQ_RUN:INTERNAL=<scratch>/friction-fix-floating-tag-error/ocxhome/packages/ocx.sh/sha256/03/ea6ed6709a4e7a2331fc356f6baee9/content/bin/cmake;-E;env;OCX_PROJECT=;OCX_HOME=<scratch>/friction-fix-floating-tag-error/ocxhome;OCX_OFFLINE=1;OCX_FROZEN=1;<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx;--index;<scratch>/friction-fix-floating-tag-error/proj/.ocx;--frozen;package;exec;ocx.sh/jqlang/jq:latest;--
 
 127
 ocx.sh/jqlang/jq:latest
@@ -324,7 +324,7 @@ Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
 $ ocx --index .ocx --frozen package exec ocx.sh/jqlang/jq:latest -- jq --version
 ```
 Package 'ocx.sh/jqlang/jq:latest' not found locally, pulling.
-Downloading layer sha256:88ad916b0507 to /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-fix-floating-tag-error/ocxhome/temp/9c13e7a59201751a36e83176bff4a013
+Downloading layer sha256:88ad916b0507 to <scratch>/friction-fix-floating-tag-error/ocxhome/temp/9c13e7a59201751a36e83176bff4a013
 jq-1.8.2
 [exit 0]
 ```
@@ -340,7 +340,7 @@ The pin-and-freeze guide says `OCX_ALLOW_FLOATING` prints the digests once. I tr
 
 $ ocx package exec ocx.sh/kitware/cmake:4 -- cmake -DOCX_ALLOW_FLOATING=ON -S . -B build
 ```
--- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+-- find_ocx: using ocx from PATH (<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
 CMake Warning at cmake/ocx.cmake:1186 (message):
   find_ocx: ocx_package jq: 'ocx.sh/jqlang/jq:latest' is lazy AND floating -
   the tag resolves on first execution and can drift; add PINS, an index
@@ -351,7 +351,7 @@ Call Stack (most recent call first):
 
 -- Configuring done (0.0s)
 -- Generating done (0.0s)
--- Build files have been written to: /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-fix-floating-tag-error/proj2/build
+-- Build files have been written to: <scratch>/friction-fix-floating-tag-error/proj2/build
 [exit 0]
 ```
 

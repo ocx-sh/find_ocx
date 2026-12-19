@@ -418,11 +418,11 @@ PreviousRun workspace tools from ocx.tomlNextUse find_package with find_ocx
 $ mkdir -p proj/cmake dl && cd dl && gh release download v0.3.0 -R ocx-sh/find_ocx && ls -la && sha256sum -c SHA256SUMS && cp ocx.cmake Findocx.cmake ../proj/cmake/
 ````
 total 100
-drwxr-xr-x 2 mherwig mherwig   100 Oct 10 18:44 .
-drwxr-xr-x 5 mherwig mherwig   160 Oct 10 18:44 ..
--rw-r--r-- 1 mherwig mherwig  2891 Oct 10 18:44 Findocx.cmake
--rw-r--r-- 1 mherwig mherwig 90806 Oct 10 18:44 ocx.cmake
--rw-r--r-- 1 mherwig mherwig   156 Oct 10 18:44 SHA256SUMS
+drwxr-xr-x 2 <user> <user>   100 Oct 10 18:44 .
+drwxr-xr-x 5 <user> <user>   160 Oct 10 18:44 ..
+-rw-r--r-- 1 <user> <user>  2891 Oct 10 18:44 Findocx.cmake
+-rw-r--r-- 1 <user> <user> 90806 Oct 10 18:44 ocx.cmake
+-rw-r--r-- 1 <user> <user>   156 Oct 10 18:44 SHA256SUMS
 Findocx.cmake: OK
 ocx.cmake: OK
 ````
@@ -465,8 +465,8 @@ Options:
 
 $ which cmake ninja jq; cmake --version | head -1
 ````
-/home/mherwig/dev/find_ocx/.ocx/toolchain/links/default/cmake/content/bin/cmake
-/home/mherwig/dev/find_ocx/.ocx/toolchain/links/default/ninja/content/ninja
+<home>/dev/find_ocx/.ocx/toolchain/links/default/cmake/content/bin/cmake
+<home>/dev/find_ocx/.ocx/toolchain/links/default/ninja/content/ninja
 /usr/sbin/jq
 cmake version 3.31.12
 ````
@@ -475,15 +475,15 @@ $ ocx package install -p linux/amd64 ocx.sh/jqlang/jq:1.8.2
 ````
 Installing packages: ocx.sh/jqlang/jq:1.8.2
 pulling count=1
-Downloading layer sha256:88ad916b0507 to /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-find-package-sees-ocx-content/ocxhome/temp/9c13e7a59201751a36e83176bff4a013
+Downloading layer sha256:88ad916b0507 to <scratch>/friction-find-package-sees-ocx-content/ocxhome/temp/9c13e7a59201751a36e83176bff4a013
 Package                 Version                 Path                                                                                                                                                                                 
-ocx.sh/jqlang/jq:1.8.2  ocx.sh/jqlang/jq:1.8.2  /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-find-package-sees-ocx-content/ocxhome/symlinks/ocx.sh/jqlang/jq/candidates/1.8.2
+ocx.sh/jqlang/jq:1.8.2  ocx.sh/jqlang/jq:1.8.2  <scratch>/friction-find-package-sees-ocx-content/ocxhome/symlinks/ocx.sh/jqlang/jq/candidates/1.8.2
 ````
 
 $ ocx package exec ocx.sh/kitware/cmake:4 -- cmake --version
 ````
 Package 'ocx.sh/kitware/cmake:4' not found locally, pulling.
-Downloading layer sha256:61c5ceac1af3 to /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-find-package-sees-ocx-content/ocxhome/temp/5d1c38a94867e65acad24f47e861cc47
+Downloading layer sha256:61c5ceac1af3 to <scratch>/friction-find-package-sees-ocx-content/ocxhome/temp/5d1c38a94867e65acad24f47e861cc47
 cmake version 4.4.4
 
 CMake suite maintained and supported by Kitware (kitware.com/cmake).
@@ -512,7 +512,7 @@ pulling count=1
         "jq"
       ]
     },
-    "path": "/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-find-package-sees-ocx-content/ocxhome/symlinks/ocx.sh/jqlang/jq/candidates/1.8.2"
+    "path": "<scratch>/friction-find-package-sees-ocx-content/ocxhome/symlinks/ocx.sh/jqlang/jq/candidates/1.8.2"
   }
 }
 ````
@@ -576,10 +576,10 @@ message(STATUS "JQ_EXE=${JQ_EXE}")
 
 $ ocx package exec ocx.sh/kitware/cmake:4 -- cmake -S . -B build
 ````
--- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+-- find_ocx: using ocx from PATH (<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
 -- jq_ROOT={
   "kind" : "package",
-  "path" : "/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-find-package-sees-ocx-content/ocxhome/packages/ocx.sh/sha256/91/3ff41f5e643a73c17a2e560e349d8e"
+  "path" : "<scratch>/friction-find-package-sees-ocx-content/ocxhome/packages/ocx.sh/sha256/91/3ff41f5e643a73c17a2e560e349d8e"
 }/content
 -- JQ_EXE=/usr/sbin/jq
 -- Configuring done (0.0s)
@@ -608,7 +608,7 @@ CMake Warning:
   Value of __OCX_R_JQ_GUARD contained a newline; truncating
 
 
--- Build files have been written to: /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-find-package-sees-ocx-content/proj/build
+-- Build files have been written to: <scratch>/friction-find-package-sees-ocx-content/proj/build
 ````
 
 $ env | grep -i ocx | sed "s/=.*//"; which ocx; ocx version
@@ -622,14 +622,14 @@ GRAFANA_URL
 OCX_HOME
 PATH
 OLDPWD
-/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx
+<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx
 0.6.5
 ````
 
 $ ocx package which ocx.sh/jqlang/jq:1.8.2
 ````
 Package                 Kind     Path                                                                                                                                                                                               
-ocx.sh/jqlang/jq:1.8.2  package  /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-find-package-sees-ocx-content/ocxhome/packages/ocx.sh/sha256/91/3ff41f5e643a73c17a2e560e349d8e
+ocx.sh/jqlang/jq:1.8.2  package  <scratch>/friction-find-package-sees-ocx-content/ocxhome/packages/ocx.sh/sha256/91/3ff41f5e643a73c17a2e560e349d8e
 ````
 
 $ ocx package which --help
@@ -680,7 +680,7 @@ $ ocx --json package which ocx.sh/jqlang/jq:1.8.2
 ````
 {
   "ocx.sh/jqlang/jq:1.8.2": {
-    "path": "/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-find-package-sees-ocx-content/ocxhome/packages/ocx.sh/sha256/91/3ff41f5e643a73c17a2e560e349d8e",
+    "path": "<scratch>/friction-find-package-sees-ocx-content/ocxhome/packages/ocx.sh/sha256/91/3ff41f5e643a73c17a2e560e349d8e",
     "kind": "package"
   }
 }
@@ -738,20 +738,20 @@ PreviousCommandsNextFindocx.cmake
 
 $ rm -rf build && ocx package exec ocx.sh/kitware/cmake:4 -- cmake -S . -B build -DOCX_BOOTSTRAP=ALWAYS
 ````
--- find_ocx: using bootstrapped ocx 0.3.11 (/home/mherwig/.cache/find_ocx/0.3.11/x86_64-unknown-linux-musl/ocx)
--- jq_ROOT=/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-find-package-sees-ocx-content/ocxhome/packages/ocx.sh/sha256/91/3ff41f5e643a73c17a2e560e349d8e/content
+-- find_ocx: using bootstrapped ocx 0.3.11 (<home>/.cache/find_ocx/0.3.11/x86_64-unknown-linux-musl/ocx)
+-- jq_ROOT=<scratch>/friction-find-package-sees-ocx-content/ocxhome/packages/ocx.sh/sha256/91/3ff41f5e643a73c17a2e560e349d8e/content
 -- JQ_EXE=/usr/sbin/jq
 -- Configuring done (0.2s)
 -- Generating done (0.0s)
--- Build files have been written to: /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-find-package-sees-ocx-content/proj/build
+-- Build files have been written to: <scratch>/friction-find-package-sees-ocx-content/proj/build
 ````
 
 $ ls -la ocxhome/packages/ocx.sh/sha256/91/3ff41f5e643a73c17a2e560e349d8e/content
 ````
 total 2216
-drwxr-xr-x 2 mherwig mherwig      60 Oct 10 18:44 .
-drwxr-xr-x 4 mherwig mherwig     180 Oct 10 18:44 ..
--rwxr-xr-x 2 mherwig mherwig 2267912 Jul 24  2006 jq
+drwxr-xr-x 2 <user> <user>      60 Oct 10 18:44 .
+drwxr-xr-x 4 <user> <user>     180 Oct 10 18:44 ..
+-rwxr-xr-x 2 <user> <user> 2267912 Jul 24  2006 jq
 ````
 
 $ txt.sh https://ocx.sh/integrations/cmake/concepts/how-it-works/
@@ -910,14 +910,14 @@ message(STATUS "jq_FOUND=${jq_FOUND}")
 
 $ rm -rf build && ocx package exec ocx.sh/kitware/cmake:4 -- cmake -S . -B build -DOCX_BOOTSTRAP=ALWAYS --log-level=VERBOSE 2>&1 | grep -v "^-- Looking\|^-- Check" | head -60
 ````
--- find_ocx: using bootstrapped ocx 0.3.11 (/home/mherwig/.cache/find_ocx/0.3.11/x86_64-unknown-linux-musl/ocx)
--- jq_ROOT=/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-find-package-sees-ocx-content/ocxhome/packages/ocx.sh/sha256/91/3ff41f5e643a73c17a2e560e349d8e/content
+-- find_ocx: using bootstrapped ocx 0.3.11 (<home>/.cache/find_ocx/0.3.11/x86_64-unknown-linux-musl/ocx)
+-- jq_ROOT=<scratch>/friction-find-package-sees-ocx-content/ocxhome/packages/ocx.sh/sha256/91/3ff41f5e643a73c17a2e560e349d8e/content
 -- JQ_EXE=/usr/sbin/jq
--- JQ_HINT=/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-find-package-sees-ocx-content/ocxhome/packages/ocx.sh/sha256/91/3ff41f5e643a73c17a2e560e349d8e/content/jq
+-- JQ_HINT=<scratch>/friction-find-package-sees-ocx-content/ocxhome/packages/ocx.sh/sha256/91/3ff41f5e643a73c17a2e560e349d8e/content/jq
 -- jq_FOUND=0
 -- Configuring done (0.1s)
 -- Generating done (0.0s)
--- Build files have been written to: /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-find-package-sees-ocx-content/proj/build
+-- Build files have been written to: <scratch>/friction-find-package-sees-ocx-content/proj/build
 ````
 
 $ ocx package exec ocx.sh/kitware/cmake:4 -- cmake --help-policy CMP0074 | head -20

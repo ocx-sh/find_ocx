@@ -86,7 +86,7 @@ $ ocx lock 2>&1 | tail -20; cat ocx.lock
 
 ```
 pulling count=1
-Downloading layer sha256:88ad916b0507 to /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/ocxhome/temp/9c13e7a59201751a36e83176bff4a013
+Downloading layer sha256:88ad916b0507 to <scratch>/friction-add-tool-and-fix-stale-lock/ocxhome/temp/9c13e7a59201751a36e83176bff4a013
 warning: add `ocx.lock merge=union` to .gitattributes to avoid merge conflicts
 Binding  Group    Digest                                                                 
 jq       default  sha256:913ff41f5e643a73c17a2e560e349d8eea255f50b293156e58da15b957baacae
@@ -122,18 +122,18 @@ $ ocx package exec ocx.sh/kitware/cmake:4 -- cmake -S . -B build 2>&1 | tail -25
 
 ```
 Package 'ocx.sh/kitware/cmake:4' not found locally, pulling.
-Downloading layer sha256:61c5ceac1af3 to /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/ocxhome/temp/5d1c38a94867e65acad24f47e861cc47
--- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+Downloading layer sha256:61c5ceac1af3 to <scratch>/friction-add-tool-and-fix-stale-lock/ocxhome/temp/5d1c38a94867e65acad24f47e861cc47
+-- find_ocx: using ocx from PATH (<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
 -- Configuring done (0.0s)
 -- Generating done (0.0s)
--- Build files have been written to: /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/build
+-- Build files have been written to: <scratch>/friction-add-tool-and-fix-stale-lock/proj/build
 [exit 0]
 ```
 
 $ ocx package exec ocx.sh/kitware/cmake:4 -- ctest --test-dir build --output-on-failure 2>&1 | tail -15
 
 ```
-Test project /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/build
+Test project <scratch>/friction-add-tool-and-fix-stale-lock/proj/build
     Start 1: data_valid
 1/1 Test #1: data_valid .......................   Passed    0.02 sec
 
@@ -164,9 +164,9 @@ $ ocx package exec ocx.sh/kitware/cmake:4 -- cmake -S . -B build 2>&1 | tail -25
 ```
 CMake Error at cmake/ocx.cmake:443 (message):
   find_ocx: checking
-  /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/ocx.toml
+  <scratch>/friction-add-tool-and-fix-stale-lock/proj/ocx.toml
   against its lockfile failed (exit 65): ocx --project
-  /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/ocx.toml
+  <scratch>/friction-add-tool-and-fix-stale-lock/proj/ocx.toml
   lock --check
 
   ocx.lock does not match ocx.toml; run `ocx lock` to update it
@@ -174,7 +174,7 @@ CMake Error at cmake/ocx.cmake:443 (message):
 
 
   hint: run 'ocx lock' next to
-  /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/ocx.toml
+  <scratch>/friction-add-tool-and-fix-stale-lock/proj/ocx.toml
   and commit the updated ocx.lock
 Call Stack (most recent call first):
   cmake/ocx.cmake:919 (__ocx_run)
@@ -189,7 +189,7 @@ $ ocx lock
 
 ```
 pulling count=2
-Downloading layer sha256:794849587f27 to /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/ocxhome/temp/e65c6e61c6a61998d63a31ef4f597d59
+Downloading layer sha256:794849587f27 to <scratch>/friction-add-tool-and-fix-stale-lock/ocxhome/temp/e65c6e61c6a61998d63a31ef4f597d59
 warning: add `ocx.lock merge=union` to .gitattributes to avoid merge conflicts
 Binding     Group    Digest                                                                 
 jq          default  sha256:913ff41f5e643a73c17a2e560e349d8eea255f50b293156e58da15b957baacae
@@ -214,7 +214,7 @@ $ ocx package exec ocx.sh/kitware/cmake:4 -- cmake -S . -B build
 ```
 -- Configuring done (0.0s)
 -- Generating done (0.0s)
--- Build files have been written to: /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/build
+-- Build files have been written to: <scratch>/friction-add-tool-and-fix-stale-lock/proj/build
 [exit 0]
 ```
 
@@ -248,14 +248,14 @@ $ ocx package exec ocx.sh/kitware/cmake:4 -- cmake -S . -B build
 ```
 -- Configuring done (0.0s)
 -- Generating done (0.0s)
--- Build files have been written to: /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/build
+-- Build files have been written to: <scratch>/friction-add-tool-and-fix-stale-lock/proj/build
 [exit 0]
 ```
 
 $ ocx package exec ocx.sh/kitware/cmake:4 -- ctest --test-dir build --output-on-failure
 
 ```
-Test project /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/build
+Test project <scratch>/friction-add-tool-and-fix-stale-lock/proj/build
     Start 1: data_valid
 1/2 Test #1: data_valid .......................   Passed    0.01 sec
     Start 2: shellcheck_hello
@@ -297,9 +297,9 @@ rm -rf "$d"/
 $ grep -E "OCX_PROJECT_RUN" build/CMakeCache.txt
 
 ```
-OCX_PROJECT_RUN:INTERNAL=/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/ocxhome/packages/ocx.sh/sha256/03/ea6ed6709a4e7a2331fc356f6baee9/content/bin/cmake;-E;env;OCX_PROJECT=;OCX_HOME=/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/ocxhome;/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx;--project;/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/ocx.toml;run;--
-OCX_PROJECT_RUN_JQ:INTERNAL=/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/ocxhome/packages/ocx.sh/sha256/03/ea6ed6709a4e7a2331fc356f6baee9/content/bin/cmake;-E;env;OCX_PROJECT=;OCX_HOME=/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/ocxhome;/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx;--project;/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/ocx.toml;run;--;jq
-OCX_PROJECT_RUN_SHELLCHECK:INTERNAL=/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/ocxhome/packages/ocx.sh/sha256/03/ea6ed6709a4e7a2331fc356f6baee9/content/bin/cmake;-E;env;OCX_PROJECT=;OCX_HOME=/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/ocxhome;/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx;--project;/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/ocx.toml;run;--;shellcheck
+OCX_PROJECT_RUN:INTERNAL=<scratch>/friction-add-tool-and-fix-stale-lock/ocxhome/packages/ocx.sh/sha256/03/ea6ed6709a4e7a2331fc356f6baee9/content/bin/cmake;-E;env;OCX_PROJECT=;OCX_HOME=<scratch>/friction-add-tool-and-fix-stale-lock/ocxhome;<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx;--project;<scratch>/friction-add-tool-and-fix-stale-lock/proj/ocx.toml;run;--
+OCX_PROJECT_RUN_JQ:INTERNAL=<scratch>/friction-add-tool-and-fix-stale-lock/ocxhome/packages/ocx.sh/sha256/03/ea6ed6709a4e7a2331fc356f6baee9/content/bin/cmake;-E;env;OCX_PROJECT=;OCX_HOME=<scratch>/friction-add-tool-and-fix-stale-lock/ocxhome;<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx;--project;<scratch>/friction-add-tool-and-fix-stale-lock/proj/ocx.toml;run;--;jq
+OCX_PROJECT_RUN_SHELLCHECK:INTERNAL=<scratch>/friction-add-tool-and-fix-stale-lock/ocxhome/packages/ocx.sh/sha256/03/ea6ed6709a4e7a2331fc356f6baee9/content/bin/cmake;-E;env;OCX_PROJECT=;OCX_HOME=<scratch>/friction-add-tool-and-fix-stale-lock/ocxhome;<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx;--project;<scratch>/friction-add-tool-and-fix-stale-lock/proj/ocx.toml;run;--;shellcheck
 [exit 0]
 ```
 
@@ -316,7 +316,7 @@ Total Test time (real) =   0.07 sec
 The following tests FAILED:
 	  3 - shellcheck_bad (Failed)
 Errors while running CTest
-Output from these tests are in: /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/build/Testing/Temporary/LastTest.log
+Output from these tests are in: <scratch>/friction-add-tool-and-fix-stale-lock/proj/build/Testing/Temporary/LastTest.log
 Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.
 [exit 0]
 ```
@@ -364,9 +364,9 @@ $ which shellcheck; ocx --project ocx.toml run -- sh -c "command -v shellcheck";
 warning: `ocx run` is renamed to `ocx exec` and is removed in 0.7
 /usr/sbin/shellcheck
 warning: `ocx run` is renamed to `ocx exec` and is removed in 0.7
-/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/.ocx/toolchain/links/lint/shellcheck/content/shellcheck
+<scratch>/friction-add-tool-and-fix-stale-lock/proj/.ocx/toolchain/links/lint/shellcheck/content/shellcheck
 warning: `ocx run` is renamed to `ocx exec` and is removed in 0.7
-error: "sh" does not resolve in the composed environment; searched: ["/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/.ocx/toolchain/links/default/jq/content"]
+error: "sh" does not resolve in the composed environment; searched: ["<scratch>/friction-add-tool-and-fix-stale-lock/proj/.ocx/toolchain/links/default/jq/content"]
 [exit 65]
 ```
 
@@ -376,7 +376,7 @@ $ git status --short; PATH=$(echo $PATH | tr : '\n' | grep -v -x /usr/sbin | pas
  M CMakeLists.txt
 ?? bad.sh
 /usr/bin/shellcheck
-Test project /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/build
+Test project <scratch>/friction-add-tool-and-fix-stale-lock/proj/build
     Start 2: shellcheck_hello
 1/1 Test #2: shellcheck_hello .................   Passed    0.02 sec
 
@@ -398,11 +398,11 @@ $ ../nohost.sh bash -c 'command -v shellcheck || echo "no host shellcheck"; ocx 
 
 ```
 no host shellcheck
-Test project /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/build
+Test project <scratch>/friction-add-tool-and-fix-stale-lock/proj/build
     Start 2: shellcheck_hello
 1/1 Test #2: shellcheck_hello .................***Failed    0.01 sec
 warning: `ocx run` is renamed to `ocx exec` and is removed in 0.7
-error: "shellcheck" does not resolve in the composed environment; searched: ["/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/.ocx/toolchain/links/default/jq/content", "/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/ocxhome/packages/ocx.sh/sha256/03/ea6ed6709a4e7a2331fc356f6baee9/content/bin", "/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/nohost-bin", "/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin"]
+error: "shellcheck" does not resolve in the composed environment; searched: ["<scratch>/friction-add-tool-and-fix-stale-lock/proj/.ocx/toolchain/links/default/jq/content", "<scratch>/friction-add-tool-and-fix-stale-lock/ocxhome/packages/ocx.sh/sha256/03/ea6ed6709a4e7a2331fc356f6baee9/content/bin", "<scratch>/friction-add-tool-and-fix-stale-lock/nohost-bin", "<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin"]
 
 
 0% tests passed, 1 tests failed out of 1
@@ -427,7 +427,7 @@ $ ../nohost.sh bash -c 'ocx package exec ocx.sh/kitware/cmake:4 -- cmake -S . -B
 ```
 -- Configuring done (0.0s)
 -- Generating done (0.0s)
--- Build files have been written to: /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/build
+-- Build files have been written to: <scratch>/friction-add-tool-and-fix-stale-lock/proj/build
      ^-- SC2086 (info): Double quote to prevent globbing and word splitting.
         ^---^ SC2046 (warning): Quote this to prevent word splitting.
 
@@ -435,7 +435,7 @@ Did you mean:
 echo "$x" $(ls)
 
 
-In /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/bad.sh line 3:
+In <scratch>/friction-add-tool-and-fix-stale-lock/proj/bad.sh line 3:
 rm -rf $d/
        ^-^ SC2115 (warning): Use "${var:?}" to ensure this never expands to / .
        ^-- SC2154 (warning): d is referenced but not assigned.
@@ -464,11 +464,11 @@ Errors while running CTest
 $ ../nohost.sh bash -c 'ocx package exec ocx.sh/kitware/cmake:4 -- ctest --test-dir build --output-on-failure -R data_valid 2>&1 | tail -30'
 
 ```
-Test project /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/build
+Test project <scratch>/friction-add-tool-and-fix-stale-lock/proj/build
     Start 1: data_valid
 1/1 Test #1: data_valid .......................***Failed    0.01 sec
 warning: `ocx run` is renamed to `ocx exec` and is removed in 0.7
-error: "jq" does not resolve in the composed environment; searched: ["/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/.ocx/toolchain/links/lint/shellcheck/content", "/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/ocxhome/packages/ocx.sh/sha256/03/ea6ed6709a4e7a2331fc356f6baee9/content/bin", "/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/nohost-bin", "/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin"]
+error: "jq" does not resolve in the composed environment; searched: ["<scratch>/friction-add-tool-and-fix-stale-lock/proj/.ocx/toolchain/links/lint/shellcheck/content", "<scratch>/friction-add-tool-and-fix-stale-lock/ocxhome/packages/ocx.sh/sha256/03/ea6ed6709a4e7a2331fc356f6baee9/content/bin", "<scratch>/friction-add-tool-and-fix-stale-lock/nohost-bin", "<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin"]
 
 
 0% tests passed, 1 tests failed out of 1
@@ -484,7 +484,7 @@ Errors while running CTest
 $ grep OCX_PROJECT_RUN_JQ build/CMakeCache.txt | sed "s#/tmp/claude[^;]*/scratchpad/[^/]*/##g"
 
 ```
-OCX_PROJECT_RUN_JQ:INTERNAL=ocxhome/packages/ocx.sh/sha256/03/ea6ed6709a4e7a2331fc356f6baee9/content/bin/cmake;-E;env;OCX_PROJECT=;OCX_HOME=ocxhome;/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx;--project;proj/ocx.toml;run;-g;lint;--;jq
+OCX_PROJECT_RUN_JQ:INTERNAL=ocxhome/packages/ocx.sh/sha256/03/ea6ed6709a4e7a2331fc356f6baee9/content/bin/cmake;-E;env;OCX_PROJECT=;OCX_HOME=ocxhome;<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx;--project;proj/ocx.toml;run;-g;lint;--;jq
 [exit 0]
 ```
 
@@ -500,8 +500,8 @@ $ ../nohost.sh bash -c 'ocx package exec ocx.sh/kitware/cmake:4 -- cmake -S . -B
 ```
 -- Configuring done (0.0s)
 -- Generating done (0.0s)
--- Build files have been written to: /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/build
-Test project /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-add-tool-and-fix-stale-lock/proj/build
+-- Build files have been written to: <scratch>/friction-add-tool-and-fix-stale-lock/proj/build
+Test project <scratch>/friction-add-tool-and-fix-stale-lock/proj/build
     Start 1: data_valid
 1/2 Test #1: data_valid .......................   Passed    0.01 sec
     Start 2: shellcheck_hello
