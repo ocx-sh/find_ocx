@@ -761,7 +761,7 @@ exit 0
 
 Every Windows and macOS item, and the items the evidence marks open.
 
-Windows and macOS (nothing was run on either).
+Windows and macOS (the CI test legs of the rewrite measured the items in sections 23 and 24; the rest below stays unmeasured).
 
 - The `PATH` key spelling in `EnvVars` on Windows (`PATH` or `Path`) and `PATHEXT` behaviour. A `-p windows/amd64` run on Linux still prints `PATH` and shims without `.exe`.
 - `.exe` shims with `find_program`, and which of `.exe`, `.cmd`, `.bat` CMake matches; the plan refuses `.bat` and `.cmd` candidates.
@@ -791,3 +791,24 @@ Open on Linux.
 - An imported tool used from `add_subdirectory` scope.
 - A provider for the `FETCHCONTENT_MAKEAVAILABLE_SERIALIZED` method (only `FIND_PACKAGE` was tried).
 - Generators other than Ninja 1.13.2 and Unix Makefiles.
+
+## 23. Windows
+
+Measured on the `windows-latest` runner of pull request 13 (CMake 3.25.2, 3.31.12 and 4.4.6, ocx canary target `x86_64-pc-windows-gnullvm`, Python 3.12, `openssl` 3.6 from Git for Windows). 494 tests, 27 skipped (9 cases times 3 legs, all for the fake `ocx` script or `chmod -x`), 0 failed.
+
+**23.1 Schannel does not match an IP address against the certificate's IP SAN.** CMake 3.25.2 (curl 7.86, Schannel) with `TLS_CAINFO` on a self-signed certificate that has `subjectAltName=DNS:localhost,IP:127.0.0.1`, URL `https://127.0.0.1:<port>/`: STATUS `60;"SSL peer certificate or SSH remote key was not OK"`, log `schannel: connection hostname (127.0.0.1) did not match against certificate name (localhost)`. The same URL with `localhost` works, so does `TLS_VERIFY OFF`. Without `TLS_CAINFO` the log says `SEC_E_UNTRUSTED_ROOT`. `TLS_CAINFO` is honoured (`schannel: added 1 certificate(s) from CA file`). Error 60 stays the certificate-failure status. Fix in the tests: the HTTPS side is addressed as `localhost`.
+
+**23.2 `Path.write_text` in text mode writes CRLF.** A manifest served under its own sha256 name then hashes differently from the text that was hashed. Write fixture bytes with `write_bytes`.
+
+**23.3 Passing without change.** `.exe` name of the canary and its handshake, `%LOCALAPPDATA%` as the default cache root, `file(RENAME)` of the staging directory, `file(LOCK)`, `cmake -E tar` of a flat zip and of the `.tar.gz` with the `ocx-<target>/ocx.exe` member, the `PATH` row, member checks (`..`, absolute, symlink), the `cmake -E env` prefix. A garbage `fake.exe` stands in for "did not run". A shell script cannot stand in for an `.exe`, so the nine fake-script cases are skipped there (`tests/PORT.md`).
+
+## 24. macOS
+
+Measured on the `macos-latest` runner (Apple silicon, target `aarch64-apple-darwin`, Python 3.15 from Homebrew). 494 tests, 0 skipped, 0 failed.
+
+**24.1 `http.server.HTTPServer.server_bind` takes 30 s.** It calls `socket.getfqdn()`, a reverse lookup that stalls on the runner. Every server fixture cost 36 s, which made the dl cases run past 10 minutes. Bind through `socketserver.TCPServer.server_bind` instead.
+
+**24.2 CMake 3.25.2 failed with curl error 60 on the first macOS run; 3.31.12 and 4.4.6 passed.** The certificate then had no extended key usage and was reached by IP address. The next run added `extendedKeyUsage=serverAuth` (Apple's TLS stack wants it on a server certificate) in the same commit as the lookup fix, and all three legs pass with `TLS_CAINFO`. Which of the two changes cured 3.25.2 was not separated.
+
+**24.3 Passing without change.** `~/Library/Caches` as the default cache root, the unsuffixed `ocx` name, `chmod`, symlink and hardlink member checks, the fake shell scripts.
+
