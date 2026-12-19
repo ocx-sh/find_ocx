@@ -23,3 +23,6 @@ site/.lighthouseci/
 
 # Local hook log
 .claude/state/
+
+# Generated test reports (task test writes target/reports/junit/).
+target/
