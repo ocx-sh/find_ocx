@@ -1,4 +1,5 @@
 [tools]
+task = "ocx.sh/go-task/task:3.53.1"
 actionlint = "ocx.sh/actionlint/actionlint:latest"
 cmake = "ocx.sh/kitware/cmake:3.31"
 git-cliff = "ocx.sh/git-cliff/git-cliff:latest"
@@ -13,3 +14,17 @@ pnpm = "ocx.sh/pnpm/pnpm:11"
 # Records the docs casts (task site:casts); no Windows build, so it stays out of the default group.
 [group.casts.tools]
 asciinema = "ocx.sh/asciinema/asciinema:3.2"
+
+[group.lint.tools]
+uv = "ocx.sh/astral-sh/uv:0.13.0"
+grim = "ocx.sh/grimoire/cli:0.17.0"
+actionlint = "ocx.sh/actionlint/actionlint:1.7.12"
+gitleaks = "ocx.sh/gitleaks/gitleaks:8.30.1"
+prek = "ocx.sh/prek/prek:0.5.5"
+
+[group.docs.tools]
+pnpm = "ocx.sh/pnpm/pnpm:11.22.0"
+node = "ocx.sh/nodejs/node:24.21.0"
+
+[group.release.tools]
+git-cliff = "ocx.sh/git-cliff/git-cliff:2.14.2"

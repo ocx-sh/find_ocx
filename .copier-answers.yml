@@ -1,0 +1,26 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: v0.3.8
+_src_path: https://github.com/ocx-sh/conventions.git
+bazel: false
+deep_os:
+- ubuntu-latest
+- macos-latest
+- windows-latest
+languages:
+- cmake
+- typescript
+maintainers:
+- michael-herwig
+profile: full
+repo_name: find_ocx
+repo_owner: ocx-sh
+repo_workflows:
+    secrets: []
+site:
+    deploy: true
+    dir: site
+    dist: site/dist
+    path: /integrations/cmake
+submodules: false
+theme_bundle: false
+zizmor_ignore: []
