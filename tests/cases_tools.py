@@ -907,10 +907,16 @@ def root_platform(t):
 @case(needs="fake")
 def root_platform_libc_verbatim(t):
     # a libc-qualified platform reaches ocx as one argument, unchanged; ocx decides whether it matches
-    t.wrap(log=True)
+    body = t.answer(
+        '{"schema_version":2,"command":"package env","exit_code":64,"error":{"kind":"usage","message":"stand-in","retryable":false,"context":{}}}',
+        "error: stand-in",
+        64,
+    )
+    t.wrap(log=True, on=[("* package env*", body)])
     t.env["ID"] = ninja(t)
     t.mk('ocx_package(Foo PACKAGES "$ENV{ID}" ROOT PLATFORM linux/arm64+libc.musl)\n')
     t.conf()
+    t.assert_refused("ocx package env exited 64")
     t.expect(t.log_count(r"package env -p linux/arm64\+libc\.musl ocx\.sh") == 1, "expected one 'package env -p linux/arm64+libc.musl' call")
 
 
