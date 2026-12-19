@@ -245,6 +245,7 @@ def main():
         label, _, path = item.partition("=")
         legs.append((label, path))
     failed = 0
+    skipped = 0
     for label, cmake in legs:
         for ex in EXAMPLES:
             if args.only and ex.name not in args.only:
@@ -255,6 +256,7 @@ def main():
                 ex.steps(ctx)
                 status = "pass"
             except Skip as reason:
+                skipped += 1
                 status = f"pass ({reason})"
             except Fail as error:
                 status = "FAIL"
@@ -269,7 +271,7 @@ def main():
             print(f"[{label}] {ex.name}: {status}", flush=True)
             if not args.keep:
                 shutil.rmtree(ctx.root, ignore_errors=True)
-    print(f"run_examples: {failed} failure(s)", flush=True)
+    print(f"run_examples: {failed} failure(s), {skipped} with a skipped step", flush=True)
     return 1 if failed else 0
 
 

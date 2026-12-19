@@ -1125,7 +1125,7 @@ def targets_tolerant_report(t):
     t.fake("shimdir/mytool", stdout="mytool-ran\n")
     report = t.dir / "report.json"
 
-    def write_report(pkg_dir, other_dir):
+    def write_report(pkg_dir, other_dir, advisories="[]"):
         report.write_text(
             '{"schema_version":2,"future":{"a":1},"items":[\n'
             f' {{"key":"Path","value":"{pkg_dir}","kind":"path","package":"x/y:1@sha256:00","separator":":","extra":[1,2]}},\n'
@@ -1133,7 +1133,7 @@ def targets_tolerant_report(t):
             f' {{"key":"PATH","value":"{other_dir}","kind":"path"}},\n'
             ' {"kind":"no_key_at_all"}],\n'
             ' "binaries":[{"name":"mytool","package":"x/y:1@sha256:00","note":"n"},{"name":"missing-tool","package":"x/y:1@sha256:00"}],\n'
-            ' "entrypoints":[],"integrations":[{"unknown":true}],"advisories":[]}\n',
+            ' "entrypoints":[],"integrations":[{"unknown":true}],"advisories":' + advisories + "}\n",
             encoding="utf-8",
         )
 
@@ -1159,6 +1159,11 @@ def targets_tolerant_report(t):
     # a target found in a package-less row is a shim directory: the one warning
     write_report(posix(t.dir / "pkgdir"), posix(shimdir))
     t.mk('ocx_project(dev FILE "${PROJ}" TARGETS)\n')
+    t.conf()
+    t.assert_ok()
+    t.assert_count("targets are shims", 1)
+    # the report of the first configure again, with one advisory: a deferred package is a shim, the one warning
+    write_report(posix(tools), posix(t.dir / "not-there"), advisories='[{"package":"x/y:1@sha256:00","note":"deferred"}]')
     t.conf()
     t.assert_ok()
     t.assert_count("targets are shims", 1)
