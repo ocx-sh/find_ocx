@@ -151,10 +151,7 @@ def standard(ctx, configure=(), configure_args=(), build=(), extra_targets=(), t
 
 
 def cross_build(ctx):
-    # The ocx 0.7 canary fails to extract this linux/arm64 package off Linux: archive_entry_escape on share/terminfo/2/2621a (CI run 50518039063, macOS and Windows).
-    if MACOS or WINDOWS:
-        raise Skip("the canary cannot extract the linux/arm64 package here (archive_entry_escape)")
-    ctx.configure("-DCMAKE_TOOLCHAIN_FILE=toolchain.cmake", expect=[r"example: target library at .*python3\.14"])
+    ctx.configure("-DCMAKE_TOOLCHAIN_FILE=toolchain.cmake", expect=[r"example: target program at .*fzf"])
     ctx.build()
     ctx.test()
 

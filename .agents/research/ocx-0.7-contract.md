@@ -831,3 +831,23 @@ Measured on the `macos-latest` runner (Apple silicon, target `aarch64-apple-darw
 **24.5 The file system is case-insensitive.** `find_package(python3)` finds CMake's own `FindPython3.cmake` through `Findpython3.cmake` and fails under `-Werror=dev` with "The package name passed to find_package_handle_standard_args (Python3) does not match the name of the calling package (python3)". The case test for a provider that is case-sensitive no longer demands a clean configure on macOS and Windows.
 
 **24.6 Passing without change, with the new suite.** The warm store (29 s on the runner), the run form through Ninja and Unix Makefiles, a project path with a space, the offline cases, the cold first use, the self-update cases. 1108 tests with the compiled stand-in (built by the system `cc`, because zig cannot link here), 1102 passed, 6 skipped (the two rename-shim cases times 3 legs, Linux only), 0 failed, 414 s of test time.
+
+## 25. Upstream report candidate: `archive_entry_escape` on macOS and Windows (not filed)
+
+A candidate for `ocx-sh/ocx`. No issue is open; the owner decides.
+
+**What failed.** `ocx package env` of a linux/arm64 package exits 65 with the detail `archive_entry_escape` on the `macos-latest` and `windows-latest` runners, and passes on Linux. The CI run is `verify-basic` 50518039063 on commit 4a8f323 (jobs `Examples (macos-latest)`, `Examples (windows-latest)`, and the cast test `doc/guides-cross-build/target-root` in `Test (macos-latest)`; the example is `cross_build`, three CMake legs each, the same text every time).
+
+| Item | Value |
+|---|---|
+| ocx | the canary `0.7.0-canary+20261215193821` (package `ocx.sh/ocx/cli:0.7.0-canary_20261215193821`; macOS digest `sha256:d3a63fb2d9effbb2b2e986b99ebcf2ad862f58c09d5a918e2fc23d4a212e4bcb`, `darwin/arm64`) |
+| Command | `ocx --format json package env -p linux/arm64+libc.musl ocx.sh/astral-sh/python-build-standalone:slim-3.14.9`, run by `ocx_package(target PACKAGES ocx.sh/astral-sh/python-build-standalone:slim-3.14.9 PLATFORM linux/arm64+libc.musl ROOT)` in a toolchain file, with the module's environment prefix (`OCX_NO_CONSENT=1` and the other defaults), on a cold `OCX_HOME` |
+| Package | `ocx.sh/astral-sh/python-build-standalone:slim-3.14.9@sha256:48bfc857291ad0e0c07b2ea6cf177e76ec1109ac48663bf5c3464c0fc3d2735b` (the digest ocx resolves on Linux for that platform, 86 MB extracted, 1833 files under `share/terminfo`) |
+| Exit code | 65 |
+| Error | `detail` `archive_entry_escape`; text, as the module printed it: `failed to find package: ocx.sh/astral-sh/python-build-standalone:slim-3.14.9 — dependency setup failed: archive entry 'share/terminfo/2/2621a' escapes the extraction root` |
+
+**What is not known.** The raw error document (stdout of ocx) was not captured: the module prints `error.message` only, and the CI log holds that text. So `error.kind` and `retryable` of this failure are unread. No macOS or Windows machine was available to re-run the command (this host is Linux), and no run with `OCX_LOG` or a verbose flag exists. Whether the Windows runner fails on the same entry as macOS is read from the message only: it names `share/terminfo/2/2621a` on both.
+
+**A hypothesis, not tested off Linux.** The package unpacked on Linux holds, in `share/terminfo/2/`, the symlinks `2621`, `2621-wl`, `2621A` and `2621a`, each pointing to `../h/hp2621`. `2621A` and `2621a` differ only in case. macOS (APFS) and Windows (NTFS) are case-insensitive by default (section 24.5), so the second symlink names an entry that already exists. A check of "does this entry stay inside the extraction root" that follows the first link on a case-insensitive file system, or that resolves the second link onto the first, would report an escape. The entry that fails is `2621a`, the later of the pair in the listing, which fits. This is a reading of one listing, not a reproduction.
+
+**What a reproduction needs.** A case-insensitive volume and the package above, with the command of the table. A control is a package for the same foreign platform with no names that differ only in case: `ocx.sh/fzf/fzf:0.76.0_20261215` (one file, `fzf`, an AArch64 ELF) is the one the `cross_build` example uses from this commit.

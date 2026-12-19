@@ -2,8 +2,7 @@
 # cast: true
 # doc: guides-cross-build/target-root
 # title: Cross-build against a package for another platform
-# only: Linux
-# description: Configure with a toolchain file that installs a linux/arm64 package, and list the library the project found in it.
+# description: Configure with a toolchain file that installs a linux/arm64 package, and list the program the project found in it.
 
 set -euo pipefail
 
@@ -17,10 +16,10 @@ PATH="$(dirname "$CAST_OCX"):$PATH"
 # region cast
 cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=toolchain.cmake
 
-ls "$(sed -n 's/^TARGET_PYTHON_LIBRARY:FILEPATH=//p' build/CMakeCache.txt)"
+ls "$(sed -n 's/^TARGET_FZF:FILEPATH=//p' build/CMakeCache.txt)"
 # endregion cast
 
-# Verification: the library is under the OCX_HOME store, not on the host.
-lib=$(sed -n 's/^TARGET_PYTHON_LIBRARY:FILEPATH=//p' build/CMakeCache.txt)
-test -f "$lib"
-case "$lib" in "$HOME"/.ocx/*) ;; *) echo "library $lib is not under the store" >&2; exit 1;; esac
+# Verification: the program is under the OCX_HOME store, not on the host.
+bin=$(sed -n 's/^TARGET_FZF:FILEPATH=//p' build/CMakeCache.txt)
+test -f "$bin"
+case "$bin" in "$HOME"/.ocx/*) ;; *) echo "program $bin is not under the store" >&2; exit 1;; esac

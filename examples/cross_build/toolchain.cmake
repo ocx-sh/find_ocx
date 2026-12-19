@@ -2,7 +2,7 @@
 # Copyright 2026 The OCX Authors
 
 # Example toolchain file: the files of a package for the target platform, from
-# a package that ships a library, handed to CMake's find_*() commands.
+# a package that ships a program of that platform, handed to CMake's find_*() commands.
 #
 #   cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=toolchain.cmake
 
@@ -16,12 +16,7 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/cmake")
 include(ocx)
 
 # PLATFORM selects the build for the target, not the host. ROOT installs it and sets target_ROOT.
-ocx_package(
-  target
-  PACKAGES ocx.sh/astral-sh/python-build-standalone:slim-3.14.9
-  PLATFORM linux/arm64+libc.musl
-  ROOT
-)
+ocx_package(target PACKAGES ocx.sh/fzf/fzf:0.76.0_20261215 PLATFORM linux/arm64+libc.musl ROOT)
 list(APPEND CMAKE_FIND_ROOT_PATH "${target_ROOT}")
 
 # Search the target root only: with the default BOTH a find_library() or

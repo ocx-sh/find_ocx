@@ -56,7 +56,7 @@ The tested example projects in [`examples/`](examples) show each entry point.
 - [`examples/targets`](examples/targets): a tool as an imported target, used from two directories
 - [`examples/package`](examples/package): one package without a project file, `ROOT` and `find_program`
 - [`examples/find_package`](examples/find_package): `find_package(ocx)` discovery
-- [`examples/cross_build`](examples/cross_build): a toolchain file that finds a library of the target platform
+- [`examples/cross_build`](examples/cross_build): a toolchain file that finds a file of the target platform
 - [`examples/policy`](examples/policy): `ocx_policy()` and what it changes in the run prefix
 - [`examples/offline`](examples/offline): a preset that builds with no network
 - [`examples/toolchain`](examples/toolchain): an unedited project served by a preset and an include file
