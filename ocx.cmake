@@ -2926,9 +2926,9 @@ function(__ocx_t_warn_deferred name)
   )
 endfunction()
 
-# Creates <name>::<tool> for every located tool of the report <json>. When
-# <tools_given> is true, <tools_var> names the variable holding the filter.
-function(__ocx_t_targets name json tools_given tools_var)
+# Creates <name>::<tool> for every located tool of the report <json>. <tools_var> names
+# the variable holding the filter; when it is defined, a tool that is not found is refused.
+function(__ocx_t_targets name json tools_var)
   set(tools ${${tools_var}})
   __ocx_t_parse_env("${json}")
   if(__deferred)
@@ -2941,7 +2941,7 @@ function(__ocx_t_targets name json tools_given tools_var)
     string(REGEX REPLACE "/+$" "" row "${row}")
     list(APPEND nopkg_dirs "${row}")
   endforeach()
-  if(tools_given)
+  if(DEFINED ${tools_var})
     set(wanted ${tools})
   endif()
   foreach(tool IN LISTS wanted)
@@ -2957,7 +2957,7 @@ function(__ocx_t_targets name json tools_given tools_var)
       )
     endif()
     if(NOT found)
-      if(tools_given)
+      if(DEFINED ${tools_var})
         string(REPLACE ";" ", " listed "${__names}")
         __ocx_refuse(
           "tool '${tool}' of ${name} was not found in the reported PATH rows; the reported tools are: ${listed}"
@@ -2968,7 +2968,7 @@ function(__ocx_t_targets name json tools_given tools_var)
       continue()
     endif()
     if(NOT tool MATCHES "^[A-Za-z0-9_.+-]+$")
-      if(tools_given)
+      if(DEFINED ${tools_var})
         __ocx_refuse(
           "tool '${tool}' cannot be a target name"
           "leave it out of TOOLS and run it through ${name}_RUN"
@@ -3165,11 +3165,7 @@ function(ocx_project)
       ${lazy}
     )
     __ocx_t_call(env_report env ${__OCX_T_INSTALL_TIMEOUT} "${dir}" entries args)
-    set(tools_given FALSE)
-    if(DEFINED arg_TOOLS)
-      set(tools_given TRUE)
-    endif()
-    __ocx_t_targets("${name}" "${env_report}" ${tools_given} arg_TOOLS)
+    __ocx_t_targets("${name}" "${env_report}" arg_TOOLS)
   endif()
 endfunction()
 
@@ -3284,11 +3280,7 @@ function(ocx_package)
     __ocx_t_root("${name}" "${root_report}")
   endif()
   if(arg_TARGETS)
-    set(tools_given FALSE)
-    if(DEFINED arg_TOOLS)
-      set(tools_given TRUE)
-    endif()
-    __ocx_t_targets("${name}" "${targets_report}" ${tools_given} arg_TOOLS)
+    __ocx_t_targets("${name}" "${targets_report}" arg_TOOLS)
   endif()
 endfunction()
 
@@ -3341,18 +3333,22 @@ function(__ocx_s_context command)
   endif()
 endfunction()
 
-# Checks the arguments both commands share; the keywords are parsed by the caller.
-function(__ocx_s_args command groups_given unparsed missing)
-  if(NOT "${unparsed}" STREQUAL "")
+# Checks the arguments both commands share; reads the arg_* variables that the caller's
+# cmake_parse_arguments() set.
+function(__ocx_s_args command)
+  if(NOT "${arg_UNPARSED_ARGUMENTS}" STREQUAL "")
     __ocx_refuse(
-      "${command}: unexpected arguments: ${unparsed}"
+      "${command}: unexpected arguments: ${arg_UNPARSED_ARGUMENTS}"
       "use ${command}([FILE f] GROUPS g... [LAZY_MODE m])"
     )
   endif()
-  if(NOT "${missing}" STREQUAL "")
-    __ocx_refuse("${command}: missing value for ${missing}" "give each keyword a value")
+  if(NOT "${arg_KEYWORDS_MISSING_VALUES}" STREQUAL "")
+    __ocx_refuse(
+      "${command}: missing value for ${arg_KEYWORDS_MISSING_VALUES}"
+      "give each keyword a value"
+    )
   endif()
-  if(NOT groups_given)
+  if(NOT DEFINED arg_GROUPS)
     __ocx_refuse(
       "${command}: GROUPS is missing"
       "name the groups of the project file to use, for example ${command}(GROUPS default)"
@@ -3405,16 +3401,7 @@ function(ocx_toolchain)
     endforeach()
   endif()
   cmake_parse_arguments(PARSE_ARGV 0 arg "" "FILE;LAZY_MODE" "GROUPS")
-  set(groups_given FALSE)
-  if(DEFINED arg_GROUPS)
-    set(groups_given TRUE)
-  endif()
-  __ocx_s_args(
-    ocx_toolchain
-    ${groups_given}
-    "${arg_UNPARSED_ARGUMENTS}"
-    "${arg_KEYWORDS_MISSING_VALUES}"
-  )
+  __ocx_s_args(ocx_toolchain)
 
   __ocx_s_prepare(file dir report entries "${arg_FILE}" arg_GROUPS)
   __ocx_s_env(json "${file}" "${dir}" "${entries}" "${arg_GROUPS}" "${arg_LAZY_MODE}")
@@ -3568,16 +3555,7 @@ function(ocx_dependency_provider)
     endforeach()
   endif()
   cmake_parse_arguments(PARSE_ARGV 0 arg "" "FILE;LAZY_MODE" "GROUPS")
-  set(groups_given FALSE)
-  if(DEFINED arg_GROUPS)
-    set(groups_given TRUE)
-  endif()
-  __ocx_s_args(
-    ocx_dependency_provider
-    ${groups_given}
-    "${arg_UNPARSED_ARGUMENTS}"
-    "${arg_KEYWORDS_MISSING_VALUES}"
-  )
+  __ocx_s_args(ocx_dependency_provider)
 
   __ocx_s_prepare(file dir report entries "${arg_FILE}" arg_GROUPS)
   set(bindings "")
