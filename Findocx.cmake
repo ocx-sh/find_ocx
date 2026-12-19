@@ -9,7 +9,7 @@ Overview
 ^^^^^^^^
 
 Finds the `OCX <https://ocx.sh>`_ CLI through the discovery of ``ocx.cmake``, which must sit next to this file.
-It needs ocx 0.7.0 or newer.
+It needs ocx 0.7.0 or later.
 
 .. parsed-literal::
 

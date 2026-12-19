@@ -10,7 +10,7 @@ Overview
 
 CMake support for `OCX <https://ocx.sh>`_, the OCI-backed package manager.
 The module finds or provisions the ``ocx`` binary and hands all package work to it.
-It needs ocx 0.7.0 or newer and holds no OCX logic of its own.
+It needs ocx 0.7.0 or later and holds no OCX logic of its own.
 
 Vendor ``ocx.cmake`` together with ``Findocx.cmake`` into your project, for example into ``cmake/``.
 ``include(ocx)`` defines commands and has no side effect.
@@ -22,55 +22,92 @@ The binary is resolved by the first command that needs it.
   ocx_bootstrap()
   message(STATUS "ocx ${ocx_VERSION} at ${ocx_EXECUTABLE} (${ocx_SOURCE})")
 
+The module downloads ocx itself only when the project asks, with :command:`ocx_bootstrap` or ``OCX_BOOTSTRAP=ON``.
+It never downloads a tool or a package.
+ocx installs them into its own store when the build first uses them.
+``TARGETS``, ``ROOT`` and the commands before ``project()`` install at configure instead.
+
+The module forces no mode, and verification is off only after :command:`ocx_policy`.
+The sha256 of the release manifest row is the security boundary of a download.
+A mirror can move the bytes and never alter them.
+
 Find the CLI
 ^^^^^^^^^^^^
 
-Every candidate must pass a handshake: ``ocx --format json version`` exits 0, reports a version of 0.7.0 or newer, and reports the contract numbers this module was written against.
+Every candidate must pass a handshake.
+``ocx --format json version`` exits 0, reports a version of 0.7.0 or later, and reports the contract numbers this module was written against.
 The module takes the first source that passes.
-A source that is set but rejected is a configure error, except ``PATH`` and the cache, where a rejected candidate is skipped and listed in the final error.
+A source that is set but rejected is a configure error.
+The exceptions are ``PATH`` and the cache, where a rejected candidate is skipped and listed in the final error.
 
 1. :variable:`OCX_EXECUTABLE`
 2. :variable:`OCX_INSTALL_BINARY` with :variable:`OCX_INSTALL_BINARY_SHA256`
 3. ``OCX_BINARY_PIN`` from the environment, which every ocx process sets for its children
 4. the first ``ocx`` in an absolute ``PATH`` entry that passes
-5. the module's own cache, newest version first
+5. the module's own cache, highest version first
 6. a download, only when permitted
 
 Row 5 ranks a release above its own prerelease.
 A ``.bat`` or ``.cmd`` file is refused in every row.
-A download checks the sha256 of the archive with ``file(SHA256)`` between download and use, not with ``EXPECTED_HASH``: ``EXPECTED_HASH`` marks the whole configure failed after a retried 5xx.
-The manifest row, or a ``<sha256>.json`` name, is the trust root.
 Resolved state lives in global properties and never in ``CMakeCache.txt``.
+
+A download checks the sha256 of the archive with ``file(SHA256)`` between download and use, not with ``EXPECTED_HASH``.
+``EXPECTED_HASH`` marks the whole configure failed after a retried 5xx.
+The manifest row, or a ``<sha256>.json`` name, is the trust root.
+A download makes up to three attempts and waits 1 s, then 2 s, after a refused connection, a timeout or HTTP 408, 429 or 5xx.
+A redirect to plain ``http`` refuses the transfer, and a version below 0.7.0 is not downloaded.
+
+When no row yields a usable ocx and no download is permitted, the refusal lists every rejected candidate.
+Its fix reads ``add ocx_bootstrap() to the project, or pass -DOCX_BOOTSTRAP=ON, or set OCX_EXECUTABLE``.
+Under ``OCX_BOOTSTRAP=OFF`` it reads ``set OCX_EXECUTABLE or put ocx 0.7.0 or newer on PATH``.
 
 Variables
 ^^^^^^^^^
 
 A CMake variable wins over the environment variable of the same name.
-An empty value counts as unset.
+An empty value counts as unset, except where an entry says otherwise.
 
 .. variable:: OCX_EXECUTABLE
 
   Absolute path of the ocx binary to use.
   A rejected value is an error with no fallback.
-  A stale cached value from an older build tree is cleared with ``cmake -UOCX_EXECUTABLE``.
+  A stale cached value from an earlier build tree is cleared with ``cmake -UOCX_EXECUTABLE``.
 
 .. variable:: OCX_INSTALL_BINARY
+
+  Absolute path of an ocx binary that the module installs into its cache and runs.
+  Set it together with :variable:`OCX_INSTALL_BINARY_SHA256`, or set neither.
+  The module copies the file into its cache, checks the copy against the hash, and runs the copy.
+
 .. variable:: OCX_INSTALL_BINARY_SHA256
 
-  An absolute path and the lowercase sha256 of an ocx binary.
-  Set both or neither.
-  The module copies the file into its cache, checks the copy against the hash, and runs the copy.
+  The 64-digit lowercase sha256 of the file named by :variable:`OCX_INSTALL_BINARY`.
+  A copy with another hash is refused.
+
+.. variable:: OCX_BINARY_PIN
+
+  Environment only: a CMake variable of this name is not read.
+  Every ocx process sets it for its children.
+  A configure started under ``ocx exec`` therefore finds that ocx, after ``OCX_EXECUTABLE`` and ``OCX_INSTALL_BINARY`` in the order of :command:`ocx_bootstrap`.
+  A value that fails the handshake is an error.
+  The fix names ``-DOCX_EXECUTABLE=<ocx>``, which outranks the pin, or ``unset OCX_BINARY_PIN``.
 
 .. variable:: OCX_INSTALL_VERSION
 
-  A requirement on every row.
+  The ocx version the project needs.
+  The default is no requirement.
   ``X.Y.Z`` must equal the version of the binary without its prerelease suffix.
-  ``latest`` and ``latest_next`` can only be met by a download.
+  The full version string, prerelease included, is accepted too.
+  ``latest`` and ``latest_next`` can only be met by a download, and any other value is refused.
+
+  A download without a requirement fetches the version this module pins in its snapshot.
+  For a manifest named by :variable:`OCX_INSTALL_DIST_URL` it fetches the ``latest`` entry.
 
 .. variable:: OCX_BOOTSTRAP
 
   ``ON`` permits a download, ``OFF`` forbids it even when :command:`ocx_bootstrap` is called.
   Any other value is an error.
+  The default is unset, so the module downloads only when :command:`ocx_bootstrap` is called.
 
 .. variable:: OCX_BOOTSTRAP_CACHE
 
@@ -83,27 +120,35 @@ An empty value counts as unset.
 
   Manifest to download from instead of the snapshot embedded in this module.
   ``https`` only, and no user name or password: the value is refused when it holds an ``@``.
-  Name the file ``<sha256>.json`` to pin its content; any other name is checked by TLS alone and warns.
+  Name the file ``<sha256>.json`` to pin its content.
+  Any other name is checked by TLS alone and warns.
 
 .. variable:: OCX_INSTALL_MIRROR_URL
 
   Base URL that serves ``<tag>/<filename>`` of every release, in place of the URL in the manifest row.
   The sha256 of the manifest row still decides what is accepted, so a mirror can move the bytes and never alter them.
   ``https`` only, no ``@``.
-  The mirror must allow anonymous read: the module sends no credentials, and a mirror locked down later fails like a network error.
+
+  The mirror must allow anonymous read, because the module sends no credentials.
+  A mirror locked down later fails like a network error.
 
 .. variable:: OCX_INSTALL_CA_BUNDLE
 
   PEM file of CA certificates for the TLS checks of a download.
-  Unless ``OCX_EXTRA_CA_CERTS`` is set, every ocx call gets it as ``OCX_EXTRA_CA_CERTS``.
+  A value that is no file is refused.
+  Unless :variable:`OCX_EXTRA_CA_CERTS` is set, every ocx call gets it as ``OCX_EXTRA_CA_CERTS``.
 
 .. variable:: OCX_INSTALL_FORCE
 
-  ``1``, ``true`` or ``yes`` replaces a cache entry instead of reusing it.
+  ``1``, ``true`` or ``yes`` in any case does what ``FORCE`` of :command:`ocx_bootstrap` does.
+  The inherited pin, ``PATH`` and the cache are skipped, and a download replaces its cache entry instead of reusing it.
+
+Install the CLI
+^^^^^^^^^^^^^^^
 
 .. command:: ocx_bootstrap
 
-  Resolves ocx now and permits a download.
+  Resolves ocx at the call and permits a download, unless :variable:`OCX_BOOTSTRAP` is ``OFF``.
 
   .. signature::
     ocx_bootstrap([VERSION <version>] [TRIPLE <target-triple>] [FORCE])
@@ -114,31 +159,42 @@ An empty value counts as unset.
     Same as :variable:`OCX_INSTALL_VERSION`, and it wins over it.
 
   ``TRIPLE``
-    Target of a download instead of the host's.
+    Release target of a download instead of the host's, for example ``x86_64-unknown-linux-musl``.
+    The default is the host's own target.
 
   ``FORCE``
-    Skip rows 3 to 5.
+    Skip rows 3 to 5, and replace a cache entry instead of reusing it.
 
-  Sets ``ocx_EXECUTABLE``, ``ocx_VERSION`` (``X.Y.Z``), ``ocx_VERSION_FULL`` and ``ocx_SOURCE`` (``explicit``, ``binary``, ``pin``, ``path``, ``cache`` or ``download``) in the caller's scope.
-  In a project it also creates the imported target ``ocx::ocx``.
-  Under ``cmake -P`` it creates no target.
+  Sets ``ocx_EXECUTABLE``, ``ocx_VERSION`` (``X.Y.Z``), ``ocx_VERSION_FULL`` and ``ocx_SOURCE`` in the caller's scope.
+  ``ocx_SOURCE`` is ``explicit``, ``binary``, ``pin``, ``path``, ``cache`` or ``download``.
+  In a project it also creates the imported target ``ocx::ocx``, and under ``cmake -P`` it creates no target.
+
+  Once ocx is resolved, a second call only sets the variables again.
+  A ``VERSION`` that differs from the resolved one is then refused, unless ``FORCE`` is given.
 
 Run the tools of a project or a package
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The commands below hand the packages to ocx.
-The module forces no mode: the caller chooses lazy, offline, frozen or pinned through ``ocx.toml``, the environment or an argument, and ocx's own default applies otherwise.
+The commands :command:`ocx_project` and :command:`ocx_package` hand the packages to ocx.
+The module forces no mode.
+The caller chooses lazy, offline, frozen or pinned through ``ocx.toml``, the environment or an argument.
+Otherwise ocx's own default applies.
 The module never writes a lock and never calls ``ocx lock``, ``ocx pull`` or ``ocx install``.
 
 .. command:: ocx_project
 
-  Tools of an ocx project.
-  Needs the project file and its ``ocx.lock``.
+  Runs the tools of an ocx project through ocx, and optionally makes them imported targets.
+  It needs the project file and its ``ocx.lock``, and never writes either.
 
   .. signature::
     ocx_project(<name> [FILE <ocx.toml|dir>] [GROUPS <group>...] [TOOLS <tool>...] [TARGETS] [LAZY_MODE <mode>] [EXEC_OPTIONS <option>...])
     :target: ocx_project
     :break: verbatim
+
+  ``<name>``
+    Names the prefix ``<name>_RUN`` and the targets ``<name>::<tool>``.
+    It is letters, digits and ``_`` and starts with a letter.
+    ``ocx`` is refused, because the bootstrap owns it.
 
   ``FILE``
     The project file or its directory.
@@ -148,20 +204,20 @@ The module never writes a lock and never calls ``ocx lock``, ``ocx pull`` or ``o
   ``GROUPS``
     Groups to select.
     ocx selects ``default`` when there are none.
-    A list that expands to nothing, as in ``GROUPS ${groups}`` with ``groups`` unset, is the same as no ``GROUPS``; the same holds for ``TOOLS`` and ``EXEC_OPTIONS``.
-    ``FILE``, ``LAZY_MODE``, ``PLATFORM`` and ``PACKAGES`` with no value are refused.
 
   ``TOOLS``
     Without ``TARGETS``, names that must be bindings of the selected groups.
     With ``TARGETS``, the executable names that become targets.
+    The default is every binding or executable.
     It filters the result and never the install.
 
   ``TARGETS``
-    Also create the imported targets, see below.
+    Also create the imported targets, see the target form.
 
   ``LAZY_MODE``
     Passed verbatim as ``--lazy-mode <mode>``.
     Without it the module passes nothing.
+    ocx then applies ``OCX_LAZY_MODE``, the project file or its own default.
 
   ``EXEC_OPTIONS``
     Flags of ``ocx exec``, for example ``--pinned`` or ``--clean``.
@@ -169,27 +225,56 @@ The module never writes a lock and never calls ``ocx lock``, ``ocx pull`` or ``o
 
 .. command:: ocx_package
 
-  Packages with no project file.
+  Runs packages named by identifier, with no project file, and optionally makes them imported targets or a ``find_package`` root.
 
   .. signature::
     ocx_package(<name> PACKAGES <id>... [TOOLS <tool>...] [TARGETS] [ROOT] [PLATFORM <platform>] [LAZY_MODE <mode>] [EXEC_OPTIONS <option>...])
     :target: ocx_package
     :break: verbatim
 
-  ``TOOLS`` needs ``TARGETS``.
-  ``ROOT`` sets ``<name>_ROOT`` for :command:`find_package`, see below.
+  ``<name>``
+    As for :command:`ocx_project`.
+
+  ``PACKAGES``
+    One or more package identifiers, passed to ocx as given.
+    The keyword is required.
+
+  ``TOOLS``
+    As for :command:`ocx_project` with ``TARGETS``, and it needs ``TARGETS``.
+
+  ``TARGETS``, ``LAZY_MODE``, ``EXEC_OPTIONS``
+    As for :command:`ocx_project`, see the run form and the target form there.
+    ``EXEC_OPTIONS`` are flags of ``ocx package exec``.
+
+  ``ROOT``
+    Sets ``<name>_ROOT`` for :command:`find_package`, see below.
+
+  ``PLATFORM``
+    Passed verbatim as ``-p <platform>`` and needs ``ROOT``.
+    ocx matches it against the platforms the package publishes.
+    A package built per libc is named like ``linux/arm64+libc.musl``.
+    The default is the host's platform.
+
   ``package exec`` and ``package env`` do not read a project, so the prefix has no ``OCX_NO_PROJECT``.
-  ``PLATFORM`` is passed verbatim as ``-p <platform>`` and needs ``ROOT``.
 
 .. command:: ocx_policy
+
+  Sets the verification policy of every ocx process that the commands start.
 
   .. signature::
     ocx_policy([ALLOW_UNVERIFIED] [ALLOW_YANKED])
     :target: ocx_policy
     :break: verbatim
 
-  The only way ``OCX_NO_VERIFY`` and ``OCX_ALLOW_YANKED`` reach ocx.
-  Without the call, an ambient value of either is removed from the environment of every ocx process these commands start.
+  ``ALLOW_UNVERIFIED``
+    Sets ``OCX_NO_VERIFY=1``, which opts out of signature verification.
+
+  ``ALLOW_YANKED``
+    Sets ``OCX_ALLOW_YANKED=1``, which lets ocx use a yanked package.
+
+  This is the only way ``OCX_NO_VERIFY`` and ``OCX_ALLOW_YANKED`` reach ocx.
+  Without the call, and for each keyword not given, an ambient value of that variable is removed.
+  It is removed from the environment of every ocx process these commands start.
   The call applies to the commands that follow it, in every directory.
   Calling it again with fewer keywords withdraws the others.
 
@@ -205,16 +290,20 @@ Every call sets ``<name>_RUN``, a CMake list that is a command prefix, in the ca
     COMMAND ${dev_RUN} protoc --cpp_out=${CMAKE_CURRENT_BINARY_DIR} api.proto
     DEPENDS api.proto VERBATIM)
 
-It reads ``cmake -E env <entries> -- <ocx> <OCX_ARGS> --project <file> exec <group flags> <lazy flag> <EXEC_OPTIONS> --``, and for packages ``... package exec <lazy flag> <EXEC_OPTIONS> <ids> --``.
+It reads ``cmake -E env <entries> -- <ocx> <OCX_ARGS> --project <file> exec <group flags> <lazy flag> <EXEC_OPTIONS> --``.
+For packages it reads ``... package exec <lazy flag> <EXEC_OPTIONS> <ids> --``.
 ``<lazy flag>`` is ``--lazy-mode <mode>`` when ``LAZY_MODE`` is given and nothing otherwise.
 It works in ``add_custom_command``, ``add_custom_target``, ``add_test``, ``execute_process`` and under ``cmake -P``.
+
 Configure moves no package bytes: the first build that uses a tool installs it through ocx.
-At configure a project costs one ``ocx status`` per project file, which refuses a lock that is not current, a group the project does not have and a tool that is no binding.
-``ocx.toml`` and ``ocx.lock`` are watched: editing either reruns configure, and an ``ocx.lock`` created later needs a manual reconfigure.
-``<name>`` is letters, digits and ``_`` and starts with a letter.
-At configure ``ocx status`` may take 120 s and ``ocx env`` and ``ocx package env`` 1800 s, which covers an install on a slow link.
+At configure a project costs one ``ocx status`` per project file.
+It refuses a lock that is not current, a group the project does not have and a tool that is no binding.
+``ocx.toml`` and ``ocx.lock`` are watched, so editing either reruns configure.
+An ``ocx.lock`` created later needs a manual reconfigure.
 
 .. command:: ocx_get_run
+
+  Reads the run prefix of a project or package call made in another directory.
 
   .. signature::
     ocx_get_run(<out-var> <name>)
@@ -222,27 +311,77 @@ At configure ``ocx status`` may take 120 s and ``ocx env`` and ``ocx package env
     :break: verbatim
 
   Reads the prefix of ``<name>`` in any directory.
+  A ``<name>`` that no :command:`ocx_project` or :command:`ocx_package` call has set is refused.
   The same value is in the global property ``OCX_RUN_<name>``.
-  The property is global, so when two directories call the same ``<name>`` the last call wins here; the variable ``<name>_RUN`` stays per directory.
+  The property is global, so when two directories call the same ``<name>`` the last call wins here.
+  The variable ``<name>_RUN`` stays per directory.
 
-The entries of the prefix are ``OCX_BINARY_PIN=<ocx>``, ``OCX_NO_PROJECT=1`` for :command:`ocx_project` only, the build-tool defaults ``OCX_NO_CONSENT=1``, ``OCX_NO_UPDATE_CHECK=1``, ``OCX_SELF_UPDATE=manual`` and ``OCX_NO_CONFIG_REFRESH=1``, ``OCX_EXTRA_CA_CERTS=<bundle>`` when :variable:`OCX_INSTALL_CA_BUNDLE` was used, and the verification entries of :command:`ocx_policy`.
+The entries of the prefix are:
+
+* ``OCX_BINARY_PIN=<ocx>``
+* ``OCX_NO_PROJECT=1``, for :command:`ocx_project` only
+* the build-tool defaults :variable:`OCX_NO_CONSENT`, :variable:`OCX_NO_UPDATE_CHECK`, :variable:`OCX_SELF_UPDATE` and :variable:`OCX_NO_CONFIG_REFRESH`
+* ``OCX_EXTRA_CA_CERTS=<bundle>``, when :variable:`OCX_INSTALL_CA_BUNDLE` was used
+* the verification entries of :command:`ocx_policy`
+
 A CMake variable of the same name replaces a default, and an empty one drops it.
 A default the build's environment already sets is left to the environment: the module writes no entry for it.
-Everything else is inherited from the build's environment untouched: credentials, proxies, ``OCX_HOME``, mirrors, ``OCX_LAZY_MODE``, ``OCX_OFFLINE``.
-
-The bundle of :variable:`OCX_INSTALL_CA_BUNDLE` is forwarded as ``OCX_EXTRA_CA_CERTS`` only while that variable is not set otherwise.
-A defined, empty CMake variable ``OCX_EXTRA_CA_CERTS`` (``-DOCX_EXTRA_CA_CERTS=``) makes the module forward nothing.
-ocx refuses a bundle over a size cap of its own, with exit 74 and the detail ``extra_ca_unreadable``, and then every ocx call fails.
-The module does not know that cap.
-The refusal it prints for exit 74 with an ``extra_ca_`` detail names the empty variable as the fix.
+Everything else is inherited from the build's environment untouched.
+That covers credentials, proxies, ``OCX_HOME``, mirrors, ``OCX_LAZY_MODE`` and ``OCX_OFFLINE``.
+The module sets none of ``OCX_HOME``, ``OCX_LAZY_MODE`` or ``OCX_OFFLINE``, so the caller's choice of store, lazy mode and offline mode reaches ocx unchanged.
 
 .. variable:: OCX_ARGS
 
   A list of root flags for every ocx call, for example ``--offline``, ``--frozen`` or ``--index;<dir>``.
+  The default is empty.
   A CMake variable wins over the environment variable, so a preset can set it.
-  The environment value is a CMake list too: write ``OCX_ARGS="--offline;--frozen"``, because a space makes one argument and ocx refuses it.
-  The value is read at configure and written into the generated build files, so a later change to the environment does not reach the build.
+  The environment value is a CMake list too.
+  Write ``OCX_ARGS="--offline;--frozen"``, because a space makes one argument and ocx refuses it.
+
+  The value is read at configure and written into the generated build files.
+  A later change to the environment does not reach the build.
   A flag that silences the report, such as ``--quiet``, is refused at the ``status`` call.
+
+.. variable:: OCX_EXTRA_CA_CERTS
+
+  PEM file of CA certificates that ocx reads for its own TLS connections.
+  Unless it is set, as a CMake variable or in the environment, every ocx call gets the bundle of :variable:`OCX_INSTALL_CA_BUNDLE` under this name.
+  A defined, empty CMake variable (``-DOCX_EXTRA_CA_CERTS=``) makes the module forward nothing.
+  ocx refuses a bundle over its own size cap, see the errors of :command:`ocx_project`.
+
+.. variable:: OCX_NO_CONSENT
+
+  Build-tool default ``1`` for every ocx process the commands start.
+  It keeps ocx from writing a consent stamp for the project while a build runs it.
+  A CMake variable of this name replaces the value, and an empty one drops the entry.
+  A value in the build's environment is left to the environment, and the module writes no entry.
+
+.. variable:: OCX_NO_UPDATE_CHECK
+
+  Build-tool default ``1`` for every ocx process the commands start, ocx's switch against its check for a new release.
+  A CMake variable replaces the value and an empty one drops the entry, as for :variable:`OCX_NO_CONSENT`.
+
+.. variable:: OCX_SELF_UPDATE
+
+  Build-tool default ``manual`` for every ocx process the commands start, so that a build never lets ocx update itself.
+  A CMake variable replaces the value and an empty one drops the entry, as for :variable:`OCX_NO_CONSENT`.
+
+.. variable:: OCX_NO_CONFIG_REFRESH
+
+  Build-tool default ``1`` for every ocx process the commands start, ocx's switch against refreshing its managed configuration.
+  A CMake variable replaces the value and an empty one drops the entry, as for :variable:`OCX_NO_CONSENT`.
+
+.. variable:: OCX_NO_VERIFY
+
+  ocx's switch that opts out of signature verification.
+  The module never passes an ambient value to ocx.
+  Only ``ocx_policy(ALLOW_UNVERIFIED)`` sets it, see :command:`ocx_policy`.
+
+.. variable:: OCX_ALLOW_YANKED
+
+  ocx's switch that lets it use a yanked package.
+  The module never passes an ambient value to ocx.
+  Only ``ocx_policy(ALLOW_YANKED)`` sets it, see :command:`ocx_policy`.
 
 The module validates none of ``OCX_ARGS``, ``EXEC_OPTIONS`` or ``LAZY_MODE``: ocx does.
 A value that contains ``;`` is refused, because the prefix is a CMake list.
@@ -251,38 +390,73 @@ That check sees whole arguments, so it cannot see inside the elements of ``OCX_A
 The target form
 """""""""""""""
 
-``TARGETS`` runs one ``ocx env`` (``ocx package env`` for packages) at configure, which installs unless the caller's lazy choice defers.
-Each name in ``binaries`` and ``entrypoints`` of the report is located in the reported ``PATH`` rows and becomes the imported executable ``<name>::<tool>``.
+``TARGETS`` runs one ``ocx env`` at configure, which installs unless the caller's lazy choice defers.
+For packages it runs ``ocx package env``.
+Each name in ``binaries`` and ``entrypoints`` of the report is located in the reported ``PATH`` rows.
+It becomes the imported executable ``<name>::<tool>``.
 A target runs the file directly, with no composed environment.
-For a project, ocx writes ``<project>/.ocx/toolchain/`` on this call, as it does for any project user; ``OCX_TOOLCHAIN_DIR`` moves it, for example for a read-only source tree.
-When a package is deferred, or is an entry-point package, the file is a shim that starts ocx, and one warning per configure says so, whichever name raises it first: the shim needs ``OCX_BINARY_PIN`` or ocx on ``PATH`` and the same ``OCX_HOME`` at build time, and the run form needs neither.
-A shim starts ocx with the build's raw environment, so ocx_policy() does not govern it: an ambient ``OCX_NO_VERIFY`` or ``OCX_ALLOW_YANKED`` reaches it and the build-tool defaults do not.
-The imported target is global: a second call with the same ``<name>`` that finds a different file for a tool is refused, and the first call stays in force.
-``ocx`` is not a valid ``<name>``.
+
+For a project, ocx writes ``<project>/.ocx/toolchain/`` on this call, as it does for any project user.
+``OCX_TOOLCHAIN_DIR`` moves it, for example for a read-only source tree.
+
+When a package is deferred, or is an entry-point package, the file is a shim that starts ocx.
+One warning per configure says so, whichever name raises it first.
+The shim needs ``OCX_BINARY_PIN`` or ocx on ``PATH``, and the same ``OCX_HOME``, at build time.
+The run form needs neither.
+
+A shim starts ocx with the build's raw environment, so ``ocx_policy()`` does not govern it.
+An ambient ``OCX_NO_VERIFY`` or ``OCX_ALLOW_YANKED`` reaches it, and the build-tool defaults do not.
+
+The imported target is global.
+A second call with the same ``<name>`` that finds a different file for a tool is refused, and the first call stays in force.
 Under ``cmake -P`` there are no targets, and ``TARGETS`` and ``ROOT`` are refused.
 
 ``ROOT``
 """"""""
 
-``ROOT`` of :command:`ocx_package` sets the cache entry ``<name>_ROOT`` to the prefixes of the package, so that a later ``find_package(<name>)`` searches it.
-The prefixes are the ``CMAKE_PREFIX_PATH`` rows as given, and for each ``PATH`` row its parent when the last segment is ``bin`` and the row itself otherwise.
+``ROOT`` of :command:`ocx_package` sets the cache entry ``<name>_ROOT`` to the prefixes of the package.
+A later ``find_package(<name>)`` then searches it.
+The prefixes are the ``CMAKE_PREFIX_PATH`` rows as given.
+For each ``PATH`` row the prefix is its parent when the last segment is ``bin``, and the row itself otherwise.
 That is a heuristic for CMake's own Find modules such as ``Python3``.
+
 ``<name>_DIR`` is dropped from the cache when the value changes.
-A deferred package has no content, so ``ROOT`` then refuses: pass ``LAZY_MODE never`` on the call or change the package's own setting.
+A deferred package has no content, so ``ROOT`` then refuses.
+Pass ``LAZY_MODE never`` on the call or change the package's own setting.
 
 Errors
 """"""
 
-A failing ocx call at configure is a refusal that prints the exit code, the detail slug and ocx's message.
-The module branches on the exit code and the slug only, and never retries.
-Exit 75 says ``transient, run again``.
+Every refusal of the module reads ``find_ocx: <what>. Fix: <fix>.`` and stops the configure.
+A failing ocx call at configure is a refusal of the form ``ocx <word> exited <code> (<detail>): <message>``.
+The ``<message>`` is ocx's own text.
+The module branches on the exit code and the detail slug only, and never retries an ocx call.
+Only four cases get a fix of their own:
 
-The names of the 0.6 module are removed and refuse with their replacement: the command ``ocx_index``, and the variables ``OCX_ALLOW_FLOATING``, ``OCX_REFRESH`` and ``OCX_PULL``.
+* ``lock_missing`` and ``lock_stale``: ``run: ocx --project <dir> lock``.
+* Exit 75, tagged ``transient, run again``: run the configure again.
+* Exit 74 with an ``extra_ca_`` detail: pass an empty :variable:`OCX_EXTRA_CA_CERTS`, or a smaller bundle.
+* Anything else: ``fix the cause ocx names above, then configure again``.
+
+ocx refuses a CA bundle over a size cap of its own, with exit 74 and the detail ``extra_ca_unreadable``.
+Then every ocx call fails, and the module does not know the cap.
+
+A call that does not finish in its limit is refused.
+The limit is 120 s for ``ocx status`` and 1800 s for ``ocx env`` and ``ocx package env``.
+The module checks a lock before it uses it and refuses one that is not current, with the fix ``run: ocx --project <dir> lock``.
+The message reads ``the lock beside <file> is stale: ocx.toml changed after it was locked``, or ``<file> has no usable ocx.lock``.
+
+A keyword with no value is refused: ``FILE``, ``LAZY_MODE``, ``PLATFORM`` and ``PACKAGES``.
+A list that expands to nothing, as in ``GROUPS ${groups}`` with ``groups`` unset, is the same as no ``GROUPS``.
+The same holds for ``TOOLS`` and ``EXEC_OPTIONS``.
+
+The names of the 0.x releases of find_ocx are removed and refuse with their replacement.
+They are the command ``ocx_index`` and the variables ``OCX_ALLOW_FLOATING``, ``OCX_REFRESH`` and ``OCX_PULL``.
 
 Tools and dependencies before ``project()``
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The two commands below serve a project whose ``CMakeLists.txt`` stays unedited.
+The commands :command:`ocx_toolchain` and :command:`ocx_dependency_provider` serve a project whose ``CMakeLists.txt`` stays unedited.
 The consumer writes a file of three lines and lists it in :variable:`CMAKE_PROJECT_TOP_LEVEL_INCLUDES`, in a preset or with ``-D``:
 
 .. code-block:: cmake
@@ -299,10 +473,13 @@ The consumer writes a file of three lines and lists it in :variable:`CMAKE_PROJE
       "CMAKE_PROJECT_TOP_LEVEL_INCLUDES": "${sourceDir}/cmake/ocx_preamble.cmake" } } ] }
 
 The module never sets that variable: the choice of the file belongs to the user.
-Both commands run in the file the first ``project()`` call includes, and refuse anywhere else, with a message that says where to call them.
+Both commands run in the file the first ``project()`` call includes, and refuse anywhere else.
+The message says where to call them.
 That covers ``CMakeLists.txt`` before or after ``project()``, a subdirectory, a second call, and ``cmake -P``.
 ocx comes from discovery or ``OCX_BOOTSTRAP=ON``, because no ``ocx_bootstrap()`` has run at this point.
-Both commands read the project file the way :command:`ocx_project` does and run ``ocx status`` first, so a stale or missing lock and an unknown group are refused before ``project()`` enables a language.
+
+Both commands read the project file the way :command:`ocx_project` does and run ``ocx status`` first.
+A stale or missing lock and an unknown group are refused before ``project()`` enables a language.
 ``FILE`` defaults to the ``ocx.toml`` of the top-level source directory, and a relative ``FILE`` is read from there.
 ``ocx.toml`` and ``ocx.lock`` are watched like those of :command:`ocx_project`.
 The groups are required: the module chooses none for you.
@@ -316,36 +493,63 @@ The groups are required: the module chooses none for you.
     :target: ocx_toolchain
     :break: verbatim
 
-  It runs one ``ocx env`` for the groups, which installs the packages unless the caller's lazy choice defers them.
-  The ``PATH`` rows are prepended to ``CMAKE_PROGRAM_PATH``, and the prefixes to ``CMAKE_PREFIX_PATH``.
-  A prefix is a ``CMAKE_PREFIX_PATH`` row as given, or for a ``PATH`` row its parent when the last segment is ``bin`` and the row itself otherwise, as for ``ROOT`` of :command:`ocx_package`.
-  Both variables are set in the scope the include file runs in, so the caller's own entries stay behind the module's.
-  Nothing is written to the cache.
-  The command sets nothing else: no ``ENV{PATH}``, no compiler variable and no generator.
-  A compiler is named by the consumer.
-  The recipe that needs no ``--fresh`` names it in the include file, after the command:
+  ``FILE``
+    As for :command:`ocx_project`, but the default is the ``ocx.toml`` of the top-level source directory.
 
-  .. code-block:: cmake
+  ``GROUPS``
+    The groups to use.
+    The keyword is required.
 
-    ocx_toolchain(GROUPS toolchain)
-    find_program(ocx_zig NAMES zig NO_CACHE REQUIRED)
-    set(CMAKE_C_COMPILER "${ocx_zig}")
-    set(CMAKE_C_COMPILER_ARG1 cc)
+  ``LAZY_MODE``
+    As for :command:`ocx_project`.
 
-  ``find_program`` searches ``CMAKE_PROGRAM_PATH``, and the preset passes no compiler for CMake to compare with its cache.
-  Measured on CMake 3.25, 3.31 and 4.4: ``cmake --preset`` twice, then the build.
+  A second call in one configure is refused.
+  Call it once, with every group in ``GROUPS``.
 
-  The limits:
+What ocx_toolchain sets
+"""""""""""""""""""""""
 
-  * The generator's build program is looked up before the include file runs, so ``ninja`` must be on ``PATH`` or be passed as ``CMAKE_MAKE_PROGRAM``.
-  * A tool that needs the composed environment of ocx at build time must be an entry point, or the build runs through ``<name>_RUN`` of :command:`ocx_project`.
-  * CMake caches the path of the compiler, so a changed group needs a fresh build tree (``--fresh``).
-  * Naming the compiler with ``-DCMAKE_C_COMPILER=zig`` in a preset needs ``--fresh`` on every later ``cmake --preset``, even for an unchanged group:
-    CMake rewrites the cached compiler to its resolved path, the preset passes the bare name again, and CMake then discards the cache before the include file has run, so the name is not found.
-  * Naming it in the preset's ``environment`` (``"CC": "zig cc"``) does not work either: CMake looks ``CC`` up on the process ``PATH``, never on ``CMAKE_PROGRAM_PATH``.
-    ``CC`` with the absolute link path, ``${sourceDir}/.ocx/toolchain/links/<group>/<binding>/content/zig cc``, configures twice without ``--fresh``, but it hard-codes the layout of the links, which is not an interface.
-  * Do not list ``CMAKE_PROJECT_TOP_LEVEL_INCLUDES`` in ``CMAKE_TRY_COMPILE_PLATFORM_VARIABLES``: the include file would run in every ``try_compile`` project, and the command refuses there.
-  * Under a lazy choice the ``PATH`` rows hold shims and a deferred package has no prefix yet: the command refuses and names the fix, ``LAZY_MODE never`` or the package's own setting.
+The command runs one ``ocx env`` for the groups, which installs the packages unless the caller's lazy choice defers them.
+The ``PATH`` rows are prepended to ``CMAKE_PROGRAM_PATH``, and the prefixes to ``CMAKE_PREFIX_PATH``.
+A prefix is a ``CMAKE_PREFIX_PATH`` row as given.
+For a ``PATH`` row it is the parent when the last segment is ``bin``, and the row itself otherwise, as for ``ROOT`` of :command:`ocx_package`.
+
+Both variables are set in the scope the include file runs in, so the caller's own entries stay behind the module's.
+Nothing is written to the cache.
+The command sets nothing else: no ``ENV{PATH}``, no compiler variable and no generator.
+
+Name the compiler
+"""""""""""""""""
+
+A compiler is named by the consumer.
+The recipe that needs no ``--fresh`` names it in the include file, after the command:
+
+.. code-block:: cmake
+
+  ocx_toolchain(GROUPS toolchain)
+  find_program(ocx_zig NAMES zig NO_CACHE REQUIRED)
+  set(CMAKE_C_COMPILER "${ocx_zig}")
+  set(CMAKE_C_COMPILER_ARG1 cc)
+
+``find_program`` searches ``CMAKE_PROGRAM_PATH``, and the preset passes no compiler for CMake to compare with its cache.
+Measured on CMake 3.25, 3.31 and 4.4: ``cmake --preset`` twice, then the build.
+
+Limits of ocx_toolchain
+"""""""""""""""""""""""
+
+* The generator's build program is looked up before the include file runs, so ``ninja`` must be on ``PATH`` or be passed as ``CMAKE_MAKE_PROGRAM``.
+* A tool that needs the composed environment of ocx at build time must be an entry point, or the build runs through ``<name>_RUN`` of :command:`ocx_project`.
+* CMake caches the path of the compiler, so a changed group needs a fresh build tree (``--fresh``).
+* Naming the compiler with ``-DCMAKE_C_COMPILER=zig`` in a preset needs ``--fresh`` on every later ``cmake --preset``, even for an unchanged group.
+  CMake rewrites the cached compiler to its resolved path.
+  The preset passes the bare name again, and CMake then discards the cache before the include file has run, so the name is not found.
+* Naming it in the preset's ``environment`` (``"CC": "zig cc"``) does not work either, because CMake looks ``CC`` up on the process ``PATH``, never on ``CMAKE_PROGRAM_PATH``.
+  ``CC`` with the absolute link path ``${sourceDir}/.ocx/toolchain/links/<group>/<binding>/content/zig cc`` configures twice without ``--fresh``.
+  It hard-codes the layout of the links, which is not an interface.
+* Do not list ``CMAKE_PROJECT_TOP_LEVEL_INCLUDES`` in ``CMAKE_TRY_COMPILE_PLATFORM_VARIABLES``.
+  The include file would run in every ``try_compile`` project, and the command refuses there.
+* Under a lazy choice the ``PATH`` rows hold shims and a deferred package has no prefix yet.
+  The command refuses and names the fix, ``LAZY_MODE never`` or the package's own setting.
 
 .. command:: ocx_dependency_provider
 
@@ -356,50 +560,69 @@ The groups are required: the module chooses none for you.
     :target: ocx_dependency_provider
     :break: verbatim
 
+  ``FILE``, ``GROUPS``, ``LAZY_MODE``
+    As for :command:`ocx_toolchain`.
+
   It registers a provider with ``cmake_language(SET_DEPENDENCY_PROVIDER ... SUPPORTED_METHODS FIND_PACKAGE)``.
   ``ocx status`` gives the binding names of the groups, once, when the command runs.
-  A ``find_package(<X> ...)`` whose ``<X>`` is exactly a binding name, with the case as written, runs one ``ocx env`` for the groups.
-  The call is shared with :command:`ocx_toolchain` when the file, the groups and the lazy mode are the same.
-  The rows of ``<X>`` are those whose ``package`` digest, the part after ``@``, is one of the ``platform_digests`` of the binding in the status report.
-  The module joins the two reports on that digest, computes no path and maps no platform.
-  ``<X>_ROOT`` is set from the rows as for ``ROOT`` of :command:`ocx_package`: a cache entry, and ``<X>_DIR`` is dropped from the cache when the value changes.
-  The binding wins over a ``-D<X>_ROOT`` of the caller: the entry is written with ``FORCE``, so leave the package out of ``GROUPS`` to choose the prefix yourself.
-  A project link keeps its path when the package behind a binding changes, so the module resolves each prefix to the directory the link points to before it compares: ``<X>_ROOT`` holds that directory.
-  The digests behind the binding are kept in the internal cache entry ``__OCX_ROOT_KEY_<X>``, which is the only entry besides ``<X>_ROOT``: CMake before 4.4 does not resolve a Windows project link, so the digests tell a package change.
-  Then ``find_package(<X> <arguments> BYPASS_PROVIDER)`` runs with the arguments as they came, so a version, ``REQUIRED``, ``QUIET`` and ``COMPONENTS`` reach CMake.
-  Any other name, and any method but ``FIND_PACKAGE``, falls through to CMake untouched.
-  A binding whose rows are missing or deferred is refused with the fix.
 
-  CMake allows one provider per configure, and a later registration replaces the earlier one.
-  A project with a provider of its own calls this command first and registers its own provider afterwards.
-  Its provider calls ``ocx_provide_dependency`` for the names it does not serve itself:
+How the provider serves a name
+""""""""""""""""""""""""""""""
 
-  .. code-block:: cmake
+A ``find_package(<X> ...)`` whose ``<X>`` is exactly a binding name, with the case as written, runs one ``ocx env`` for the groups.
+The call is shared with :command:`ocx_toolchain` when the file, the groups and the lazy mode are the same.
+The rows of ``<X>`` are those whose ``package`` digest, the part after ``@``, is one of the ``platform_digests`` of the binding in the status report.
+The module joins the two reports on that digest, computes no path and maps no platform.
 
-    ocx_dependency_provider(GROUPS deps)
-    macro(my_provider method name)
-      if("${name}" STREQUAL "Special")
-        # serve it here
-      else()
-        ocx_provide_dependency(my_served "${method}" "${name}")
-        if(my_served)
-          find_package("${name}" ${ARGN} BYPASS_PROVIDER)
-        endif()
-        unset(my_served)
+``<X>_ROOT`` is set from the rows as for ``ROOT`` of :command:`ocx_package`.
+It is a cache entry, and ``<X>_DIR`` is dropped from the cache when the value changes.
+The binding wins over a ``-D<X>_ROOT`` of the caller, because the entry is written with ``FORCE``.
+Leave the package out of ``GROUPS`` to choose the prefix yourself.
+
+A project link keeps its path when the package behind a binding changes.
+The module therefore resolves each prefix to the directory the link points to before it compares, and ``<X>_ROOT`` holds that directory.
+The digests behind the binding are kept in the internal cache entry ``__OCX_ROOT_KEY_<X>``, the only entry besides ``<X>_ROOT``.
+CMake before 4.4 does not resolve a Windows project link, so the digests tell a package change.
+
+Then ``find_package(<X> <arguments> BYPASS_PROVIDER)`` runs with the arguments as they came.
+A version, ``REQUIRED``, ``QUIET`` and ``COMPONENTS`` reach CMake.
+Any other name, and any method but ``FIND_PACKAGE``, falls through to CMake untouched.
+A binding whose rows are missing or deferred is refused with the fix.
+
+A provider of your own
+""""""""""""""""""""""
+
+CMake allows one provider per configure, and a later registration replaces the earlier one.
+A project with a provider of its own calls this command first and registers its own provider afterwards.
+Its provider calls ``ocx_provide_dependency`` for the names it does not serve itself:
+
+.. code-block:: cmake
+
+  ocx_dependency_provider(GROUPS deps)
+  macro(my_provider method name)
+    if("${name}" STREQUAL "Special")
+      # serve it here
+    else()
+      ocx_provide_dependency(my_served "${method}" "${name}")
+      if(my_served)
+        find_package("${name}" ${ARGN} BYPASS_PROVIDER)
       endif()
-    endmacro()
-    cmake_language(SET_DEPENDENCY_PROVIDER my_provider SUPPORTED_METHODS FIND_PACKAGE)
+      unset(my_served)
+    endif()
+  endmacro()
+  cmake_language(SET_DEPENDENCY_PROVIDER my_provider SUPPORTED_METHODS FIND_PACKAGE)
 
 .. command:: ocx_provide_dependency
 
-  The function behind the provider.
+  Lets a dependency provider of your own serve the names that ocx serves.
 
   .. signature::
     ocx_provide_dependency(<served-var> <method> <name>)
     :target: ocx_provide_dependency
     :break: verbatim
 
-  Sets ``<served-var>`` to true when ``<method>`` is ``FIND_PACKAGE`` and ``<name>`` is a binding of the groups of :command:`ocx_dependency_provider`, and sets ``<name>_ROOT`` then.
+  Sets ``<served-var>`` to true when ``<method>`` is ``FIND_PACKAGE`` and ``<name>`` is a binding of the groups of :command:`ocx_dependency_provider`.
+  It sets ``<name>_ROOT`` then.
   The caller runs ``find_package(<name> ... BYPASS_PROVIDER)`` itself, in its own scope, because a function would lose the variables ``find_package`` sets.
   It refuses when :command:`ocx_dependency_provider` has not run.
 
@@ -419,34 +642,46 @@ Update the module files
   ``cmake -P ocx.cmake`` calls it, and so does a call after ``include(ocx)`` from your own script.
   ``include(ocx)`` alone sends no request and writes nothing, and a configure that calls it stops with an error.
 
-  1. It reads the release tag from :variable:`OCX_SELF_UPDATE_VERSION`, else asks the GitHub releases API for the latest release.
-  2. It downloads the release ``SHA256SUMS`` and reads it strictly: exactly one line each for ``ocx.cmake`` and ``Findocx.cmake``, each the 64-digit lowercase hex sha256, two spaces or a space and ``*``, and the name (the output of ``sha256sum``).
-     Any other line, name, case or length refuses the update, and nothing else in the file is trusted.
-  3. It downloads both files into ``.ocx-self-update-tmp`` beside ``ocx.cmake`` and checks each sha256 right after its download.
-  4. It refuses a release whose module version is lower than the running one, unless ``OCX_SELF_UPDATE_VERSION`` names it.
-  5. It prints ``find_ocx: <old> -> <new> (<tag>)``, then moves both files into place.
-     When the second move fails, the first file is put back.
-     A failed update leaves the old pair as it was.
-
-  A directory without ``Findocx.cmake`` is updated for ``ocx.cmake`` alone.
-  The directory path of ``ocx.cmake`` must hold no semicolon.
-  The command writes only in that directory.
-  A refused update removes ``.ocx-self-update-tmp``; an interrupted run can leave it, and so can a failed rollback, which keeps the old files there as ``old-<name>`` and says so; the next run wipes it.
-
-  The ``SHA256SUMS`` file of the release is the trust root.
-  It comes from the same host as the two files, so the update rests on TLS to that host: it catches a corrupt or partial download and never a host that serves a forged pair with a matching ``SHA256SUMS``.
-  Every URL is ``https`` and holds no ``@``.
-  A redirect to another ``https`` host is followed, a hop to ``http`` refuses the update.
-  A transient failure is retried like a download of ocx, and :variable:`OCX_INSTALL_CA_BUNDLE` applies.
-
   .. code-block:: sh
 
     cmake -DOCX_SELF_UPDATE_VERSION=v1.1.0 -P cmake/ocx.cmake
 
+How the update runs
+"""""""""""""""""""
+
+1. It reads the release tag from :variable:`OCX_SELF_UPDATE_VERSION`, else asks the GitHub releases API for the latest release.
+2. It downloads the release ``SHA256SUMS`` and reads it strictly.
+   It wants exactly one line each for ``ocx.cmake`` and ``Findocx.cmake``, in the format of ``sha256sum``.
+   A line is the 64-digit lowercase hex sha256, two spaces or a space and ``*``, and the name.
+   Any other line, name, case or length refuses the update, and nothing else in the file is trusted.
+3. It downloads both files into ``.ocx-self-update-tmp`` beside ``ocx.cmake`` and checks each sha256 right after its download.
+4. It refuses a release whose module version is lower than the running one, unless ``OCX_SELF_UPDATE_VERSION`` names it.
+5. It prints ``find_ocx: <old> -> <new> (<tag>)``, then moves both files into place.
+   When the second move fails, the first file is put back.
+   A failed update leaves the old pair as it was.
+
+A directory without ``Findocx.cmake`` is updated for ``ocx.cmake`` alone.
+The directory path of ``ocx.cmake`` must hold no semicolon, and the command writes only in that directory.
+A refused update removes ``.ocx-self-update-tmp``.
+An interrupted run can leave it, and so can a failed rollback, which keeps the old files there as ``old-<name>`` and says so.
+The next run wipes it.
+
+Trust in the update
+"""""""""""""""""""
+
+The ``SHA256SUMS`` file of the release is the trust root.
+It comes from the same host as the two files, so the update rests on TLS to that host.
+It catches a corrupt or partial download.
+It never catches a host that serves a forged pair with a matching ``SHA256SUMS``.
+
+Every URL is ``https`` and holds no ``@``.
+A redirect to another ``https`` host is followed, and a hop to ``http`` refuses the update.
+A transient failure is retried like a download of ocx, and :variable:`OCX_INSTALL_CA_BUNDLE` applies.
+
 .. variable:: OCX_SELF_UPDATE_VERSION
 
-  Release tag to install, ``vX.Y.Z``; the ``v`` is optional.
-  The default is the latest GitHub release.
+  Release tag to install, ``vX.Y.Z``, where the ``v`` is optional.
+  The default is the latest release on GitHub.
   Naming a tag is the only way to install a version lower than the running one.
 
 .. variable:: OCX_SELF_UPDATE_URL
