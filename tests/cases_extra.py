@@ -45,7 +45,7 @@ def drift_contract_table_equals_the_binary(t):
     t.expect(floor is not None and floor.group(1) == "0.7.0", "the floor is not 0.7.0")
 
 
-# Each knob of the vendored www-setup list: honoured (named in a read of ocx.cmake) or ignored (named nowhere in it).
+# Each knob of the vendored www-setup list: honoured (named in a read of ocx.cmake) or ignored (read nowhere in it).
 HONOURED = {
     "OCX_INSTALL_VERSION": "knob",
     "OCX_INSTALL_DIST_URL": "knob",
@@ -83,7 +83,7 @@ IGNORED = {
     "OCX_REMOTE": "inherited by every ocx call",
     "OCX_BLOB_DIR": "inherited by every ocx call",
     "OCX_BLOB_CACHE_DIR": "inherited by every ocx call",
-    "OCX_ALLOW_YANKED": "dropped from the environment of ocx calls until ocx_policy() exists",
+    "OCX_ALLOW_YANKED": "dropped from the environment of every ocx call; only ocx_policy(ALLOW_YANKED) sets it",
     "OCX_DEFAULT_REGISTRY": "inherited by every ocx call",
     "OCX_TELEMETRY": "inherited by every ocx call",
     # proxies: libcurl behind file(DOWNLOAD) reads them, the module does not
@@ -117,7 +117,9 @@ def knob_parity_with_www_setup(t):
         read = re.search(rf"__ocx_knob\(\w+ {re.escape(name)}\)", code) if how == "knob" else re.search(rf"ENV\{{{re.escape(name)}\}}", code)
         t.expect(read is not None, f"{name} is classed honoured but ocx.cmake never reads it")
     for name in IGNORED:
-        t.expect(re.search(rf"(?<![A-Za-z0-9_]){re.escape(name)}(?![A-Za-z0-9_])", code) is None, f"{name} is classed ignored but ocx.cmake names it")
+        # a read is a knob lookup, an ENV{} or a DEFINED test; a name in a message or an env entry is no read
+        reads = rf"__ocx_knob\(\w+ {re.escape(name)}\)|ENV\{{{re.escape(name)}\}}|DEFINED {re.escape(name)}(?![A-Za-z0-9_])"
+        t.expect(re.search(reads, code) is None, f"{name} is classed ignored but ocx.cmake reads it")
     t.expect("arg_FORCE" in code and re.search(r"cmake_parse_arguments\(PARSE_ARGV 0 arg \"FORCE\"", code) is not None, "ocx_bootstrap(FORCE) is gone")
 
 

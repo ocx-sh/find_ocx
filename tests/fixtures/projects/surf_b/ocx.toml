@@ -1,0 +1,2 @@
+[tools]
+Foo = "ocx.sh/go-task/task:latest"

@@ -1,0 +1,5 @@
+[group.toolchain.tools]
+zig = "ocx.sh/ziglang/zig:0.15.2"
+
+[group.deps.tools]
+Python3 = "ocx.sh/astral-sh/python-build-standalone:slim-3.14.9"

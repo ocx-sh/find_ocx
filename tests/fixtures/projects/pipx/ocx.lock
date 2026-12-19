@@ -1,0 +1,21 @@
+[metadata]
+lock_version = 4
+declaration_hash_version = 1
+declaration_hash = "sha256:f1a127cb1f88667a9654e7d01a524cfb9761e24b7bcd0b32711c4e8baee7e0db"
+generated_by = "ocx 0.7.0"
+generated_at = "2026-12-19T10:51:56Z"
+
+[[tool]]
+name = "pipx"
+group = "default"
+repository = "ocx.sh/pypa/pipx"
+declared = "ocx.sh/pypa/pipx:latest"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:9a52ee53453fa871506a889706bb06811ab0e4db4beea5ffa1d81ba921965d59"
+"darwin/arm64" = "sha256:6f58fada738711ad367f54d17f27ec4fcca73b88ec6e218c26482e986dcd6b3c"
+"linux/amd64+libc.glibc" = "sha256:32230efd42410409daa6f242618f26fbd9c25c919b6d32e78a6cda4c34519f44"
+"linux/amd64+libc.musl" = "sha256:678084eb856ec2e6a31af3ad92ed75930f933584c8f772126958008c7f60c92c"
+"linux/arm64+libc.glibc" = "sha256:5c0b4f04c247da0000a7c6795c75b2e58a66fac1e42fc9400aa79402b1fe9074"
+"linux/arm64+libc.musl" = "sha256:a14df26e614f893a9d5d0c6da682ccfb90802efabb1c7989c0219bb74f923572"
+"windows/amd64" = "sha256:44d01a8a1733005efc0fad255ddee03b508b43fe6f825a0335ba8517eb653f32"

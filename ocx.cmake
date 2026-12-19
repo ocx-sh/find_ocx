@@ -122,6 +122,275 @@ An empty value counts as unset.
   Sets ``ocx_EXECUTABLE``, ``ocx_VERSION`` (``X.Y.Z``), ``ocx_VERSION_FULL`` and ``ocx_SOURCE`` (``explicit``, ``binary``, ``pin``, ``path``, ``cache`` or ``download``) in the caller's scope.
   In a project it also creates the imported target ``ocx::ocx``.
   Under ``cmake -P`` it creates no target.
+
+Run the tools of a project or a package
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The commands below hand the packages to ocx.
+The module forces no mode: the caller chooses lazy, offline, frozen or pinned through ``ocx.toml``, the environment or an argument, and ocx's own default applies otherwise.
+The module never writes a lock and never calls ``ocx lock``, ``ocx pull`` or ``ocx install``.
+
+.. command:: ocx_project
+
+  Tools of an ocx project.
+  Needs the project file and its ``ocx.lock``.
+
+  .. signature::
+    ocx_project(<name> [FILE <ocx.toml|dir>] [GROUPS <group>...] [TOOLS <tool>...] [TARGETS] [LAZY_MODE <mode>] [EXEC_OPTIONS <option>...])
+    :target: ocx_project
+    :break: verbatim
+
+  ``FILE``
+    The project file or its directory.
+    The default is ``ocx.toml`` in the current source directory.
+    The lock is the ``ocx.lock`` beside it.
+
+  ``GROUPS``
+    Groups to select.
+    ocx selects ``default`` when there are none.
+    A list that expands to nothing, as in ``GROUPS ${groups}`` with ``groups`` unset, is the same as no ``GROUPS``; the same holds for ``TOOLS`` and ``EXEC_OPTIONS``.
+    ``FILE``, ``LAZY_MODE``, ``PLATFORM`` and ``PACKAGES`` with no value are refused.
+
+  ``TOOLS``
+    Without ``TARGETS``, names that must be bindings of the selected groups.
+    With ``TARGETS``, the executable names that become targets.
+    It filters the result and never the install.
+
+  ``TARGETS``
+    Also create the imported targets, see below.
+
+  ``LAZY_MODE``
+    Passed verbatim as ``--lazy-mode <mode>``.
+    Without it the module passes nothing.
+
+  ``EXEC_OPTIONS``
+    Flags of ``ocx exec``, for example ``--pinned`` or ``--clean``.
+    They apply to the run form only.
+
+.. command:: ocx_package
+
+  Packages with no project file.
+
+  .. signature::
+    ocx_package(<name> PACKAGES <id>... [TOOLS <tool>...] [TARGETS] [ROOT] [PLATFORM <platform>] [LAZY_MODE <mode>] [EXEC_OPTIONS <option>...])
+    :target: ocx_package
+    :break: verbatim
+
+  ``TOOLS`` needs ``TARGETS``.
+  ``ROOT`` sets ``<name>_ROOT`` for :command:`find_package`, see below.
+  ``package exec`` and ``package env`` do not read a project, so the prefix has no ``OCX_NO_PROJECT``.
+  ``PLATFORM`` is passed verbatim as ``-p <platform>`` and needs ``ROOT``.
+
+.. command:: ocx_policy
+
+  .. signature::
+    ocx_policy([ALLOW_UNVERIFIED] [ALLOW_YANKED])
+    :target: ocx_policy
+    :break: verbatim
+
+  The only way ``OCX_NO_VERIFY`` and ``OCX_ALLOW_YANKED`` reach ocx.
+  Without the call, an ambient value of either is removed from the environment of every ocx process these commands start.
+  The call applies to the commands that follow it, in every directory.
+  Calling it again with fewer keywords withdraws the others.
+
+The run form
+""""""""""""
+
+Every call sets ``<name>_RUN``, a CMake list that is a command prefix, in the caller's scope and in a global property:
+
+.. code-block:: cmake
+
+  ocx_project(dev GROUPS codegen)
+  add_custom_command(OUTPUT api.pb.cc
+    COMMAND ${dev_RUN} protoc --cpp_out=${CMAKE_CURRENT_BINARY_DIR} api.proto
+    DEPENDS api.proto VERBATIM)
+
+It reads ``cmake -E env <entries> -- <ocx> <OCX_ARGS> --project <file> exec <group flags> <lazy flag> <EXEC_OPTIONS> --``, and for packages ``... package exec <lazy flag> <EXEC_OPTIONS> <ids> --``.
+``<lazy flag>`` is ``--lazy-mode <mode>`` when ``LAZY_MODE`` is given and nothing otherwise.
+It works in ``add_custom_command``, ``add_custom_target``, ``add_test``, ``execute_process`` and under ``cmake -P``.
+Configure moves no package bytes: the first build that uses a tool installs it through ocx.
+At configure a project costs one ``ocx status`` per project file, which refuses a lock that is not current, a group the project does not have and a tool that is no binding.
+``ocx.toml`` and ``ocx.lock`` are watched: editing either reruns configure, and an ``ocx.lock`` created later needs a manual reconfigure.
+``<name>`` is letters, digits and ``_`` and starts with a letter.
+At configure ``ocx status`` may take 120 s and ``ocx env`` and ``ocx package env`` 1800 s, which covers an install on a slow link.
+
+.. command:: ocx_get_run
+
+  .. signature::
+    ocx_get_run(<out-var> <name>)
+    :target: ocx_get_run
+    :break: verbatim
+
+  Reads the prefix of ``<name>`` in any directory.
+  The same value is in the global property ``OCX_RUN_<name>``.
+  The property is global, so when two directories call the same ``<name>`` the last call wins here; the variable ``<name>_RUN`` stays per directory.
+
+The entries of the prefix are ``OCX_BINARY_PIN=<ocx>``, ``OCX_NO_PROJECT=1`` for :command:`ocx_project` only, the build-tool defaults ``OCX_NO_CONSENT=1``, ``OCX_NO_UPDATE_CHECK=1``, ``OCX_SELF_UPDATE=manual`` and ``OCX_NO_CONFIG_REFRESH=1``, ``OCX_EXTRA_CA_CERTS=<bundle>`` when :variable:`OCX_INSTALL_CA_BUNDLE` was used, and the verification entries of :command:`ocx_policy`.
+A CMake variable of the same name replaces a default, and an empty one drops it.
+A default the build's environment already sets is left to the environment: the module writes no entry for it.
+Everything else is inherited from the build's environment untouched: credentials, proxies, ``OCX_HOME``, mirrors, ``OCX_LAZY_MODE``, ``OCX_OFFLINE``.
+
+The bundle of :variable:`OCX_INSTALL_CA_BUNDLE` is forwarded as ``OCX_EXTRA_CA_CERTS`` only while that variable is not set otherwise.
+A defined, empty CMake variable ``OCX_EXTRA_CA_CERTS`` (``-DOCX_EXTRA_CA_CERTS=``) makes the module forward nothing.
+ocx refuses a bundle over a size cap of its own, with exit 74 and the detail ``extra_ca_unreadable``, and then every ocx call fails.
+The module does not know that cap.
+The refusal it prints for exit 74 with an ``extra_ca_`` detail names the empty variable as the fix.
+
+.. variable:: OCX_ARGS
+
+  A list of root flags for every ocx call, for example ``--offline``, ``--frozen`` or ``--index;<dir>``.
+  A CMake variable wins over the environment variable, so a preset can set it.
+  The environment value is a CMake list too: write ``OCX_ARGS="--offline;--frozen"``, because a space makes one argument and ocx refuses it.
+  The value is read at configure and written into the generated build files, so a later change to the environment does not reach the build.
+  A flag that silences the report, such as ``--quiet``, is refused at the ``status`` call.
+
+The module validates none of ``OCX_ARGS``, ``EXEC_OPTIONS`` or ``LAZY_MODE``: ocx does.
+A value that contains ``;`` is refused, because the prefix is a CMake list.
+That check sees whole arguments, so it cannot see inside the elements of ``OCX_ARGS``.
+
+The target form
+"""""""""""""""
+
+``TARGETS`` runs one ``ocx env`` (``ocx package env`` for packages) at configure, which installs unless the caller's lazy choice defers.
+Each name in ``binaries`` and ``entrypoints`` of the report is located in the reported ``PATH`` rows and becomes the imported executable ``<name>::<tool>``.
+A target runs the file directly, with no composed environment.
+For a project, ocx writes ``<project>/.ocx/toolchain/`` on this call, as it does for any project user; ``OCX_TOOLCHAIN_DIR`` moves it, for example for a read-only source tree.
+When a package is deferred, or is an entry-point package, the file is a shim that starts ocx, and one warning per configure says so, whichever name raises it first: the shim needs ``OCX_BINARY_PIN`` or ocx on ``PATH`` and the same ``OCX_HOME`` at build time, and the run form needs neither.
+A shim starts ocx with the build's raw environment, so ocx_policy() does not govern it: an ambient ``OCX_NO_VERIFY`` or ``OCX_ALLOW_YANKED`` reaches it and the build-tool defaults do not.
+The imported target is global: a second call with the same ``<name>`` that finds a different file for a tool is refused, and the first call stays in force.
+``ocx`` is not a valid ``<name>``.
+Under ``cmake -P`` there are no targets, and ``TARGETS`` and ``ROOT`` are refused.
+
+``ROOT``
+""""""""
+
+``ROOT`` of :command:`ocx_package` sets the cache entry ``<name>_ROOT`` to the prefixes of the package, so that a later ``find_package(<name>)`` searches it.
+The prefixes are the ``CMAKE_PREFIX_PATH`` rows as given, and for each ``PATH`` row its parent when the last segment is ``bin`` and the row itself otherwise.
+That is a heuristic for CMake's own Find modules such as ``Python3``.
+``<name>_DIR`` is dropped from the cache when the value changes.
+A deferred package has no content, so ``ROOT`` then refuses: pass ``LAZY_MODE never`` on the call or change the package's own setting.
+
+Errors
+""""""
+
+A failing ocx call at configure is a refusal that prints the exit code, the detail slug and ocx's message.
+The module branches on the exit code and the slug only, and never retries.
+Exit 75 says ``transient, run again``.
+
+The names of the 0.6 module are removed and refuse with their replacement: the command ``ocx_index``, and the variables ``OCX_ALLOW_FLOATING``, ``OCX_REFRESH`` and ``OCX_PULL``.
+
+Tools and dependencies before ``project()``
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The two commands below serve a project whose ``CMakeLists.txt`` stays unedited.
+The consumer writes a file of three lines and lists it in :variable:`CMAKE_PROJECT_TOP_LEVEL_INCLUDES`, in a preset or with ``-D``:
+
+.. code-block:: cmake
+
+  # cmake/ocx_preamble.cmake
+  include(${CMAKE_CURRENT_LIST_DIR}/ocx.cmake)
+  ocx_toolchain(GROUPS toolchain)
+  ocx_dependency_provider(GROUPS deps)
+
+.. code-block:: json
+
+  { "version": 6, "configurePresets": [ { "name": "dev", "generator": "Ninja",
+    "cacheVariables": {
+      "CMAKE_PROJECT_TOP_LEVEL_INCLUDES": "${sourceDir}/cmake/ocx_preamble.cmake",
+      "CMAKE_C_COMPILER": "zig", "CMAKE_C_COMPILER_ARG1": "cc" } } ] }
+
+The module never sets that variable: the choice of the file belongs to the user.
+Both commands run in the file the first ``project()`` call includes, and refuse anywhere else, with a message that says where to call them.
+That covers ``CMakeLists.txt`` before or after ``project()``, a subdirectory, a second call, and ``cmake -P``.
+ocx comes from discovery or ``OCX_BOOTSTRAP=ON``, because no ``ocx_bootstrap()`` has run at this point.
+Both commands read the project file the way :command:`ocx_project` does and run ``ocx status`` first, so a stale or missing lock and an unknown group are refused before ``project()`` enables a language.
+``FILE`` defaults to the ``ocx.toml`` of the top-level source directory, and a relative ``FILE`` is read from there.
+``ocx.toml`` and ``ocx.lock`` are watched like those of :command:`ocx_project`.
+The groups are required: the module chooses none for you.
+
+.. command:: ocx_toolchain
+
+  Puts the tools and prefixes of groups where an unedited ``find_program``, ``find_package(Python3)`` or a compiler named in the preset finds them.
+
+  .. signature::
+    ocx_toolchain([FILE <ocx.toml|dir>] GROUPS <group>... [LAZY_MODE <mode>])
+    :target: ocx_toolchain
+    :break: verbatim
+
+  It runs one ``ocx env`` for the groups, which installs the packages unless the caller's lazy choice defers them.
+  The ``PATH`` rows are prepended to ``CMAKE_PROGRAM_PATH``, and the prefixes to ``CMAKE_PREFIX_PATH``.
+  A prefix is a ``CMAKE_PREFIX_PATH`` row as given, or for a ``PATH`` row its parent when the last segment is ``bin`` and the row itself otherwise, as for ``ROOT`` of :command:`ocx_package`.
+  Both variables are set in the scope the include file runs in, so the caller's own entries stay behind the module's.
+  Nothing is written to the cache.
+  The command sets nothing else: no ``ENV{PATH}``, no compiler variable and no generator.
+  A compiler is named by the consumer, for example ``CMAKE_C_COMPILER=zig`` with ``CMAKE_C_COMPILER_ARG1=cc``, and CMake finds it in ``CMAKE_PROGRAM_PATH``.
+
+  The limits:
+
+  * The generator's build program is looked up before the include file runs, so ``ninja`` must be on ``PATH`` or be passed as ``CMAKE_MAKE_PROGRAM``.
+  * A tool that needs the composed environment of ocx at build time must be an entry point, or the build runs through ``<name>_RUN`` of :command:`ocx_project`.
+  * CMake caches the path of the compiler, so a changed group needs a fresh build tree (``--fresh``).
+    A preset that names the compiler, as above, needs ``--fresh`` on every later ``cmake --preset`` too, even for an unchanged group:
+    CMake rewrites the cached compiler to its resolved path, the preset passes the bare name again, and CMake then discards the cache before the include file has run, so the name is not found.
+    The module does not set a compiler: pass a full path, or use ``--fresh``.
+  * Do not list ``CMAKE_PROJECT_TOP_LEVEL_INCLUDES`` in ``CMAKE_TRY_COMPILE_PLATFORM_VARIABLES``: the include file would run in every ``try_compile`` project, and the command refuses there.
+  * Under a lazy choice the ``PATH`` rows hold shims and a deferred package has no prefix yet: the command refuses and names the fix, ``LAZY_MODE never`` or the package's own setting.
+
+.. command:: ocx_dependency_provider
+
+  Serves ``find_package()`` from the bindings of groups.
+
+  .. signature::
+    ocx_dependency_provider([FILE <ocx.toml|dir>] GROUPS <group>... [LAZY_MODE <mode>])
+    :target: ocx_dependency_provider
+    :break: verbatim
+
+  It registers a provider with ``cmake_language(SET_DEPENDENCY_PROVIDER ... SUPPORTED_METHODS FIND_PACKAGE)``.
+  ``ocx status`` gives the binding names of the groups, once, when the command runs.
+  A ``find_package(<X> ...)`` whose ``<X>`` is exactly a binding name, with the case as written, runs one ``ocx env`` for the groups.
+  The call is shared with :command:`ocx_toolchain` when the file, the groups and the lazy mode are the same.
+  The rows of ``<X>`` are those whose ``package`` digest, the part after ``@``, is one of the ``platform_digests`` of the binding in the status report.
+  The module joins the two reports on that digest, computes no path and maps no platform.
+  ``<X>_ROOT`` is set from the rows as for ``ROOT`` of :command:`ocx_package`: a cache entry, and ``<X>_DIR`` is dropped from the cache when the value changes.
+  The binding wins over a ``-D<X>_ROOT`` of the caller: the entry is written with ``FORCE``, so leave the package out of ``GROUPS`` to choose the prefix yourself.
+  A project link keeps its path when the package behind a binding changes, so the module resolves each prefix to the directory the link points to before it compares: ``<X>_ROOT`` holds that directory.
+  Then ``find_package(<X> <arguments> BYPASS_PROVIDER)`` runs with the arguments as they came, so a version, ``REQUIRED``, ``QUIET`` and ``COMPONENTS`` reach CMake.
+  Any other name, and any method but ``FIND_PACKAGE``, falls through to CMake untouched.
+  A binding whose rows are missing or deferred is refused with the fix.
+
+  CMake allows one provider per configure, and a later registration replaces the earlier one.
+  A project with a provider of its own calls this command first and registers its own provider afterwards.
+  Its provider calls ``ocx_provide_dependency`` for the names it does not serve itself:
+
+  .. code-block:: cmake
+
+    ocx_dependency_provider(GROUPS deps)
+    macro(my_provider method name)
+      if("${name}" STREQUAL "Special")
+        # serve it here
+      else()
+        ocx_provide_dependency(my_served "${method}" "${name}")
+        if(my_served)
+          find_package("${name}" ${ARGN} BYPASS_PROVIDER)
+        endif()
+        unset(my_served)
+      endif()
+    endmacro()
+    cmake_language(SET_DEPENDENCY_PROVIDER my_provider SUPPORTED_METHODS FIND_PACKAGE)
+
+.. command:: ocx_provide_dependency
+
+  The function behind the provider.
+
+  .. signature::
+    ocx_provide_dependency(<served-var> <method> <name>)
+    :target: ocx_provide_dependency
+    :break: verbatim
+
+  Sets ``<served-var>`` to true when ``<method>`` is ``FIND_PACKAGE`` and ``<name>`` is a binding of the groups of :command:`ocx_dependency_provider`, and sets ``<name>_ROOT`` then.
+  The caller runs ``find_package(<name> ... BYPASS_PROVIDER)`` itself, in its own scope, because a function would lose the variables ``find_package`` sets.
+  It refuses when :command:`ocx_dependency_provider` has not run.
+
 #]=]
 
 if(CMAKE_VERSION VERSION_LESS 3.25)
@@ -1763,8 +2032,1099 @@ function(ocx_bootstrap)
   set(ocx_SOURCE "${source}" PARENT_SCOPE)
 endfunction()
 
-# Later steps add their commands here (ocx_project, ocx_package, ocx_policy).
+# Configure-time ocx calls are small and mostly offline. The two timeouts are
+# in seconds; the long one covers an install on a slow link.
+set(__OCX_T_STATUS_TIMEOUT 120)
+set(__OCX_T_INSTALL_TIMEOUT 1800)
+
+# --- Removed names ----------------------------------------------------------
+
+# Each name the 0.6 module read refuses with the replacement the plan gives.
+function(__ocx_t_removed)
+  if(DEFINED OCX_ALLOW_FLOATING OR DEFINED ENV{OCX_ALLOW_FLOATING})
+    __ocx_refuse(
+      "OCX_ALLOW_FLOATING was removed: the module no longer polices floating tags"
+      "pin tags with the ocx.lock of ocx_project(), or pass --index <dir> and --frozen through OCX_ARGS, and remove OCX_ALLOW_FLOATING"
+    )
+  endif()
+  if(DEFINED OCX_REFRESH OR DEFINED ENV{OCX_REFRESH})
+    __ocx_refuse(
+      "OCX_REFRESH was removed: the module keeps no resolution memo across configures"
+      "run 'ocx --project <dir> lock' to refresh a lock, or add --remote to OCX_ARGS, and remove OCX_REFRESH"
+    )
+  endif()
+  if(DEFINED OCX_PULL OR DEFINED ENV{OCX_PULL})
+    __ocx_refuse(
+      "OCX_PULL was removed: configure moves no package bytes"
+      "add TARGETS to the call to install at configure, or run 'ocx pull' before the build, and remove OCX_PULL"
+    )
+  endif()
+endfunction()
+
+function(ocx_index)
+  __ocx_refuse(
+    "ocx_index was removed in find_ocx 1.0"
+    "freeze resolution with the ocx.lock of ocx_project(), or pass --index <dir> and --frozen through OCX_ARGS"
+  )
+endfunction()
+
+# --- Environment and prefix -------------------------------------------------
+
+# A prefix is a CMake list, so a value with a semicolon cannot be one element.
+function(__ocx_t_nosemi what value)
+  if("${value}" MATCHES ";")
+    __ocx_refuse(
+      "${what} contains a semicolon: ${value}"
+      "use a value without ';', the command prefix is a CMake list"
+    )
+  endif()
+endfunction()
+
+# <out> = the `cmake -E env` entries every ocx process of a command gets.
+# <with_project> is true for a command that passes --project: only then is
+# OCX_NO_PROJECT=1 set, as the plan says.
+function(__ocx_t_env out with_project)
+  __ocx_binary(ocx)
+  __ocx_t_nosemi("the ocx path" "${ocx}")
+  set(entries "OCX_BINARY_PIN=${ocx}")
+  if(with_project)
+    list(APPEND entries "OCX_NO_PROJECT=1")
+  endif()
+  # A CMake variable of the same name replaces a default; empty drops it. A
+  # variable the environment already sets is the caller's choice: it passes through.
+  foreach(
+    default
+    IN
+    ITEMS OCX_NO_CONSENT=1 OCX_NO_UPDATE_CHECK=1 OCX_SELF_UPDATE=manual OCX_NO_CONFIG_REFRESH=1
+  )
+    string(REGEX MATCH "^([A-Z_]+)=(.*)$" unused "${default}")
+    set(name "${CMAKE_MATCH_1}")
+    set(value "${CMAKE_MATCH_2}")
+    if(DEFINED ${name})
+      set(value "${${name}}")
+    elseif(DEFINED ENV{${name}})
+      continue()
+    endif()
+    if(value STREQUAL "")
+      continue()
+    endif()
+    __ocx_t_nosemi("${name}" "${value}")
+    list(APPEND entries "${name}=${value}")
+  endforeach()
+  get_property(ca GLOBAL PROPERTY __OCX_EXTRA_CA_CERTS)
+  # A defined, empty OCX_EXTRA_CA_CERTS variable stops the forwarding of the recorded bundle.
+  if(DEFINED OCX_EXTRA_CA_CERTS AND "${OCX_EXTRA_CA_CERTS}" STREQUAL "")
+    set(ca "")
+  endif()
+  if(NOT "${ca}" STREQUAL "")
+    __ocx_t_nosemi("the CA bundle" "${ca}")
+    list(APPEND entries "OCX_EXTRA_CA_CERTS=${ca}")
+  endif()
+  get_property(unverified GLOBAL PROPERTY __OCX_POLICY_UNVERIFIED)
+  get_property(yanked GLOBAL PROPERTY __OCX_POLICY_YANKED)
+  if(unverified)
+    list(APPEND entries "OCX_NO_VERIFY=1")
+  else()
+    list(APPEND entries "--unset=OCX_NO_VERIFY")
+  endif()
+  if(yanked)
+    list(APPEND entries "OCX_ALLOW_YANKED=1")
+  else()
+    list(APPEND entries "--unset=OCX_ALLOW_YANKED")
+  endif()
+  set(${out} "${entries}" PARENT_SCOPE)
+endfunction()
+
+function(ocx_policy)
+  cmake_parse_arguments(PARSE_ARGV 0 arg "ALLOW_UNVERIFIED;ALLOW_YANKED" "" "")
+  if(NOT "${arg_UNPARSED_ARGUMENTS}" STREQUAL "")
+    __ocx_refuse(
+      "ocx_policy: unexpected arguments: ${arg_UNPARSED_ARGUMENTS}"
+      "use ocx_policy([ALLOW_UNVERIFIED] [ALLOW_YANKED])"
+    )
+  endif()
+  __ocx_t_removed()
+  set_property(GLOBAL PROPERTY __OCX_POLICY_UNVERIFIED "${arg_ALLOW_UNVERIFIED}")
+  set_property(GLOBAL PROPERTY __OCX_POLICY_YANKED "${arg_ALLOW_YANKED}")
+endfunction()
+
+# <head_out> = the head of a result prefix, up to and including the ocx path and
+# the root flags; <entries_out> = the env entries, for the configure-time calls.
+function(__ocx_t_head head_out entries_out with_project)
+  __ocx_t_env(entries ${with_project})
+  __ocx_binary(ocx)
+  __ocx_knob(root_args OCX_ARGS)
+  __ocx_t_nosemi("CMAKE_COMMAND" "${CMAKE_COMMAND}")
+  set(
+    ${head_out}
+    "${CMAKE_COMMAND}"
+    -E
+    env
+    ${entries}
+    --
+    "${ocx}"
+    ${root_args}
+    PARENT_SCOPE
+  )
+  set(${entries_out} "${entries}" PARENT_SCOPE)
+endfunction()
+
+function(ocx_get_run out name)
+  get_property(known GLOBAL PROPERTY "OCX_RUN_${name}" SET)
+  if(NOT known)
+    __ocx_refuse(
+      "no command prefix named '${name}'"
+      "call ocx_project(${name} ...) or ocx_package(${name} ...) first"
+    )
+  endif()
+  get_property(run GLOBAL PROPERTY "OCX_RUN_${name}")
+  set(${out} "${run}" PARENT_SCOPE)
+endfunction()
+
+# --- The one configure-time call --------------------------------------------
+
+# Runs `ocx <OCX_ARGS> --format json <args>` under `cmake -E env <entries> OCX_QUIET=0`
+# and stores stdout in <out>. <entries_var> and <args_var> name caller variables that
+# hold the lists, so no value is mistaken for a keyword. A failure is a refusal that
+# prints the exit code, the detail slug and the message, branches on code and slug
+# only, and never retries. <dir> is the project directory the lock fix names.
+function(
+  __ocx_t_call
+  out
+  word
+  timeout
+  dir
+  entries_var
+  args_var
+)
+  __ocx_binary(ocx)
+  __ocx_knob(root_args OCX_ARGS)
+  execute_process(
+    COMMAND
+      "${CMAKE_COMMAND}" -E env ${${entries_var}} OCX_QUIET=0 -- "${ocx}" ${root_args} --format json
+      ${${args_var}}
+    RESULT_VARIABLE rc
+    OUTPUT_VARIABLE stdout
+    ERROR_VARIABLE stderr
+    ENCODING UTF-8
+    TIMEOUT ${timeout}
+  )
+  string(STRIP "${stderr}" stderr)
+  # A timeout sets rc to text, not a number.
+  if(NOT rc MATCHES "^[0-9]+$")
+    __ocx_refuse(
+      "ocx ${word} did not finish: ${rc} (limit ${timeout} s)"
+      "run the configure again, or run the same ocx command by hand to see where it stops"
+    )
+  endif()
+  if(NOT rc EQUAL 0)
+    string(JSON detail ERROR_VARIABLE err GET "${stdout}" error detail)
+    if(err)
+      set(detail "")
+    endif()
+    string(JSON message ERROR_VARIABLE err GET "${stdout}" error message)
+    if(err OR "${message}" STREQUAL "")
+      set(message "${stderr}")
+    endif()
+    string(STRIP "${message}" message)
+    if("${message}" STREQUAL "")
+      set(message "no message")
+    endif()
+    set(tag "")
+    if(rc EQUAL 75)
+      set(tag " (transient, run again)")
+    elseif(NOT "${detail}" STREQUAL "")
+      set(tag " (${detail})")
+    endif()
+    if(detail STREQUAL "lock_missing" OR detail STREQUAL "lock_stale")
+      set(fix "run: ocx --project ${dir} lock")
+    elseif(rc EQUAL 75)
+      set(fix "run the configure again, ocx says the failure is transient")
+    elseif(rc EQUAL 74 AND detail MATCHES "^extra_ca_")
+      # ocx caps the bundle it reads at a size of its own; the module does not know the number.
+      set(
+        fix
+        "ocx cannot read the CA bundle in OCX_EXTRA_CA_CERTS, the file may be over its size cap; pass -DOCX_EXTRA_CA_CERTS= (defined and empty) so that the module forwards no bundle from OCX_INSTALL_CA_BUNDLE, or point it at a smaller bundle"
+      )
+    else()
+      set(fix "fix the cause ocx names above, then configure again")
+    endif()
+    __ocx_refuse("ocx ${word} exited ${rc}${tag}: ${message}" "${fix}")
+  endif()
+  if(NOT "${stderr}" STREQUAL "")
+    message(VERBOSE "find_ocx: ocx ${word}: ${stderr}")
+  endif()
+  set(${out} "${stdout}" PARENT_SCOPE)
+endfunction()
+
+# --- Project: file, status, checks ------------------------------------------
+
+# <file_out> and <dir_out>: the absolute project file and its directory.
+function(__ocx_t_project_file file_out dir_out given)
+  if("${given}" STREQUAL "")
+    set(given "${CMAKE_CURRENT_SOURCE_DIR}")
+  endif()
+  get_filename_component(path "${given}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+  if(IS_DIRECTORY "${path}")
+    set(path "${path}/ocx.toml")
+  endif()
+  __ocx_t_nosemi("the project file" "${path}")
+  if(NOT EXISTS "${path}")
+    __ocx_refuse(
+      "there is no project file at ${path}"
+      "create it, or pass FILE <ocx.toml or its directory>"
+    )
+  endif()
+  get_filename_component(dir "${path}" DIRECTORY)
+  set(${file_out} "${path}" PARENT_SCOPE)
+  set(${dir_out} "${dir}" PARENT_SCOPE)
+endfunction()
+
+# <out> = the `ocx status` report of <file>; one call per file per configure.
+function(__ocx_t_status out file dir entries_var)
+  get_property(memo GLOBAL PROPERTY "__OCX_STATUS:${file}")
+  if("${memo}" STREQUAL "")
+    set(args --project "${file}" status)
+    __ocx_t_call(memo status ${__OCX_T_STATUS_TIMEOUT} "${dir}" ${entries_var} args)
+    # A flag such as --quiet empties stdout; a report that is not one must not pass as current.
+    string(JSON current ERROR_VARIABLE err GET "${memo}" lock current)
+    if(err)
+      __ocx_refuse(
+        "ocx printed no status report"
+        "run the same ocx command by hand and check its output, and drop any root flag in OCX_ARGS that silences it, such as --quiet"
+      )
+    endif()
+    set_property(GLOBAL PROPERTY "__OCX_STATUS:${file}" "${memo}")
+  endif()
+  set(${out} "${memo}" PARENT_SCOPE)
+endfunction()
+
+# Names of the members of the JSON object at <path...>, as a list.
+function(__ocx_t_members out json)
+  set(names "")
+  string(JSON count ERROR_VARIABLE err LENGTH "${json}" ${ARGN})
+  if(NOT err AND count GREATER 0)
+    math(EXPR last "${count} - 1")
+    foreach(i RANGE ${last})
+      string(JSON member MEMBER "${json}" ${ARGN} ${i})
+      list(APPEND names "${member}")
+    endforeach()
+  endif()
+  set(${out} "${names}" PARENT_SCOPE)
+endfunction()
+
+# Refuses a lock that is not current, a group the report does not list and,
+# when <check_tools> is true, a tool that is no binding of the selected groups.
+# <groups_var> and <tools_var> name variables of the caller.
+function(
+  __ocx_t_check_project
+  report
+  file
+  dir
+  check_tools
+  groups_var
+  tools_var
+)
+  set(groups ${${groups_var}})
+  set(tools ${${tools_var}})
+  string(JSON current ERROR_VARIABLE err GET "${report}" lock current)
+  if(NOT err AND (current STREQUAL "stale" OR current STREQUAL "no_lock"))
+    if(current STREQUAL "stale")
+      set(what "the lock beside ${file} is stale: ocx.toml changed after it was locked")
+    else()
+      set(what "${file} has no usable ocx.lock")
+    endif()
+    __ocx_refuse("${what}" "run: ocx --project ${dir} lock")
+  endif()
+  __ocx_t_members(known "${report}" groups)
+  foreach(group IN LISTS groups)
+    if(NOT "${group}" IN_LIST known)
+      string(REPLACE ";" ", " listed "${known}")
+      __ocx_refuse(
+        "group '${group}' is not in ${file}; the known groups are: ${listed}"
+        "name one of the known groups in GROUPS, or add the group to ocx.toml"
+      )
+    endif()
+  endforeach()
+  if(check_tools AND NOT "${tools}" STREQUAL "")
+    set(selected ${groups})
+    if("${selected}" STREQUAL "")
+      set(selected default)
+    endif()
+    set(bindings "")
+    foreach(group IN LISTS selected)
+      __ocx_t_members(members "${report}" groups "${group}" tools)
+      list(APPEND bindings ${members})
+    endforeach()
+    foreach(tool IN LISTS tools)
+      if(NOT "${tool}" IN_LIST bindings)
+        string(REPLACE ";" ", " listed "${bindings}")
+        string(REPLACE ";" ", " chosen "${selected}")
+        __ocx_refuse(
+          "tool '${tool}' is no binding of group ${chosen} in ${file}; the known bindings are: ${listed}"
+          "name a binding in TOOLS, or add the tool to ocx.toml"
+        )
+      endif()
+    endforeach()
+  endif()
+endfunction()
+
+# --- Target form and ROOT: reading an EnvVars report -------------------------
+
+# Reads the EnvVars report <json> into the caller's scope: __rows (every PATH row),
+# __pkg_rows (those with a package), __nopkg_rows (project [env] rows and shim
+# directories), __prefix_rows (CMAKE_PREFIX_PATH rows), __names (binaries then
+# entrypoints) and __deferred (advisories or entry points). Unknown properties
+# and row kinds are ignored.
+function(__ocx_t_parse_env json)
+  set(rows "")
+  set(pkg_rows "")
+  set(nopkg_rows "")
+  set(prefix_rows "")
+  set(names "")
+  set(deferred FALSE)
+  string(JSON n ERROR_VARIABLE err LENGTH "${json}" items)
+  if(err)
+    __ocx_refuse(
+      "ocx printed no EnvVars report"
+      "run the same ocx command by hand and check its output"
+    )
+  endif()
+  if(n GREATER 0)
+    math(EXPR last "${n} - 1")
+    foreach(i RANGE ${last})
+      string(JSON key ERROR_VARIABLE err GET "${json}" items ${i} key)
+      if(err)
+        continue()
+      endif()
+      string(JSON value ERROR_VARIABLE err GET "${json}" items ${i} value)
+      if(err)
+        continue()
+      endif()
+      string(JSON pkg ERROR_VARIABLE no_pkg GET "${json}" items ${i} package)
+      string(TOUPPER "${key}" key)
+      if(key STREQUAL "PATH")
+        list(APPEND rows "${value}")
+        if(no_pkg)
+          list(APPEND nopkg_rows "${value}")
+        else()
+          list(APPEND pkg_rows "${value}")
+        endif()
+      elseif(key STREQUAL "CMAKE_PREFIX_PATH")
+        list(APPEND prefix_rows "${value}")
+      endif()
+    endforeach()
+  endif()
+  foreach(kind IN ITEMS binaries entrypoints)
+    string(JSON n ERROR_VARIABLE err LENGTH "${json}" ${kind})
+    if(NOT err AND n GREATER 0)
+      math(EXPR last "${n} - 1")
+      foreach(i RANGE ${last})
+        string(JSON tool ERROR_VARIABLE err GET "${json}" ${kind} ${i} name)
+        if(NOT err)
+          list(APPEND names "${tool}")
+        endif()
+      endforeach()
+    endif()
+  endforeach()
+  list(REMOVE_DUPLICATES names)
+  string(JSON n ERROR_VARIABLE err LENGTH "${json}" advisories)
+  if(NOT err AND n GREATER 0)
+    set(deferred TRUE)
+  endif()
+  # An entry-point package is a launcher that starts ocx, deferred or not.
+  string(JSON n ERROR_VARIABLE err LENGTH "${json}" entrypoints)
+  if(NOT err AND n GREATER 0)
+    set(deferred TRUE)
+  endif()
+  set(__rows "${rows}" PARENT_SCOPE)
+  set(__pkg_rows "${pkg_rows}" PARENT_SCOPE)
+  set(__nopkg_rows "${nopkg_rows}" PARENT_SCOPE)
+  set(__prefix_rows "${prefix_rows}" PARENT_SCOPE)
+  set(__names "${names}" PARENT_SCOPE)
+  set(__deferred "${deferred}" PARENT_SCOPE)
+endfunction()
+
+# One warning per configure: a deferred package or an entry point leaves a shim behind a target.
+function(__ocx_t_warn_deferred name)
+  get_property(warned GLOBAL PROPERTY __OCX_DEFERRED_WARNED)
+  if(warned)
+    return()
+  endif()
+  set_property(GLOBAL PROPERTY __OCX_DEFERRED_WARNED TRUE)
+  message(
+    WARNING
+    "find_ocx: ${name}: some ${name}:: targets are shims, because a package is deferred (lazy mode) or an entry-point launcher. "
+    "A shim needs OCX_BINARY_PIN or ocx on PATH, and the same OCX_HOME, in the build's environment. "
+    "It starts ocx with the build's raw environment: an ambient OCX_NO_VERIFY or OCX_ALLOW_YANKED reaches it, and the build-tool defaults do not. "
+    "The run form ${name}_RUN needs none of this."
+  )
+endfunction()
+
+# Creates <name>::<tool> for every located tool of the report <json>. When
+# <tools_given> is true, <tools_var> names the variable holding the filter.
+function(__ocx_t_targets name json tools_given tools_var)
+  set(tools ${${tools_var}})
+  __ocx_t_parse_env("${json}")
+  if(__deferred)
+    __ocx_t_warn_deferred("${name}")
+  endif()
+  set(wanted ${__names})
+  set(nopkg_dirs "")
+  foreach(row IN LISTS __nopkg_rows)
+    file(TO_CMAKE_PATH "${row}" row)
+    string(REGEX REPLACE "/+$" "" row "${row}")
+    list(APPEND nopkg_dirs "${row}")
+  endforeach()
+  if(tools_given)
+    set(wanted ${tools})
+  endif()
+  foreach(tool IN LISTS wanted)
+    unset(found)
+    if(NOT "${__rows}" STREQUAL "" AND "${tool}" IN_LIST __names)
+      find_program(
+        found
+        NAMES "${tool}"
+        PATHS ${__rows}
+        NO_DEFAULT_PATH
+        NO_CMAKE_FIND_ROOT_PATH
+        NO_CACHE
+      )
+    endif()
+    if(NOT found)
+      if(tools_given)
+        string(REPLACE ";" ", " listed "${__names}")
+        __ocx_refuse(
+          "tool '${tool}' of ${name} was not found in the reported PATH rows; the reported tools are: ${listed}"
+          "name a tool ocx reports in TOOLS, or drop TOOLS"
+        )
+      endif()
+      message(VERBOSE "find_ocx: ${name}: '${tool}' is not in the reported PATH rows, no target")
+      continue()
+    endif()
+    if(NOT tool MATCHES "^[A-Za-z0-9_.+-]+$")
+      if(tools_given)
+        __ocx_refuse(
+          "tool '${tool}' cannot be a target name"
+          "leave it out of TOOLS and run it through ${name}_RUN"
+        )
+      endif()
+      continue()
+    endif()
+    # A tool found in a row that carries no package sits in a shim directory.
+    get_filename_component(found_dir "${found}" DIRECTORY)
+    if("${found_dir}" IN_LIST nopkg_dirs)
+      __ocx_t_warn_deferred("${name}")
+    endif()
+    if(TARGET ${name}::${tool})
+      # The imported target is global, so a second project must not repoint it.
+      get_target_property(bound ${name}::${tool} IMPORTED_LOCATION)
+      if(NOT "${bound}" STREQUAL "${found}")
+        __ocx_refuse(
+          "target ${name}::${tool} is already bound to ${bound}, and this call found ${found}"
+          "use a distinct <name> for each project or package set"
+        )
+      endif()
+    else()
+      add_executable(${name}::${tool} IMPORTED GLOBAL)
+    endif()
+    set_target_properties(${name}::${tool} PROPERTIES IMPORTED_LOCATION "${found}")
+  endforeach()
+endfunction()
+
+# The text of the fix for a package that has no content yet.
+set(
+  __OCX_T_DEFER_HINT
+  "pass LAZY_MODE never on this call, or set the package's own lazy mode to never, so that ocx installs the package"
+)
+
+# <out> = the prefixes of the rows named by the variables <path_rows_var> (PATH
+# rows) and <prefix_rows_var> (CMAKE_PREFIX_PATH rows): the latter as given,
+# for each PATH row its parent when the last segment is bin and the row itself
+# otherwise. A row that does not exist means a deferred package and is refused.
+function(__ocx_t_prefixes out name path_rows_var prefix_rows_var)
+  set(prefixes "")
+  foreach(row IN LISTS ${prefix_rows_var})
+    if(NOT IS_DIRECTORY "${row}")
+      __ocx_refuse(
+        "${name}: the CMAKE_PREFIX_PATH row ${row} does not exist"
+        "${__OCX_T_DEFER_HINT}"
+      )
+    endif()
+    list(APPEND prefixes "${row}")
+  endforeach()
+  foreach(row IN LISTS ${path_rows_var})
+    if(NOT IS_DIRECTORY "${row}")
+      __ocx_refuse(
+        "${name}: the package is deferred, its PATH row ${row} does not exist yet"
+        "${__OCX_T_DEFER_HINT}"
+      )
+    endif()
+    string(REGEX REPLACE "[/\\]+$" "" trimmed "${row}")
+    get_filename_component(last "${trimmed}" NAME)
+    if(last STREQUAL "bin")
+      get_filename_component(trimmed "${trimmed}" DIRECTORY)
+    endif()
+    list(APPEND prefixes "${trimmed}")
+  endforeach()
+  list(REMOVE_DUPLICATES prefixes)
+  set(${out} "${prefixes}" PARENT_SCOPE)
+endfunction()
+
+# Sets the cache entry <name>_ROOT, and drops <name>_DIR from the cache when the value changes.
+function(__ocx_t_set_root name prefixes)
+  if(NOT "$CACHE{${name}_ROOT}" STREQUAL "${prefixes}")
+    unset(${name}_DIR CACHE)
+  endif()
+  set(${name}_ROOT "${prefixes}" CACHE PATH "Prefixes of the ocx package ${name}" FORCE)
+endfunction()
+
+# Sets the cache entry <name>_ROOT from the report <json>.
+function(__ocx_t_root name json)
+  __ocx_t_parse_env("${json}")
+  __ocx_t_prefixes(prefixes "${name}" __pkg_rows __prefix_rows)
+  if("${prefixes}" STREQUAL "")
+    __ocx_refuse("${name}: ocx reported no prefix for the package" "${__OCX_T_DEFER_HINT}")
+  endif()
+  __ocx_t_set_root("${name}" "${prefixes}")
+endfunction()
+
+# --- ocx_project ------------------------------------------------------------
+
+function(ocx_project)
+  __ocx_t_removed()
+  # Whole arguments: the prefix is a list, so none may be empty or carry a semicolon.
+  if(ARGC GREATER 0)
+    math(EXPR last "${ARGC} - 1")
+    foreach(i RANGE ${last})
+      if("${ARGV${i}}" STREQUAL "")
+        __ocx_refuse(
+          "ocx_project: argument ${i} is empty"
+          "a variable passed to ocx_project() is probably unset"
+        )
+      endif()
+      __ocx_t_nosemi("ocx_project: argument ${i}" "${ARGV${i}}")
+    endforeach()
+  endif()
+  cmake_parse_arguments(PARSE_ARGV 0 arg "TARGETS" "FILE;LAZY_MODE" "GROUPS;TOOLS;EXEC_OPTIONS")
+  # A list that expands to nothing is an absent keyword; the others need a value.
+  list(REMOVE_ITEM arg_KEYWORDS_MISSING_VALUES GROUPS TOOLS EXEC_OPTIONS)
+  if(arg_KEYWORDS_MISSING_VALUES)
+    __ocx_refuse(
+      "ocx_project: missing value for ${arg_KEYWORDS_MISSING_VALUES}"
+      "give each keyword a value"
+    )
+  endif()
+  if(NOT ARGC GREATER 0 OR NOT "${ARGV0}" STREQUAL "${arg_UNPARSED_ARGUMENTS}")
+    __ocx_refuse(
+      "ocx_project: expected exactly one name before the keywords, got: ${arg_UNPARSED_ARGUMENTS}"
+      "use ocx_project(<name> [FILE f] [GROUPS g...] [TOOLS t...] [TARGETS] [LAZY_MODE m] [EXEC_OPTIONS o...])"
+    )
+  endif()
+  set(name "${ARGV0}")
+  if(NOT name MATCHES "^[A-Za-z][A-Za-z0-9_]*$" OR name STREQUAL "ocx")
+    __ocx_refuse(
+      "ocx_project: '${name}' is not a usable name"
+      "use letters, digits and '_', and not 'ocx', which the bootstrap owns"
+    )
+  endif()
+  if(arg_TARGETS AND CMAKE_SCRIPT_MODE_FILE)
+    __ocx_refuse(
+      "ocx_project: TARGETS needs a project, there are no targets under cmake -P"
+      "drop TARGETS and run tools through ${name}_RUN"
+    )
+  endif()
+
+  __ocx_t_project_file(file dir "${arg_FILE}")
+  __ocx_t_head(head entries TRUE)
+  __ocx_t_status(report "${file}" "${dir}" entries)
+  # With TARGETS, TOOLS names executables, which only the env report knows.
+  set(check_tools TRUE)
+  if(arg_TARGETS)
+    set(check_tools FALSE)
+  endif()
+  __ocx_t_check_project("${report}" "${file}" "${dir}" ${check_tools} arg_GROUPS arg_TOOLS)
+
+  set(group_flags "")
+  foreach(group IN LISTS arg_GROUPS)
+    list(APPEND group_flags -g "${group}")
+  endforeach()
+  set(lazy "")
+  if(DEFINED arg_LAZY_MODE)
+    set(lazy --lazy-mode "${arg_LAZY_MODE}")
+  endif()
+  set(
+    run
+    ${head}
+    --project
+    "${file}"
+    exec
+    ${group_flags}
+    ${lazy}
+    ${arg_EXEC_OPTIONS}
+    --
+  )
+  set(${name}_RUN "${run}" PARENT_SCOPE)
+  set_property(GLOBAL PROPERTY "OCX_RUN_${name}" "${run}")
+
+  if(NOT CMAKE_SCRIPT_MODE_FILE)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${file}" "${dir}/ocx.lock")
+  endif()
+
+  if(arg_TARGETS)
+    set(
+      args
+      --project
+      "${file}"
+      env
+      ${group_flags}
+      ${lazy}
+    )
+    __ocx_t_call(env_report env ${__OCX_T_INSTALL_TIMEOUT} "${dir}" entries args)
+    set(tools_given FALSE)
+    if(DEFINED arg_TOOLS)
+      set(tools_given TRUE)
+    endif()
+    __ocx_t_targets("${name}" "${env_report}" ${tools_given} arg_TOOLS)
+  endif()
+endfunction()
+
+# --- ocx_package ------------------------------------------------------------
+
+function(ocx_package)
+  __ocx_t_removed()
+  if(ARGC GREATER 0)
+    math(EXPR last "${ARGC} - 1")
+    foreach(i RANGE ${last})
+      if("${ARGV${i}}" STREQUAL "")
+        __ocx_refuse(
+          "ocx_package: argument ${i} is empty"
+          "a variable passed to ocx_package() is probably unset"
+        )
+      endif()
+      __ocx_t_nosemi("ocx_package: argument ${i}" "${ARGV${i}}")
+    endforeach()
+  endif()
+  cmake_parse_arguments(
+    PARSE_ARGV 0
+    arg
+    "TARGETS;ROOT"
+    "PLATFORM;LAZY_MODE"
+    "PACKAGES;TOOLS;EXEC_OPTIONS"
+  )
+  # A list that expands to nothing is an absent keyword; the others need a value.
+  list(REMOVE_ITEM arg_KEYWORDS_MISSING_VALUES GROUPS TOOLS EXEC_OPTIONS)
+  if(arg_KEYWORDS_MISSING_VALUES)
+    __ocx_refuse(
+      "ocx_package: missing value for ${arg_KEYWORDS_MISSING_VALUES}"
+      "give each keyword a value"
+    )
+  endif()
+  if(NOT ARGC GREATER 0 OR NOT "${ARGV0}" STREQUAL "${arg_UNPARSED_ARGUMENTS}")
+    __ocx_refuse(
+      "ocx_package: expected exactly one name before the keywords, got: ${arg_UNPARSED_ARGUMENTS}"
+      "use ocx_package(<name> PACKAGES <id>... [TOOLS t...] [TARGETS] [ROOT] [PLATFORM p] [LAZY_MODE m] [EXEC_OPTIONS o...])"
+    )
+  endif()
+  set(name "${ARGV0}")
+  if(NOT name MATCHES "^[A-Za-z][A-Za-z0-9_]*$" OR name STREQUAL "ocx")
+    __ocx_refuse(
+      "ocx_package: '${name}' is not a usable name"
+      "use letters, digits and '_', and not 'ocx', which the bootstrap owns"
+    )
+  endif()
+  if(NOT arg_PACKAGES)
+    __ocx_refuse(
+      "ocx_package(${name}): PACKAGES is missing"
+      "list at least one package identifier after PACKAGES"
+    )
+  endif()
+  if(DEFINED arg_PLATFORM AND NOT arg_ROOT)
+    __ocx_refuse(
+      "ocx_package(${name}): PLATFORM has no use without ROOT"
+      "add ROOT, or drop PLATFORM"
+    )
+  endif()
+  if(DEFINED arg_TOOLS AND NOT arg_TARGETS)
+    __ocx_refuse(
+      "ocx_package(${name}): TOOLS filters targets, and there are none"
+      "add TARGETS, or drop TOOLS"
+    )
+  endif()
+  if((arg_TARGETS OR arg_ROOT) AND CMAKE_SCRIPT_MODE_FILE)
+    __ocx_refuse(
+      "ocx_package(${name}): TARGETS and ROOT need a project, they have no meaning under cmake -P"
+      "drop them and run tools through ${name}_RUN"
+    )
+  endif()
+
+  __ocx_t_head(head entries FALSE)
+  set(lazy "")
+  if(DEFINED arg_LAZY_MODE)
+    set(lazy --lazy-mode "${arg_LAZY_MODE}")
+  endif()
+  set(
+    run
+    ${head}
+    package
+    exec
+    ${lazy}
+    ${arg_EXEC_OPTIONS}
+    ${arg_PACKAGES}
+    --
+  )
+  set(${name}_RUN "${run}" PARENT_SCOPE)
+  set_property(GLOBAL PROPERTY "OCX_RUN_${name}" "${run}")
+
+  # One `package env` serves both TARGETS and ROOT unless PLATFORM sets them apart.
+  set(root_report "")
+  set(targets_report "")
+  if(arg_ROOT)
+    set(platform "")
+    if(DEFINED arg_PLATFORM)
+      set(platform -p "${arg_PLATFORM}")
+    endif()
+    set(
+      args
+      package
+      env
+      ${platform}
+      ${lazy}
+      ${arg_PACKAGES}
+    )
+    __ocx_t_call(root_report "package env" ${__OCX_T_INSTALL_TIMEOUT} "" entries args)
+    if(arg_TARGETS AND NOT DEFINED arg_PLATFORM)
+      set(targets_report "${root_report}")
+    endif()
+  endif()
+  if(arg_TARGETS AND "${targets_report}" STREQUAL "")
+    set(args package env ${lazy} ${arg_PACKAGES})
+    __ocx_t_call(targets_report "package env" ${__OCX_T_INSTALL_TIMEOUT} "" entries args)
+  endif()
+  if(arg_ROOT)
+    __ocx_t_root("${name}" "${root_report}")
+  endif()
+  if(arg_TARGETS)
+    set(tools_given FALSE)
+    if(DEFINED arg_TOOLS)
+      set(tools_given TRUE)
+    endif()
+    __ocx_t_targets("${name}" "${targets_report}" ${tools_given} arg_TOOLS)
+  endif()
+endfunction()
+
+# The one ocx env of a configure, per project file, groups and lazy mode.
+function(
+  __ocx_s_env
+  out
+  file
+  dir
+  entries
+  groups
+  lazy_mode
+)
+  string(REPLACE ";" "," key "${file}|${groups}|${lazy_mode}")
+  get_property(memo GLOBAL PROPERTY "__OCX_S_ENV:${key}")
+  if("${memo}" STREQUAL "")
+    set(args --project "${file}" env)
+    foreach(group IN LISTS groups)
+      list(APPEND args -g "${group}")
+    endforeach()
+    if(NOT "${lazy_mode}" STREQUAL "")
+      list(APPEND args --lazy-mode "${lazy_mode}")
+    endif()
+    __ocx_t_call(memo env ${__OCX_T_INSTALL_TIMEOUT} "${dir}" entries args)
+    set_property(GLOBAL PROPERTY "__OCX_S_ENV:${key}" "${memo}")
+  endif()
+  set(${out} "${memo}" PARENT_SCOPE)
+endfunction()
+
+# Refuses a call that is not inside the first project() call of a project.
+function(__ocx_s_context command)
+  if(CMAKE_SCRIPT_MODE_FILE)
+    __ocx_refuse(
+      "${command}() needs a project, it has no meaning under cmake -P"
+      "call it in a top-level include file that CMAKE_PROJECT_TOP_LEVEL_INCLUDES lists, in a configure"
+    )
+  endif()
+  if("${PROJECT_NAME}" STREQUAL "CMAKE_TRY_COMPILE")
+    __ocx_refuse(
+      "${command}() ran inside a try_compile project"
+      "remove CMAKE_PROJECT_TOP_LEVEL_INCLUDES from CMAKE_TRY_COMPILE_PLATFORM_VARIABLES"
+    )
+  endif()
+  get_property(languages GLOBAL PROPERTY ENABLED_LANGUAGES)
+  if("${PROJECT_NAME}" STREQUAL "" OR NOT "${languages}" STREQUAL "")
+    __ocx_refuse(
+      "${command}() was called outside the first project() call, where only a top-level include file runs"
+      "call it in a file listed in CMAKE_PROJECT_TOP_LEVEL_INCLUDES (a preset's cacheVariables or -D), not in a CMakeLists.txt"
+    )
+  endif()
+endfunction()
+
+# Checks the arguments both commands share; the keywords are parsed by the caller.
+function(__ocx_s_args command groups_given unparsed missing)
+  if(NOT "${unparsed}" STREQUAL "")
+    __ocx_refuse(
+      "${command}: unexpected arguments: ${unparsed}"
+      "use ${command}([FILE f] GROUPS g... [LAZY_MODE m])"
+    )
+  endif()
+  if(NOT "${missing}" STREQUAL "")
+    __ocx_refuse("${command}: missing value for ${missing}" "give each keyword a value")
+  endif()
+  if(NOT groups_given)
+    __ocx_refuse(
+      "${command}: GROUPS is missing"
+      "name the groups of the project file to use, for example ${command}(GROUPS default)"
+    )
+  endif()
+endfunction()
+
+# Project file, status, lock and group checks, and the entries of the env call.
+function(
+  __ocx_s_prepare
+  file_out
+  dir_out
+  report_out
+  entries_out
+  given
+  groups_var
+)
+  if("${given}" STREQUAL "")
+    set(given "${CMAKE_SOURCE_DIR}")
+  endif()
+  get_filename_component(given "${given}" ABSOLUTE BASE_DIR "${CMAKE_SOURCE_DIR}")
+  __ocx_t_project_file(file dir "${given}")
+  __ocx_t_head(head entries TRUE)
+  __ocx_t_status(report "${file}" "${dir}" entries)
+  __ocx_t_check_project("${report}" "${file}" "${dir}" FALSE ${groups_var} __ocx_s_no_tools)
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${file}" "${dir}/ocx.lock")
+  set(${file_out} "${file}" PARENT_SCOPE)
+  set(${dir_out} "${dir}" PARENT_SCOPE)
+  set(${report_out} "${report}" PARENT_SCOPE)
+  set(${entries_out} "${entries}" PARENT_SCOPE)
+endfunction()
+
+# --- ocx_toolchain ----------------------------------------------------------
+
+function(ocx_toolchain)
+  __ocx_t_removed()
+  __ocx_s_context(ocx_toolchain)
+  get_property(called GLOBAL PROPERTY __OCX_S_TOOLCHAIN_CALLED)
+  if(called)
+    __ocx_refuse(
+      "ocx_toolchain() was already called in this configure"
+      "call it once, with every group in GROUPS"
+    )
+  endif()
+  # Whole arguments: the prefix of a command is a list, so none may be empty or hold a semicolon.
+  if(ARGC GREATER 0)
+    math(EXPR last "${ARGC} - 1")
+    foreach(i RANGE ${last})
+      if("${ARGV${i}}" STREQUAL "")
+        __ocx_refuse(
+          "ocx_toolchain: argument ${i} is empty"
+          "a variable passed to ocx_toolchain() is probably unset"
+        )
+      endif()
+      __ocx_t_nosemi("ocx_toolchain: argument ${i}" "${ARGV${i}}")
+    endforeach()
+  endif()
+  cmake_parse_arguments(PARSE_ARGV 0 arg "" "FILE;LAZY_MODE" "GROUPS")
+  set(groups_given FALSE)
+  if(DEFINED arg_GROUPS)
+    set(groups_given TRUE)
+  endif()
+  __ocx_s_args(
+    ocx_toolchain
+    ${groups_given}
+    "${arg_UNPARSED_ARGUMENTS}"
+    "${arg_KEYWORDS_MISSING_VALUES}"
+  )
+
+  __ocx_s_prepare(file dir report entries "${arg_FILE}" arg_GROUPS)
+  __ocx_s_env(json "${file}" "${dir}" "${entries}" "${arg_GROUPS}" "${arg_LAZY_MODE}")
+  __ocx_t_parse_env("${json}")
+  __ocx_t_prefixes(prefixes "ocx_toolchain" __pkg_rows __prefix_rows)
+
+  set(CMAKE_PROGRAM_PATH ${__rows} ${CMAKE_PROGRAM_PATH})
+  set(CMAKE_PREFIX_PATH ${prefixes} ${CMAKE_PREFIX_PATH})
+  set(CMAKE_PROGRAM_PATH "${CMAKE_PROGRAM_PATH}" PARENT_SCOPE)
+  set(CMAKE_PREFIX_PATH "${CMAKE_PREFIX_PATH}" PARENT_SCOPE)
+  set_property(GLOBAL PROPERTY __OCX_S_TOOLCHAIN_CALLED TRUE)
+  message(VERBOSE "find_ocx: ocx_toolchain: program path ${__rows}, prefix path ${prefixes}")
+endfunction()
+
+# --- ocx_dependency_provider ------------------------------------------------
+
+function(ocx_provide_dependency served method name)
+  set(${served} FALSE PARENT_SCOPE)
+  get_property(configured GLOBAL PROPERTY __OCX_S_PROVIDER_FILE SET)
+  if(NOT configured)
+    __ocx_refuse(
+      "ocx_provide_dependency() has no groups to serve"
+      "call ocx_dependency_provider(GROUPS <group>...) first, in the top-level include file"
+    )
+  endif()
+  get_property(bindings GLOBAL PROPERTY __OCX_S_PROVIDER_BINDINGS)
+  if(NOT "${method}" STREQUAL "FIND_PACKAGE" OR NOT "${name}" IN_LIST bindings)
+    return()
+  endif()
+  get_property(file GLOBAL PROPERTY __OCX_S_PROVIDER_FILE)
+  get_property(dir GLOBAL PROPERTY __OCX_S_PROVIDER_DIR)
+  get_property(groups GLOBAL PROPERTY __OCX_S_PROVIDER_GROUPS)
+  get_property(lazy_mode GLOBAL PROPERTY __OCX_S_PROVIDER_LAZY_MODE)
+
+  # The digests of the binding in the status report, over every selected group and platform.
+  __ocx_t_head(head entries TRUE)
+  __ocx_t_status(report "${file}" "${dir}" entries)
+  set(digests "")
+  foreach(group IN LISTS groups)
+    __ocx_t_members(
+      platforms
+      "${report}"
+      groups
+      "${group}"
+      tools
+      "${name}"
+      platform_digests
+    )
+    foreach(platform IN LISTS platforms)
+      string(
+        JSON digest
+        ERROR_VARIABLE err
+        GET "${report}"
+        groups
+        "${group}"
+        tools
+        "${name}"
+        platform_digests
+        "${platform}"
+      )
+      if(NOT err)
+        list(APPEND digests "${digest}")
+      endif()
+    endforeach()
+  endforeach()
+
+  __ocx_s_env(json "${file}" "${dir}" "${entries}" "${groups}" "${lazy_mode}")
+  # Keep the rows whose package digest, the part after '@', belongs to the binding.
+  set(path_rows "")
+  set(prefix_rows "")
+  string(JSON count ERROR_VARIABLE err LENGTH "${json}" items)
+  if(err)
+    __ocx_refuse(
+      "ocx printed no EnvVars report"
+      "run the same ocx command by hand and check its output"
+    )
+  endif()
+  if(count GREATER 0)
+    math(EXPR last "${count} - 1")
+    foreach(i RANGE ${last})
+      string(JSON package ERROR_VARIABLE err GET "${json}" items ${i} package)
+      if(err OR NOT package MATCHES "@([^@]+)$")
+        continue()
+      endif()
+      # CMAKE_MATCH_1 is read in a second if(): an if() expands its arguments before it matches.
+      set(digest "${CMAKE_MATCH_1}")
+      if(NOT digest IN_LIST digests)
+        continue()
+      endif()
+      string(JSON key ERROR_VARIABLE err GET "${json}" items ${i} key)
+      string(JSON value ERROR_VARIABLE err2 GET "${json}" items ${i} value)
+      if(err OR err2)
+        continue()
+      endif()
+      string(TOUPPER "${key}" key)
+      if(key STREQUAL "PATH")
+        list(APPEND path_rows "${value}")
+      elseif(key STREQUAL "CMAKE_PREFIX_PATH")
+        list(APPEND prefix_rows "${value}")
+      endif()
+    endforeach()
+  endif()
+  __ocx_t_prefixes(prefixes "find_package(${name})" path_rows prefix_rows)
+  if("${prefixes}" STREQUAL "")
+    __ocx_refuse(
+      "find_package(${name}): ocx reported no PATH or CMAKE_PREFIX_PATH row for the binding ${name}"
+      "give the package of ${name} such a row, or leave its group out of GROUPS so that CMake searches for ${name} itself"
+    )
+  endif()
+  # A project link keeps its path when the package behind the binding changes, so the root
+  # follows the link: <name>_DIR is then dropped when the package changes.
+  set(resolved_prefixes "")
+  foreach(prefix IN LISTS prefixes)
+    file(REAL_PATH "${prefix}" resolved)
+    list(APPEND resolved_prefixes "${resolved}")
+  endforeach()
+  list(REMOVE_DUPLICATES resolved_prefixes)
+  __ocx_t_set_root("${name}" "${resolved_prefixes}")
+  message(
+    VERBOSE
+    "find_ocx: find_package(${name}) is served from the binding ${name}: ${resolved_prefixes}"
+  )
+  set(${served} TRUE PARENT_SCOPE)
+endfunction()
+
+# A macro, so that find_package() runs in the caller's scope and its variables survive.
+macro(__ocx_s_provider method name)
+  ocx_provide_dependency(__ocx_s_served "${method}" "${name}")
+  if(__ocx_s_served)
+    find_package("${name}" ${ARGN} BYPASS_PROVIDER)
+  endif()
+  unset(__ocx_s_served)
+endmacro()
+
+function(ocx_dependency_provider)
+  __ocx_t_removed()
+  __ocx_s_context(ocx_dependency_provider)
+  get_property(called GLOBAL PROPERTY __OCX_S_PROVIDER_FILE SET)
+  if(called)
+    __ocx_refuse(
+      "ocx_dependency_provider() was already called in this configure"
+      "call it once, with every group in GROUPS"
+    )
+  endif()
+  # Whole arguments: the prefix of a command is a list, so none may be empty or hold a semicolon.
+  if(ARGC GREATER 0)
+    math(EXPR last "${ARGC} - 1")
+    foreach(i RANGE ${last})
+      if("${ARGV${i}}" STREQUAL "")
+        __ocx_refuse(
+          "ocx_dependency_provider: argument ${i} is empty"
+          "a variable passed to ocx_dependency_provider() is probably unset"
+        )
+      endif()
+      __ocx_t_nosemi("ocx_dependency_provider: argument ${i}" "${ARGV${i}}")
+    endforeach()
+  endif()
+  cmake_parse_arguments(PARSE_ARGV 0 arg "" "FILE;LAZY_MODE" "GROUPS")
+  set(groups_given FALSE)
+  if(DEFINED arg_GROUPS)
+    set(groups_given TRUE)
+  endif()
+  __ocx_s_args(
+    ocx_dependency_provider
+    ${groups_given}
+    "${arg_UNPARSED_ARGUMENTS}"
+    "${arg_KEYWORDS_MISSING_VALUES}"
+  )
+
+  __ocx_s_prepare(file dir report entries "${arg_FILE}" arg_GROUPS)
+  set(bindings "")
+  foreach(group IN LISTS arg_GROUPS)
+    __ocx_t_members(members "${report}" groups "${group}" tools)
+    list(APPEND bindings ${members})
+  endforeach()
+  list(REMOVE_DUPLICATES bindings)
+  set_property(GLOBAL PROPERTY __OCX_S_PROVIDER_FILE "${file}")
+  set_property(GLOBAL PROPERTY __OCX_S_PROVIDER_DIR "${dir}")
+  set_property(GLOBAL PROPERTY __OCX_S_PROVIDER_GROUPS "${arg_GROUPS}")
+  set_property(GLOBAL PROPERTY __OCX_S_PROVIDER_LAZY_MODE "${arg_LAZY_MODE}")
+  set_property(GLOBAL PROPERTY __OCX_S_PROVIDER_BINDINGS "${bindings}")
+  cmake_language(SET_DEPENDENCY_PROVIDER __ocx_s_provider SUPPORTED_METHODS FIND_PACKAGE)
+  message(VERBOSE "find_ocx: ocx_dependency_provider: serves ${bindings}")
+endfunction()
 
 cmake_policy(POP)
-
-# Later steps add the `cmake -P ocx.cmake` self-update here.

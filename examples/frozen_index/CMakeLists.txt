@@ -26,7 +26,15 @@ ocx_index(FIND REQUIRED)
 
 # Floating tag, no INDEX argument, no digests: resolves frozen from the
 # committed snapshot (.ocx/ocx.sh/p/jqlang/jq.json).
-ocx_package(NAME jq PACKAGE ocx.sh/jqlang/jq:latest BINS jq NO_ROOT)
+ocx_package(
+  NAME
+  jq
+  PACKAGE
+  ocx.sh/jqlang/jq:latest
+  BINS
+  jq
+  NO_ROOT
+)
 # endregion frozen-index
 # endregion snapshot
 

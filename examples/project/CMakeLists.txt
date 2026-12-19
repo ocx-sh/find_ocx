@@ -49,7 +49,11 @@ add_test(
 # region combined-groups
 # A BINS entry from a non-default group needs that group in GROUPS, and
 # 'default' keeps the top-level [tools] in the same environment.
-ocx_project(NAME DEV GROUPS default lint BINS jq shellcheck)
+ocx_project(
+  NAME
+  DEV
+  GROUPS default lint BINS jq shellcheck
+)
 add_test(
   NAME shellcheck_hello
   COMMAND ${OCX_DEV_RUN_SHELLCHECK} "${CMAKE_CURRENT_SOURCE_DIR}/hello.sh"

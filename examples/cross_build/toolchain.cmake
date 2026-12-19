@@ -15,7 +15,14 @@ set(CMAKE_SYSTEM_PROCESSOR aarch64)
 # In your own project, vendor ocx.cmake into cmake/ and use that directory here.
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/../..")
 include(ocx)
-ocx_project(NAME TARGET TOML "${CMAKE_CURRENT_LIST_DIR}/ocx.toml" PLATFORM linux/arm64)
+ocx_project(
+  NAME
+  TARGET
+  TOML
+  "${CMAKE_CURRENT_LIST_DIR}/ocx.toml"
+  PLATFORM
+  linux/arm64
+)
 
 list(APPEND CMAKE_FIND_ROOT_PATH ${OCX_TARGET_PATHS})
 

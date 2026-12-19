@@ -25,7 +25,13 @@ include(ocx)
 # region pull-root
 # region eager
 set(OCX_ALLOW_FLOATING ON)
-ocx_package(NAME jq PACKAGE ocx.sh/jqlang/jq:latest PULL)
+ocx_package(
+  NAME
+  jq
+  PACKAGE
+  ocx.sh/jqlang/jq:latest
+  PULL
+)
 unset(OCX_ALLOW_FLOATING)
 message(STATUS "example: jq content at ${jq_ROOT}")
 # endregion eager
@@ -49,10 +55,12 @@ message(STATUS "example: find_program found ${JQ_EXECUTABLE}")
 # fetched until the first execution.
 # region pinned-lazy
 ocx_package(
-  NAME jq_pinned
+  NAME
+  jq_pinned
   PACKAGE
-    ocx.sh/jqlang/jq:1.8.2@sha256:c295300441831e002c0ba54df8e6126cdd4064c63be2464bdc6b68d0012beec6
-  BINS jq
+  ocx.sh/jqlang/jq:1.8.2@sha256:c295300441831e002c0ba54df8e6126cdd4064c63be2464bdc6b68d0012beec6
+  BINS
+  jq
   NO_ROOT
 )
 # endregion pinned-lazy
@@ -83,11 +91,15 @@ add_test(
 # ocx_index(UPDATE_COMMAND ...)), review the diff, commit.
 # region index-dir
 ocx_package(
-  NAME jq_frozen
-  PACKAGE ocx.sh/jqlang/jq:latest
-  BINS jq
+  NAME
+  jq_frozen
+  PACKAGE
+  ocx.sh/jqlang/jq:latest
+  BINS
+  jq
   NO_ROOT
-  INDEX "${CMAKE_CURRENT_SOURCE_DIR}/index"
+  INDEX
+  "${CMAKE_CURRENT_SOURCE_DIR}/index"
 )
 # endregion index-dir
 

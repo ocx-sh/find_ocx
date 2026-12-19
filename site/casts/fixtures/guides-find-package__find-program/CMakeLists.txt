@@ -7,7 +7,13 @@ project(find_program_demo LANGUAGES NONE)
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(ocx)
 
-ocx_package(NAME lychee PACKAGE ocx.sh/lychee/lychee:latest PULL)
+ocx_package(
+  NAME
+  lychee
+  PACKAGE
+  ocx.sh/lychee/lychee:latest
+  PULL
+)
 message(STATUS "lychee_ROOT is ${lychee_ROOT}")
 
 find_program(LYCHEE_EXE lychee)

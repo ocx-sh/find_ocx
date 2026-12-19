@@ -1,0 +1,20 @@
+[metadata]
+lock_version = 4
+declaration_hash_version = 1
+declaration_hash = "sha256:c9206033ff71cd161594ad61d052f6a37dca59b43d02b6e1929771c1acfd9f04"
+generated_by = "ocx 0.7.0"
+generated_at = "2026-12-19T12:28:56Z"
+
+[[tool]]
+name = "Foo"
+group = "default"
+repository = "ocx.sh/go-task/task"
+declared = "ocx.sh/go-task/task:latest"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:2583faa66af26d1380f2b49de1969aa722c54db69d4b4bae5472949da5bd4d14"
+"darwin/arm64" = "sha256:eb6ada5796b36ded390a89319a8aa4d36dab94fd2cac0686629f73f5927fb32c"
+"linux/amd64" = "sha256:474a0145a57ad297880b8478960a02ec0cf4362780c1494f905794f372077772"
+"linux/arm64" = "sha256:6f320f3ef9b504c1e70acd183354cd35eeed64ebe15c4d83d49de4ee432110fb"
+"windows/amd64" = "sha256:845b73b20e3fca1548756d4751d6c8e0a8e1d95394487bef5f7d054028077f2b"
+"windows/arm64" = "sha256:4e99c2acd8422e00b6577398ae2059453d74cb91bd7702df3d03f2a0111a48f3"
