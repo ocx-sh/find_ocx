@@ -2534,6 +2534,17 @@ function(__ocx_t_nosemi what value)
   endif()
 endfunction()
 
+# One argument of a command: the prefix is a list, so none may be empty or hold a semicolon.
+function(__ocx_t_arg command i value)
+  if("${value}" STREQUAL "")
+    __ocx_refuse(
+      "${command}: argument ${i} is empty"
+      "a variable passed to ${command}() is probably unset"
+    )
+  endif()
+  __ocx_t_nosemi("${command}: argument ${i}" "${value}")
+endfunction()
+
 # <out> = the `cmake -E env` entries every ocx process of a command gets.
 # <with_project> is true for a command that passes --project: only then is
 # OCX_NO_PROJECT=1 set, as the plan says.
@@ -3075,13 +3086,7 @@ function(ocx_project)
   if(ARGC GREATER 0)
     math(EXPR last "${ARGC} - 1")
     foreach(i RANGE ${last})
-      if("${ARGV${i}}" STREQUAL "")
-        __ocx_refuse(
-          "ocx_project: argument ${i} is empty"
-          "a variable passed to ocx_project() is probably unset"
-        )
-      endif()
-      __ocx_t_nosemi("ocx_project: argument ${i}" "${ARGV${i}}")
+      __ocx_t_arg(ocx_project ${i} "${ARGV${i}}")
     endforeach()
   endif()
   cmake_parse_arguments(PARSE_ARGV 0 arg "TARGETS" "FILE;LAZY_MODE" "GROUPS;TOOLS;EXEC_OPTIONS")
@@ -3175,13 +3180,7 @@ function(ocx_package)
   if(ARGC GREATER 0)
     math(EXPR last "${ARGC} - 1")
     foreach(i RANGE ${last})
-      if("${ARGV${i}}" STREQUAL "")
-        __ocx_refuse(
-          "ocx_package: argument ${i} is empty"
-          "a variable passed to ocx_package() is probably unset"
-        )
-      endif()
-      __ocx_t_nosemi("ocx_package: argument ${i}" "${ARGV${i}}")
+      __ocx_t_arg(ocx_package ${i} "${ARGV${i}}")
     endforeach()
   endif()
   cmake_parse_arguments(
@@ -3402,13 +3401,7 @@ function(ocx_toolchain)
   if(ARGC GREATER 0)
     math(EXPR last "${ARGC} - 1")
     foreach(i RANGE ${last})
-      if("${ARGV${i}}" STREQUAL "")
-        __ocx_refuse(
-          "ocx_toolchain: argument ${i} is empty"
-          "a variable passed to ocx_toolchain() is probably unset"
-        )
-      endif()
-      __ocx_t_nosemi("ocx_toolchain: argument ${i}" "${ARGV${i}}")
+      __ocx_t_arg(ocx_toolchain ${i} "${ARGV${i}}")
     endforeach()
   endif()
   cmake_parse_arguments(PARSE_ARGV 0 arg "" "FILE;LAZY_MODE" "GROUPS")
@@ -3571,13 +3564,7 @@ function(ocx_dependency_provider)
   if(ARGC GREATER 0)
     math(EXPR last "${ARGC} - 1")
     foreach(i RANGE ${last})
-      if("${ARGV${i}}" STREQUAL "")
-        __ocx_refuse(
-          "ocx_dependency_provider: argument ${i} is empty"
-          "a variable passed to ocx_dependency_provider() is probably unset"
-        )
-      endif()
-      __ocx_t_nosemi("ocx_dependency_provider: argument ${i}" "${ARGV${i}}")
+      __ocx_t_arg(ocx_dependency_provider ${i} "${ARGV${i}}")
     endforeach()
   endif()
   cmake_parse_arguments(PARSE_ARGV 0 arg "" "FILE;LAZY_MODE" "GROUPS")
