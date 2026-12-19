@@ -1,0 +1,2 @@
+[group.toolchain.tools]
+zig = "ocx.sh/ziglang/zig:0.15.2"

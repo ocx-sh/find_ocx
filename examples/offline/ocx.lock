@@ -1,14 +1,15 @@
 [metadata]
-lock_version = 3
+lock_version = 4
 declaration_hash_version = 1
 declaration_hash = "sha256:e0361206f7a2ebde72dda210f86a838bcd00335fffb2cb77c55bd940b673c4a6"
-generated_by = "ocx 0.6.5"
-generated_at = "2026-10-10T17:03:50Z"
+generated_by = "ocx 0.7.0"
+generated_at = "2026-12-19T16:26:58Z"
 
 [[tool]]
 name = "jq"
 group = "default"
 repository = "ocx.sh/jqlang/jq"
+declared = "ocx.sh/jqlang/jq:latest"
 
 [tool.platforms]
 "darwin/amd64" = "sha256:f750c91d28769d12298ba9a4c10340152fcbdd48c48102bf275c21d736cc72a2"

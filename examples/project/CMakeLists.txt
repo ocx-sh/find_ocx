@@ -1,61 +1,49 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 The OCX Authors
 
-# Example: workspace toolchain from ocx.toml + ocx.lock.
+# Example: the tools of an ocx project in the run form. ocx.toml declares jq in
+# the default group and shellcheck in the lint group; ocx.lock pins both.
+# ocx comes from discovery (OCX_EXECUTABLE, a binary on PATH); add
+# ocx_bootstrap() to let the project download it. ocx.cmake and Findocx.cmake
+# sit in cmake/, which `task test:examples` fills.
 #
 #   cmake -S . -B build && cmake --build build && ctest --test-dir build
-#
-# In your own project, vendor Findocx.cmake + ocx.cmake into cmake/ and
-# adjust CMAKE_MODULE_PATH accordingly.
+#   cmake --build build --target lint
 
 cmake_minimum_required(VERSION 3.25...4.4)
 project(ocx_example_project LANGUAGES NONE)
 
 enable_testing()
 
-list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/../..")
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(ocx)
 
-# The ocx.toml next to this file is found by the upward search; the lock
-# is verified; nothing is pulled yet (lazy). NAME picks the prefix of the
-# result variables: NAME TOOLS -> OCX_TOOLS_RUN, OCX_TOOLS_RUN_JQ
-# (defaults to PROJECT -> OCX_PROJECT_RUN).
-ocx_project(NAME TOOLS BINS jq)
-
-# Build-time tool use, lazily materialized on first execution. Generator
-# expressions compose naturally - the command is a plain CMake list.
+# region groups
+# GROUPS picks the groups ocx composes; without it ocx selects default.
+# Configure installs nothing: the first build that runs a tool does.
+ocx_project(dev)
 add_custom_target(
   validate
   ALL
-  COMMAND ${OCX_TOOLS_RUN} jq -n -e --arg config "$<CONFIG>" [[$config | length >= 0]]
+  COMMAND ${dev_RUN} jq -n -e --arg config "$<CONFIG>" [[$config | length >= 0]]
   VERBATIM
 )
 
-# region lazy-group
-# The lint group only materializes when someone builds the 'lint' target.
-ocx_project(NAME LINT GROUPS lint)
+# LAZY_MODE reaches ocx as --lazy-mode: with always, only the package that runs downloads.
+ocx_project(lint GROUPS lint LAZY_MODE always)
 add_custom_target(
   lint
-  COMMAND ${OCX_LINT_RUN} shellcheck "${CMAKE_CURRENT_SOURCE_DIR}/hello.sh"
+  COMMAND ${lint_RUN} shellcheck "${CMAKE_CURRENT_SOURCE_DIR}/hello.sh"
   VERBATIM
 )
-# endregion lazy-group
+# endregion groups
 
+# region combined
+# One prefix for tools of two groups; TOOLS names must be bindings of the selected groups.
+ocx_project(ci GROUPS default lint TOOLS jq shellcheck)
 add_test(
   NAME data_valid
-  COMMAND ${OCX_TOOLS_RUN_JQ} -e ".greeting == \"hello\"" "${CMAKE_CURRENT_SOURCE_DIR}/data.json"
+  COMMAND ${ci_RUN} jq -e ".greeting == \"hello\"" "${CMAKE_CURRENT_SOURCE_DIR}/data.json"
 )
-
-# region combined-groups
-# A BINS entry from a non-default group needs that group in GROUPS, and
-# 'default' keeps the top-level [tools] in the same environment.
-ocx_project(
-  NAME
-  DEV
-  GROUPS default lint BINS jq shellcheck
-)
-add_test(
-  NAME shellcheck_hello
-  COMMAND ${OCX_DEV_RUN_SHELLCHECK} "${CMAKE_CURRENT_SOURCE_DIR}/hello.sh"
-)
-# endregion combined-groups
+add_test(NAME shellcheck_hello COMMAND ${ci_RUN} shellcheck "${CMAKE_CURRENT_SOURCE_DIR}/hello.sh")
+# endregion combined

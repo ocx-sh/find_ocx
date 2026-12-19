@@ -45,9 +45,10 @@ tasks:
       - task: lint
 
   ci:test:
-    desc: Harness tests (JUnit XML goes to target/reports/junit/); the example projects return with the new module
+    desc: Harness tests (JUnit XML goes to target/reports/junit/), then the example projects
     cmds:
       - task: test
+      - task: test:examples
 
   ci:build:
     desc: Nothing to build - a CMake module ships as source (ocx.cmake, Findocx.cmake)
@@ -181,20 +182,20 @@ tasks:
         exit 1
 
   test:examples:
-    desc: Example projects — configure, build, test
-    cmds:
-      - for: { var: EXAMPLES }
-        cmd: >-
-          {{.CMAKE}} -Werror=dev -DCMAKE_BUILD_TYPE={{.CONFIG}} -DOCX_BOOTSTRAP=ON {{if eq .ITEM "cross_build"}}-DCMAKE_TOOLCHAIN_FILE=toolchain.cmake {{end}}-S examples/{{.ITEM}} -B {{.BUILD}}/examples/{{.ITEM}} &&
-          {{.CMAKE}} --build {{.BUILD}}/examples/{{.ITEM}} --config {{.CONFIG}} &&
-          {{.CTEST}} --test-dir {{.BUILD}}/examples/{{.ITEM}} {{.CTEST_ARGS}}
+    desc: Example projects - configure, build and test each on CMake 3.25, 3.31 and 4.4 against the ocx canary, in one scratch OCX_HOME under build/
     vars:
-      # OCX_BOOTSTRAP=ON: no-op for the include(ocx) examples, enables the
-      # bootstrap fallback for the find_package one.
-      # Every examples/ directory but tutorial, whose project is assembled in an empty
-      # directory and run by the doc/tutorial__first-configure cast test (POSIX only).
-      # A new directory goes here and in the ci.yml example matrix.
-      EXAMPLES: project package find_package cross_build policy
+      OCX_CANARY: { sh: '"{{.TASK_EXE}}" test:binary BINDING=ocx' }
+      CMAKE_3_25: { sh: '"{{.TASK_EXE}}" test:cmake-floor' }
+      CMAKE_3_31: { sh: '"{{.TASK_EXE}}" test:binary BINDING=cmake EXE=cmake' }
+      CMAKE_4_4: { sh: '"{{.TASK_EXE}}" test:binary BINDING=cmake-4-4 EXE=cmake' }
+      TEST_PYTHON: { sh: '"{{.TASK_EXE}}" test:python' }
+      TEST_NINJA: { sh: '"{{.TASK_EXE}}" test:ninja' }
+    cmds:
+      # tests/run_examples.py stages each example with the module files, scrubs the environment and sets OCX_EXECUTABLE.
+      - >-
+        "{{.TEST_PYTHON}}" -I tests/run_examples.py "--canary={{.OCX_CANARY}}"
+        "--cmake=3.25={{.CMAKE_3_25}}" "--cmake=3.31={{.CMAKE_3_31}}" "--cmake=4.4={{.CMAKE_4_4}}"
+        "--ninja={{.TEST_NINJA}}" "--workdir={{.BUILD}}/examples"
 
   site:install:
     desc: Install the site's dependencies from the committed lockfile

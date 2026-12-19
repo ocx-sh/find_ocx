@@ -46,11 +46,17 @@ Guides, concepts, the troubleshooting pages and the command and variable referen
 
 The tested example projects in [`examples/`](examples) show each entry point.
 
-- [`examples/tutorial`](examples/tutorial): the project above, run by the tutorial recording
-- [`examples/project`](examples/project): a workspace toolchain with groups, generator expressions and ctest
-- [`examples/package`](examples/package): one package without a project file, floating, pinned and frozen
-- [`examples/frozen_index`](examples/frozen_index): a committed index snapshot and a deliberate refresh target
-- [`examples/find_package`](examples/find_package): classic `find_package(ocx)` discovery
+- [`examples/tutorial`](examples/tutorial): the project above, in the run form
+- [`examples/project`](examples/project): groups, `GROUPS` and `TOOLS`, ctest and a lint target
+- [`examples/targets`](examples/targets): a tool as an imported target, used from two directories
+- [`examples/package`](examples/package): one package without a project file, `ROOT` and `find_program`
+- [`examples/find_package`](examples/find_package): `find_package(ocx)` discovery
+- [`examples/cross_build`](examples/cross_build): a toolchain file that finds a library of the target platform
+- [`examples/policy`](examples/policy): `ocx_policy()` and what it changes in the run prefix
+- [`examples/offline`](examples/offline): a preset that builds with no network
+- [`examples/toolchain`](examples/toolchain): an unedited project served by a preset and an include file
+- [`examples/toolchain_compiler`](examples/toolchain_compiler): a compiler from the toolchain, named in the include file
+- [`examples/ci`](examples/ci): a GitHub Actions workflow on three systems
 
 ## Testing
 
