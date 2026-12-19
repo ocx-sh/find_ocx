@@ -20,6 +20,7 @@ import cases_discovery  # noqa: E402,F401
 import cases_download  # noqa: E402,F401
 import cases_extra  # noqa: E402,F401
 import cases_findocx  # noqa: E402,F401
+import cases_selfupdate  # noqa: E402,F401
 import cases_surfaces  # noqa: E402,F401
 import cases_tools  # noqa: E402,F401
 import harness  # noqa: E402

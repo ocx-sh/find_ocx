@@ -296,8 +296,7 @@ The consumer writes a file of three lines and lists it in :variable:`CMAKE_PROJE
 
   { "version": 6, "configurePresets": [ { "name": "dev", "generator": "Ninja",
     "cacheVariables": {
-      "CMAKE_PROJECT_TOP_LEVEL_INCLUDES": "${sourceDir}/cmake/ocx_preamble.cmake",
-      "CMAKE_C_COMPILER": "zig", "CMAKE_C_COMPILER_ARG1": "cc" } } ] }
+      "CMAKE_PROJECT_TOP_LEVEL_INCLUDES": "${sourceDir}/cmake/ocx_preamble.cmake" } } ] }
 
 The module never sets that variable: the choice of the file belongs to the user.
 Both commands run in the file the first ``project()`` call includes, and refuse anywhere else, with a message that says where to call them.
@@ -310,7 +309,7 @@ The groups are required: the module chooses none for you.
 
 .. command:: ocx_toolchain
 
-  Puts the tools and prefixes of groups where an unedited ``find_program``, ``find_package(Python3)`` or a compiler named in the preset finds them.
+  Puts the tools and prefixes of groups where an unedited ``find_program``, ``find_package(Python3)`` or a compiler named in the include file finds them.
 
   .. signature::
     ocx_toolchain([FILE <ocx.toml|dir>] GROUPS <group>... [LAZY_MODE <mode>])
@@ -323,16 +322,28 @@ The groups are required: the module chooses none for you.
   Both variables are set in the scope the include file runs in, so the caller's own entries stay behind the module's.
   Nothing is written to the cache.
   The command sets nothing else: no ``ENV{PATH}``, no compiler variable and no generator.
-  A compiler is named by the consumer, for example ``CMAKE_C_COMPILER=zig`` with ``CMAKE_C_COMPILER_ARG1=cc``, and CMake finds it in ``CMAKE_PROGRAM_PATH``.
+  A compiler is named by the consumer.
+  The recipe that needs no ``--fresh`` names it in the include file, after the command:
+
+  .. code-block:: cmake
+
+    ocx_toolchain(GROUPS toolchain)
+    find_program(ocx_zig NAMES zig NO_CACHE REQUIRED)
+    set(CMAKE_C_COMPILER "${ocx_zig}")
+    set(CMAKE_C_COMPILER_ARG1 cc)
+
+  ``find_program`` searches ``CMAKE_PROGRAM_PATH``, and the preset passes no compiler for CMake to compare with its cache.
+  Measured on CMake 3.25, 3.31 and 4.4: ``cmake --preset`` twice, then the build.
 
   The limits:
 
   * The generator's build program is looked up before the include file runs, so ``ninja`` must be on ``PATH`` or be passed as ``CMAKE_MAKE_PROGRAM``.
   * A tool that needs the composed environment of ocx at build time must be an entry point, or the build runs through ``<name>_RUN`` of :command:`ocx_project`.
   * CMake caches the path of the compiler, so a changed group needs a fresh build tree (``--fresh``).
-    A preset that names the compiler, as above, needs ``--fresh`` on every later ``cmake --preset`` too, even for an unchanged group:
+  * Naming the compiler with ``-DCMAKE_C_COMPILER=zig`` in a preset needs ``--fresh`` on every later ``cmake --preset``, even for an unchanged group:
     CMake rewrites the cached compiler to its resolved path, the preset passes the bare name again, and CMake then discards the cache before the include file has run, so the name is not found.
-    The module does not set a compiler: pass a full path, or use ``--fresh``.
+  * Naming it in the preset's ``environment`` (``"CC": "zig cc"``) does not work either: CMake looks ``CC`` up on the process ``PATH``, never on ``CMAKE_PROGRAM_PATH``.
+    ``CC`` with the absolute link path, ``${sourceDir}/.ocx/toolchain/links/<group>/<binding>/content/zig cc``, configures twice without ``--fresh``, but it hard-codes the layout of the links, which is not an interface.
   * Do not list ``CMAKE_PROJECT_TOP_LEVEL_INCLUDES`` in ``CMAKE_TRY_COMPILE_PLATFORM_VARIABLES``: the include file would run in every ``try_compile`` project, and the command refuses there.
   * Under a lazy choice the ``PATH`` rows hold shims and a deferred package has no prefix yet: the command refuses and names the fix, ``LAZY_MODE never`` or the package's own setting.
 
@@ -391,6 +402,57 @@ The groups are required: the module chooses none for you.
   The caller runs ``find_package(<name> ... BYPASS_PROVIDER)`` itself, in its own scope, because a function would lose the variables ``find_package`` sets.
   It refuses when :command:`ocx_dependency_provider` has not run.
 
+Update the module files
+^^^^^^^^^^^^^^^^^^^^^^^
+
+.. command:: ocx_self_update
+
+  Replaces ``ocx.cmake`` and the ``Findocx.cmake`` beside it with a released find_ocx version.
+
+  .. signature::
+    ocx_self_update()
+    :target: ocx_self_update
+    :break: verbatim
+
+  The command runs in script mode only.
+  ``cmake -P ocx.cmake`` calls it, and so does a call after ``include(ocx)`` from your own script.
+  ``include(ocx)`` alone sends no request and writes nothing, and a configure that calls it stops with an error.
+
+  1. It reads the release tag from :variable:`OCX_SELF_UPDATE_VERSION`, else asks the GitHub releases API for the latest release.
+  2. It downloads the release ``SHA256SUMS`` and reads it strictly: exactly one line each for ``ocx.cmake`` and ``Findocx.cmake``, each the 64-digit lowercase hex sha256, two spaces or a space and ``*``, and the name (the output of ``sha256sum``).
+     Any other line, name, case or length refuses the update, and nothing else in the file is trusted.
+  3. It downloads both files into ``.ocx-self-update-tmp`` beside ``ocx.cmake`` and checks each sha256 right after its download.
+  4. It refuses a release whose module version is lower than the running one, unless ``OCX_SELF_UPDATE_VERSION`` names it.
+  5. It prints ``find_ocx: <old> -> <new> (<tag>)``, then moves both files into place.
+     When the second move fails, the first file is put back.
+     A failed update leaves the old pair as it was.
+
+  A directory without ``Findocx.cmake`` is updated for ``ocx.cmake`` alone.
+  The directory path of ``ocx.cmake`` must hold no semicolon.
+  The command writes only in that directory.
+  A refused update removes ``.ocx-self-update-tmp``; an interrupted run can leave it, and so can a failed rollback, which keeps the old files there as ``old-<name>`` and says so; the next run wipes it.
+
+  The ``SHA256SUMS`` file of the release is the trust root.
+  It comes from the same host as the two files, so the update rests on TLS to that host: it catches a corrupt or partial download and never a host that serves a forged pair with a matching ``SHA256SUMS``.
+  Every URL is ``https`` and holds no ``@``.
+  A redirect to another ``https`` host is followed, a hop to ``http`` refuses the update.
+  A transient failure is retried like a download of ocx, and :variable:`OCX_INSTALL_CA_BUNDLE` applies.
+
+  .. code-block:: sh
+
+    cmake -DOCX_SELF_UPDATE_VERSION=v1.1.0 -P cmake/ocx.cmake
+
+.. variable:: OCX_SELF_UPDATE_VERSION
+
+  Release tag to install, ``vX.Y.Z``; the ``v`` is optional.
+  The default is the latest GitHub release.
+  Naming a tag is the only way to install a version lower than the running one.
+
+.. variable:: OCX_SELF_UPDATE_URL
+
+  Base URL that serves ``<tag>/SHA256SUMS``, ``<tag>/ocx.cmake`` and ``<tag>/Findocx.cmake`` in place of the GitHub release downloads.
+  It requires ``OCX_SELF_UPDATE_VERSION``, because a mirror does not serve the releases API.
+  ``https`` only, no ``@``, and the mirror must allow anonymous read.
 #]=]
 
 if(CMAKE_VERSION VERSION_LESS 3.25)
@@ -1102,13 +1164,22 @@ function(__ocx_url_check url what)
   endif()
 endfunction()
 
+# Removes <clean> (a caller's staging directory, may be empty) and refuses: a
+# refused download must not leave the caller's files behind.
+function(__ocx_fetch_refuse clean what fix)
+  if(NOT "${clean}" STREQUAL "")
+    file(REMOVE_RECURSE "${clean}")
+  endif()
+  __ocx_refuse("${what}" "${fix}")
+endfunction()
+
 # Downloads <url> to <dest> over verified TLS, up to three attempts. Retries
 # curl 7 (refused), 28 (timeout) and HTTP 408, 429, 5xx after 1 s, then 2 s.
 # STATUS holds curl's code only; the HTTP code is read from LOG, whose text
 # also holds query tokens and Authorization headers: LOG is never printed or
 # stored, and is unset before this function returns. A hop to plain http
 # (LOG: "Issue another request to this URL: 'http:") refuses the transfer.
-# A failed attempt leaves no file.
+# A failed attempt leaves no file. CLEAN <dir> is removed before any refusal.
 #
 # The hash is checked here with file(SHA256), not with EXPECTED_HASH (measured
 # on CMake 3.25, 3.31 and 4.4): EXPECTED_HASH raises a non-fatal CMake error
@@ -1116,7 +1187,7 @@ endfunction()
 # retry then cures. Checking it ourselves keeps a retried transfer clean and
 # gives a refusal that names the cause.
 function(__ocx_fetch url dest what)
-  cmake_parse_arguments(PARSE_ARGV 3 arg "" "SHA256" "")
+  cmake_parse_arguments(PARSE_ARGV 3 arg "" "SHA256;CLEAN" "")
   if(NOT "${arg_UNPARSED_ARGUMENTS}" STREQUAL "")
     __ocx_refuse(
       "__ocx_fetch: unexpected arguments: ${arg_UNPARSED_ARGUMENTS}"
@@ -1130,7 +1201,11 @@ function(__ocx_fetch url dest what)
   if(NOT DEFINED seconds)
     set(seconds 120)
   elseif(NOT seconds MATCHES "^[0-9]+$")
-    __ocx_refuse("__OCX_DOWNLOAD_TIMEOUT '${seconds}' is not a number of seconds" "unset it")
+    __ocx_fetch_refuse(
+      "${arg_CLEAN}"
+      "__OCX_DOWNLOAD_TIMEOUT '${seconds}' is not a number of seconds"
+      "unset it"
+    )
   endif()
   set(
     options
@@ -1157,7 +1232,8 @@ function(__ocx_fetch url dest what)
     if(log MATCHES "Issue another request to this URL: 'http:")
       unset(log)
       file(REMOVE "${dest}")
-      __ocx_refuse(
+      __ocx_fetch_refuse(
+        "${arg_CLEAN}"
         "the download of ${what} ${shown} was redirected to plain http"
         "fix the server or mirror so that it redirects to https only"
       )
@@ -1168,7 +1244,8 @@ function(__ocx_fetch url dest what)
         file(SHA256 "${dest}" actual)
         if(NOT actual STREQUAL arg_SHA256)
           file(REMOVE "${dest}")
-          __ocx_refuse(
+          __ocx_fetch_refuse(
+            "${arg_CLEAN}"
             "${what} ${shown} has sha256 ${actual}, not the ${arg_SHA256} that was expected"
             "use the original file; a mirror must serve the exact bytes of the release, and a changed byte is refused"
           )
@@ -1203,7 +1280,11 @@ function(__ocx_fetch url dest what)
   else()
     set(fix "check the URL and the network, or set OCX_EXECUTABLE to an ocx you already have")
   endif()
-  __ocx_refuse("could not download ${what} ${shown} (${why}, ${tries} attempt(s))" "${fix}")
+  __ocx_fetch_refuse(
+    "${arg_CLEAN}"
+    "could not download ${what} ${shown} (${why}, ${tries} attempt(s))"
+    "${fix}"
+  )
 endfunction()
 
 # <row> = the JSON object of the first release in <manifest> for <version> and
@@ -3127,4 +3208,311 @@ function(ocx_dependency_provider)
   message(VERBOSE "find_ocx: ocx_dependency_provider: serves ${bindings}")
 endfunction()
 
+# Removes the staging directory, then refuses.
+function(__ocx_su_refuse stage what fix)
+  file(REMOVE_RECURSE "${stage}")
+  __ocx_refuse("${what}" "${fix}")
+endfunction()
+
+# <core> and <pre> = X.Y.Z and the prerelease suffix of <text>, both empty when it is no such version.
+function(__ocx_su_version core pre text)
+  if(text MATCHES "^([0-9]+\\.[0-9]+\\.[0-9]+)(-[^+]*)?(\\+.*)?$")
+    set(${core} "${CMAKE_MATCH_1}" PARENT_SCOPE)
+    set(${pre} "${CMAKE_MATCH_2}" PARENT_SCOPE)
+  else()
+    set(${core} "" PARENT_SCOPE)
+    set(${pre} "" PARENT_SCOPE)
+  endif()
+endfunction()
+
+function(ocx_self_update)
+  if(ARGC GREATER 0)
+    __ocx_refuse(
+      "ocx_self_update: unexpected arguments: ${ARGV}"
+      "call ocx_self_update() without arguments"
+    )
+  endif()
+  if(NOT CMAKE_SCRIPT_MODE_FILE)
+    __ocx_refuse(
+      "ocx_self_update rewrites the module files and runs in script mode only"
+      "run cmake [-DOCX_SELF_UPDATE_VERSION=vX.Y.Z] -P <dir>/ocx.cmake"
+    )
+  endif()
+  get_property(module_file GLOBAL PROPERTY __OCX_MODULE_FILE)
+  get_property(module_version GLOBAL PROPERTY __OCX_MODULE_VERSION)
+  get_filename_component(module_dir "${module_file}" DIRECTORY)
+  if(module_file MATCHES ";")
+    __ocx_refuse(
+      "the module path '${module_file}' holds a semicolon"
+      "move the module to a path without one"
+    )
+  endif()
+
+  # Knobs and every URL, before the first request. The two __OCX_SELF_UPDATE_* names
+  # are test seams, not knobs; they pass the same URL check.
+  __ocx_knob(explicit OCX_SELF_UPDATE_VERSION)
+  __ocx_knob(mirror OCX_SELF_UPDATE_URL)
+  __ocx_knob(releases __OCX_SELF_UPDATE_RELEASES_URL)
+  __ocx_knob(api __OCX_SELF_UPDATE_API_URL)
+  if(DEFINED mirror)
+    set(origin "${mirror}")
+    set(origin_name OCX_SELF_UPDATE_URL)
+  elseif(DEFINED releases)
+    set(origin "${releases}")
+    set(origin_name __OCX_SELF_UPDATE_RELEASES_URL)
+  else()
+    set(origin "https://github.com/ocx-sh/find_ocx/releases/download")
+    set(origin_name "the release URL")
+  endif()
+  __ocx_url_check("${origin}" "${origin_name}")
+  if(NOT DEFINED api)
+    set(api "https://api.github.com/repos/ocx-sh/find_ocx/releases/latest")
+  endif()
+  # Same shape as OCX_INSTALL_MIRROR_URL: a fragment is dropped, a query follows the file name.
+  string(REGEX REPLACE "#.*$" "" base "${origin}")
+  set(query "")
+  string(FIND "${base}" "?" question)
+  if(question GREATER -1)
+    math(EXPR after "${question} + 1")
+    string(SUBSTRING "${base}" ${after} -1 query)
+    string(SUBSTRING "${base}" 0 ${question} base)
+    set(query "?${query}")
+  endif()
+  string(REGEX REPLACE "/+$" "" base "${base}")
+
+  set(tag "")
+  if(DEFINED explicit)
+    set(tag "${explicit}")
+    if(NOT tag MATCHES "^v")
+      set(tag "v${tag}")
+    endif()
+  elseif(DEFINED mirror)
+    __ocx_refuse(
+      "OCX_SELF_UPDATE_URL is set without OCX_SELF_UPDATE_VERSION, and a mirror does not serve the releases API"
+      "pass -DOCX_SELF_UPDATE_VERSION=vX.Y.Z"
+    )
+  else()
+    __ocx_url_check("${api}" "the releases API URL")
+  endif()
+  # The tag becomes one URL path segment.
+  if(NOT tag STREQUAL "" AND NOT tag MATCHES "^v[0-9][A-Za-z0-9._+-]*$")
+    __ocx_refuse("'${tag}' is not a find_ocx release tag" "pass a tag such as v1.2.3")
+  endif()
+
+  # Staging beside the target: the final moves stay on one filesystem.
+  set(stage "${module_dir}/.ocx-self-update-tmp")
+  file(REMOVE_RECURSE "${stage}")
+  execute_process(
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${stage}"
+    RESULT_VARIABLE made
+    OUTPUT_QUIET
+    ERROR_QUIET
+  )
+  if(NOT made EQUAL 0)
+    __ocx_refuse(
+      "cannot write in ${module_dir}"
+      "make the directory writable, or run the update as the user that owns the module files"
+    )
+  endif()
+
+  if(tag STREQUAL "")
+    __ocx_fetch("${api}" "${stage}/latest.json" "the latest release record" CLEAN "${stage}")
+    file(SIZE "${stage}/latest.json" api_size)
+    if(api_size GREATER 1048576)
+      __ocx_su_refuse(
+        "${stage}"
+        "the latest release record is larger than 1 MiB"
+        "pass -DOCX_SELF_UPDATE_VERSION=vX.Y.Z"
+      )
+    endif()
+    file(READ "${stage}/latest.json" api_json)
+    string(JSON tag ERROR_VARIABLE err GET "${api_json}" tag_name)
+    if(err OR NOT tag MATCHES "^v[0-9][A-Za-z0-9._+-]*$")
+      __ocx_su_refuse(
+        "${stage}"
+        "the latest release record names no find_ocx release tag"
+        "pass -DOCX_SELF_UPDATE_VERSION=vX.Y.Z"
+      )
+    endif()
+  endif()
+
+  # SHA256SUMS is the trust root. The character set check keeps ';' and brackets out
+  # of the list below; file(READ) turns CRLF into LF, so a length that differs from the
+  # file size refuses a CR. The regex stops at a NUL, so the hex read refuses one.
+  set(release "${base}/${tag}")
+  __ocx_fetch(
+    "${release}/SHA256SUMS${query}"
+    "${stage}/SHA256SUMS"
+    "the release checksums"
+    CLEAN "${stage}"
+  )
+  file(SIZE "${stage}/SHA256SUMS" sums_size)
+  file(READ "${stage}/SHA256SUMS" sums)
+  file(READ "${stage}/SHA256SUMS" sums_hex HEX)
+  string(LENGTH "${sums}" sums_length)
+  if(
+    sums_size GREATER 4096
+    OR NOT sums_length EQUAL sums_size
+    OR sums MATCHES "[^0-9a-zA-Z .*\n]"
+    OR NOT sums_hex MATCHES "^(0[1-9a-f]|[1-9a-f][0-9a-f])*$"
+  )
+    __ocx_su_refuse(
+      "${stage}"
+      "the release SHA256SUMS is not a plain checksum list"
+      "use the SHA256SUMS of a find_ocx release"
+    )
+  endif()
+  string(REGEX REPLACE "\n$" "" sums "${sums}")
+  string(REPLACE "\n" ";" sum_lines "${sums}")
+  set(sha_ocx.cmake "")
+  set(sha_Findocx.cmake "")
+  foreach(line IN LISTS sum_lines)
+    set(ok FALSE)
+    if(line MATCHES "^([0-9a-f]+) [ *](ocx\\.cmake|Findocx\\.cmake)$")
+      set(digest "${CMAKE_MATCH_1}")
+      set(name "${CMAKE_MATCH_2}")
+      string(LENGTH "${digest}" digits)
+      if(digits EQUAL 64 AND "${sha_${name}}" STREQUAL "")
+        set(sha_${name} "${digest}")
+        set(ok TRUE)
+      endif()
+    endif()
+    if(NOT ok)
+      __ocx_su_refuse(
+        "${stage}"
+        "the release SHA256SUMS holds a line that is not '<64 lowercase hex digits> <ocx.cmake or Findocx.cmake>', or repeats one"
+        "use the SHA256SUMS of a find_ocx release"
+      )
+    endif()
+  endforeach()
+  if(sha_ocx.cmake STREQUAL "" OR sha_Findocx.cmake STREQUAL "")
+    __ocx_su_refuse(
+      "${stage}"
+      "the release SHA256SUMS lacks a line for ocx.cmake or Findocx.cmake"
+      "use the SHA256SUMS of a find_ocx release"
+    )
+  endif()
+
+  # Each file is hashed by __ocx_fetch between download and use.
+  foreach(name ocx.cmake Findocx.cmake)
+    __ocx_fetch(
+      "${release}/${name}${query}"
+      "${stage}/${name}"
+      "the release file ${name}"
+      SHA256 "${sha_${name}}"
+      CLEAN "${stage}"
+    )
+  endforeach()
+
+  file(
+    STRINGS "${stage}/ocx.cmake"
+    version_line
+    REGEX "^set\\(__OCX_MODULE_VERSION \""
+    LIMIT_COUNT 1
+  )
+  if(NOT version_line MATCHES "^set\\(__OCX_MODULE_VERSION \"([^\"]*)\"\\)$")
+    __ocx_su_refuse(
+      "${stage}"
+      "the release ocx.cmake states no module version"
+      "use a find_ocx release"
+    )
+  endif()
+  set(new_version "${CMAKE_MATCH_1}")
+  __ocx_su_version(new_core new_pre "${new_version}")
+  __ocx_su_version(old_core old_pre "${module_version}")
+  if(new_core STREQUAL "")
+    __ocx_su_refuse(
+      "${stage}"
+      "the release ocx.cmake states the module version '${new_version}', which is not X.Y.Z"
+      "use a find_ocx release"
+    )
+  endif()
+  if(NOT "v${new_version}" STREQUAL "${tag}")
+    __ocx_su_refuse(
+      "${stage}"
+      "release ${tag} holds module ${new_version}, whose version is not the tag"
+      "use a find_ocx release, whose tag equals its module version"
+    )
+  endif()
+  # shortcut: a prerelease is never ordered against another prerelease, only below its release.
+  if(NOT DEFINED explicit AND NOT old_core STREQUAL "")
+    if(
+      "${new_core}" VERSION_LESS "${old_core}"
+      OR
+        (
+          "${new_core}" VERSION_EQUAL "${old_core}"
+          AND NOT new_pre STREQUAL ""
+          AND old_pre STREQUAL ""
+        )
+    )
+      __ocx_su_refuse(
+        "${stage}"
+        "release ${tag} holds module ${new_version}, lower than the running ${module_version}"
+        "pass -DOCX_SELF_UPDATE_VERSION=${tag} to install it anyway"
+      )
+    endif()
+  endif()
+  message(STATUS "find_ocx: ${module_version} -> ${new_version} (${tag})")
+
+  set(names ocx.cmake)
+  set(targets "${module_file}")
+  if(EXISTS "${module_dir}/Findocx.cmake")
+    list(APPEND names Findocx.cmake)
+    list(APPEND targets "${module_dir}/Findocx.cmake")
+  else()
+    message(
+      STATUS
+      "find_ocx: no Findocx.cmake next to this file, skipped (ocx.cmake-only vendoring is supported)"
+    )
+  endif()
+
+  # Both old files are saved first; the new ones then replace them one by one,
+  # and a failed move puts the earlier ones back. Replacing the running script is
+  # safe: CMake has parsed the whole listfile before it runs.
+  foreach(name target IN ZIP_LISTS names targets)
+    file(COPY_FILE "${target}" "${stage}/old-${name}" RESULT saved)
+    if(NOT "${saved}" STREQUAL "0")
+      __ocx_su_refuse(
+        "${stage}"
+        "cannot save ${target} before replacing it (${saved})"
+        "make the file a readable regular file"
+      )
+    endif()
+  endforeach()
+  set(done_names "")
+  set(done_targets "")
+  foreach(name target IN ZIP_LISTS names targets)
+    file(RENAME "${stage}/${name}" "${target}" RESULT moved)
+    if(NOT "${moved}" STREQUAL "0")
+      set(restored TRUE)
+      foreach(back back_target IN ZIP_LISTS done_names done_targets)
+        file(RENAME "${stage}/old-${back}" "${back_target}" RESULT put_back)
+        if(NOT "${put_back}" STREQUAL "0")
+          set(restored FALSE)
+        endif()
+      endforeach()
+      if(restored)
+        __ocx_su_refuse(
+          "${stage}"
+          "cannot replace ${target} (${moved}); the old files are back in place"
+          "make the directory writable"
+        )
+      endif()
+      __ocx_refuse(
+        "cannot replace ${target} (${moved}) and could not restore all old files, which are saved in ${stage}"
+        "copy the old-* files from ${stage} over the module files"
+      )
+    endif()
+    list(APPEND done_names "${name}")
+    list(APPEND done_targets "${target}")
+  endforeach()
+  file(REMOVE_RECURSE "${stage}")
+endfunction()
+
 cmake_policy(POP)
+
+# `cmake -P ocx.cmake` runs the update. An include() from another script leaves
+# CMAKE_SCRIPT_MODE_FILE at the outer script, so a plain include never does.
+if(CMAKE_SCRIPT_MODE_FILE AND CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
+  ocx_self_update()
+endif()

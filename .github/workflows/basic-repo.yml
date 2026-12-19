@@ -1,7 +1,8 @@
 # Seeded once by ocx-sh/conventions; this file belongs to the repo from here on.
 # verify-basic calls it as its `repo` job: the pull-request jobs the template does not run.
 # The template's own `test` job runs `task ci:test` on ubuntu; this file adds the macOS and Windows
-# test legs. The examples matrix and the offline job are off until the rewritten module has tests for them.
+# test legs. The examples matrix is off until the docs package rewrites the examples. The offline job is gone:
+# the `offline_warm` and `offline_cold_fails` cases of `task test` replace it on every leg.
 # A called workflow sees only the secrets it declares: this repository passes none.
 name: basic-repo
 
