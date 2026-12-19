@@ -6,7 +6,7 @@ Each `*.sh` here is one docs terminal cast. Pages embed a cast with `<!-- cast: 
   after it run silently.
 - Project files live in `fixtures/<script>/` and are copied into the empty work directory, so pages
   can show them with `<!-- snippet: site/casts/fixtures/<script>/CMakeLists.txt -->`.
-- Headers (`# cast`, `# doc`, `# title`, `# description`, optional `# dir`) come first, then a blank line.
+- Headers (`# cast`, `# doc`, `# title`, `# description`, optional `# dir`, optional `# only: <host system>`) come first, then a blank line.
 - `# cast: true` scripts are tested (`doc/<key>` in ctest, `tests/casts.cmake`) and recorded. `# cast: at-release`
   scripts (with `# release_doc:` in place of `# doc:`) need the default ocx download, which refuses until 0.7.0 is
   in the embedded snapshot; the recorder and ctest skip them and no page cites them. At release: flip the header
@@ -24,3 +24,4 @@ Environment knobs:
 - `CAST_OCX_EXECUTABLE=<path>`: run the module through this ocx (becomes `OCX_EXECUTABLE`).
 
 Record all casts with `task site:casts`; it needs asciinema (`ocx.toml`), cmake, ninja and network.
+- `# only: Linux` disables the ctest on any other host (it shows as Not Run). The recorder runs on Linux.

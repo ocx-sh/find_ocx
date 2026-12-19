@@ -2,6 +2,7 @@
 # cast: true
 # doc: guides-cross-build/target-root
 # title: Cross-build against a package for another platform
+# only: Linux
 # description: Configure with a toolchain file that installs a linux/arm64 package, and list the library the project found in it.
 
 set -euo pipefail

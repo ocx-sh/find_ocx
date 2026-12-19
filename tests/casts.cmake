@@ -26,6 +26,7 @@ foreach(script IN LISTS cast_scripts)
     message(FATAL_ERROR "casts: ${script} has no '# doc: <key>' header")
   endif()
   set(doc "${CMAKE_MATCH_1}")
+  file(STRINGS "${script}" only_line LIMIT_COUNT 1 REGEX "^# only: ")
   add_test(
     NAME "doc/${doc}"
     COMMAND "${CMAKE_CURRENT_LIST_DIR}/../site/scripts/run-cast-script.sh" "${script}"
@@ -41,4 +42,8 @@ foreach(script IN LISTS cast_scripts)
       ENVIRONMENT "CAST_OCX=${OCX_TEST_OCX_CANARY}"
       ENVIRONMENT_MODIFICATIONS "PATH=path_list_prepend:${cmake_dir}:${ninja_dir}"
   )
+  # "# only: Linux": ocx 0.7 canary fails to extract the foreign-platform package on macOS (archive_entry_escape). Shows as Not Run.
+  if(only_line MATCHES "^# only: (.+)$" AND NOT CMAKE_HOST_SYSTEM_NAME STREQUAL CMAKE_MATCH_1)
+    set_tests_properties("doc/${doc}" PROPERTIES DISABLED TRUE)
+  endif()
 endforeach()

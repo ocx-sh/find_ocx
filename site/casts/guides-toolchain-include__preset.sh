@@ -19,6 +19,7 @@ cmake --preset default
 # endregion cast
 
 # Verification: jq comes from the project link directory, Python3 from the store.
+# CMake prints physical paths; on macOS the temp directory is a symlink.
 out=$(cmake --preset default --fresh 2>&1)
-grep -q "example: jq at $PWD/.ocx/toolchain/" <<<"$out"
-grep -q "example: Python3 at $HOME/.ocx/" <<<"$out"
+grep -q "example: jq at $(pwd -P)/.ocx/toolchain/" <<<"$out"
+grep -q "example: Python3 at $(cd "$HOME" && pwd -P)/.ocx/" <<<"$out"

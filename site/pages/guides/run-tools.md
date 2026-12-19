@@ -25,8 +25,7 @@ It also works under `cmake -P`, with `FILE` naming the project.
 <!-- snippet: examples/project/CMakeLists.txt#combined -->
 
 `ocx_package` gives the same prefix for packages named by identifier, with no project file.
-
-<!-- snippet: examples/package/CMakeLists.txt#run -->
+[Make find_package see a package](find-package.md) shows a call.
 
 ## Pass options to ocx {#options}
 
@@ -71,8 +70,6 @@ The target runs the file directly, so any command that takes a target can use it
 
 The target is global.
 A subdirectory uses it with no call of its own.
-
-<!-- snippet: examples/targets/sub/CMakeLists.txt#reuse -->
 
 `TARGETS` installs the tools at configure.
 A second call with the same `<name>` that finds a different file for a tool is refused.
