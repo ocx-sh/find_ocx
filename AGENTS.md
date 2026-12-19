@@ -28,6 +28,7 @@ The same gate CI runs. `ci:*` in `taskfile.yml` call the repo's own tasks (`ci:b
 - `CMakeLists.txt`, `tests/`: the CTest harness (`task test`).
 - `examples/`: example projects (`task test:examples`).
 - `site/`: the Starlight docs site (`task site:check`).
+- `docs/discovery/`: the documentation plan (`ia-plan.md`) and the 0.3-era research it keeps as evidence only.
 - `scripts/`: the dist snapshot tooling (`task dist:update`, `task dist:check`).
 - `taskfile.yml`: root tasks; `release:bump-files` stamps `__OCX_MODULE_VERSION`, which must equal the release tag.
 

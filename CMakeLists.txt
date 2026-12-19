@@ -48,7 +48,8 @@ include(tests/casts.cmake)
 add_test(
   NAME readme_check
   COMMAND
-    "${OCX_TEST_CMAKE_4_4}" -DROOT=${CMAKE_CURRENT_SOURCE_DIR} -P
+    "${OCX_TEST_CMAKE_4_4}" -DROOT=${CMAKE_CURRENT_SOURCE_DIR}
+    -DOCX_TEST_OCX_CANARY=${OCX_TEST_OCX_CANARY} -DWORK=${CMAKE_CURRENT_BINARY_DIR}/readme_check -P
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/readme_check.cmake
 )
 __ocx_test_props(readme_check)
