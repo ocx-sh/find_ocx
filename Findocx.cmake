@@ -40,7 +40,7 @@ Set on every run, also when the file is loaded again from another directory.
   Version as ``X.Y.Z``, without a prerelease suffix.
 
 ``ocx_VERSION_FULL``
-  Version as the binary reports it, for example ``0.7.0-canary+20261215193821``.
+  Version as the binary reports it, for example ``0.7.1+20260101000000``.
 
 ``ocx_SOURCE``
   Where the binary came from: ``explicit``, ``binary``, ``pin``, ``path``, ``cache`` or ``download``.

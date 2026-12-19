@@ -1390,7 +1390,7 @@ function(__ocx_url_check url what)
   if(url MATCHES "@")
     __ocx_refuse(
       "${what} ${shown} carries credentials in the URL"
-      "remove the user and password; a mirror must allow anonymous read (see .claude/rules/mirror-auth.md)"
+      "remove the user and password; a mirror must allow anonymous read"
     )
   endif()
   string(REGEX MATCH "^https://([^/?#]*)" unused "${url}")
