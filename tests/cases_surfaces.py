@@ -16,7 +16,6 @@ import sys
 
 from harness import MACOS, WINDOWS, case, posix
 
-NO_FAKE = "a shell script cannot stand in for ocx.exe, and no portable fake binary exists on Windows"
 HEAD = "cmake_minimum_required(VERSION 3.25)\nproject(t NONE)\n"
 OUTSIDE = "was called outside the first project() call"
 # The slim Python build keeps python.exe in a python/ directory on Windows and a bin/ directory elsewhere.
@@ -43,9 +42,8 @@ def served_re(t, group, binding, sub=""):
 
 
 def calls(t, pattern, want):
-    """The logged ocx calls matching a regex, when a wrapper logs them (not on Windows)."""
-    if t.wrapped:
-        t.expect(t.log_count(pattern) == want, f"expected {want} ocx call(s) matching {pattern!r}, got {t.log_count(pattern)}")
+    """The logged ocx calls matching a regex."""
+    t.expect(t.log_count(pattern) == want, f"expected {want} ocx call(s) matching {pattern!r}, got {t.log_count(pattern)}")
 
 
 def cache(t):
@@ -140,7 +138,7 @@ def surf_file_relative(t):
 def hello(t, generator):
     """Configures and builds a C program with zig from the toolchain group, and runs it."""
     t.project_files("surf")
-    t.wrap(log=True, optional=True)
+    t.wrap(log=True)
     t.env["ZIG_GLOBAL_CACHE_DIR"] = t.p("zigcache")
     t.plain(HEAD.replace("NONE", "C").replace("project(t C)", "project(hello C)") + HELLO_TARGET)
     t.write("src/hello.c", '#include <stdio.h>\nint main(void) { puts("hello from the ocx compiler"); return 0; }\n')
@@ -167,12 +165,12 @@ def run_hello(t, directory):
         t.assert_out("hello from the ocx compiler")
 
 
-@case(needs="warm")
+@case(needs="warm+fake")
 def surf_compiler_ninja(t):
     hello(t, "Ninja")
 
 
-@case(needs="warm", skip={"windows": "the platform has no make program on its PATH"})
+@case(needs="warm+fake", skip={"windows": "the platform has no make program on its PATH"})
 def surf_compiler_makefiles(t):
     hello(t, "Unix Makefiles")
 
@@ -286,12 +284,12 @@ def surf_compiler_preamble_recipe(t):
 
 def surf_python3(t, arguments):
     t.project_files("surf")
-    t.wrap(log=True, optional=True)
+    t.wrap(log=True)
     t.plain(HEAD + f'find_package(Python3 {arguments})\nmessage(STATUS "PY|${{Python3_FOUND}}|${{Python3_EXECUTABLE}}")\n')
     t.preamble("ocx_dependency_provider(GROUPS deps)\n")
 
 
-@case(needs="warm")
+@case(needs="warm+fake")
 def surf_provider_python3(t):
     surf_python3(t, "3.8 REQUIRED COMPONENTS Interpreter")
     t.conf(t.top_level())
@@ -301,8 +299,7 @@ def surf_provider_python3(t):
     t.assert_out("Found Python3:")
     status_calls(t, 1)
     env_calls(t, 1)
-    if t.wrapped:
-        t.expect(f"--format json --project {t.src}/ocx.toml env -g deps" in t.log_lines(), "the env call is not the plain one")
+    t.expect(f"--format json --project {t.src}/ocx.toml env -g deps" in t.log_lines(), "the env call is not the plain one")
     cache_has(t, rf"^Python3_ROOT:PATH={served_re(t, 'deps', 'Python3', PY_SUB)}$")
 
 
@@ -319,7 +316,7 @@ def surf_provider_digest_join_real(t):
     cache_has(t, r"^Python3_ROOT:PATH=[^;]*$")
 
 
-@case(needs="warm")
+@case(needs="warm+fake")
 def surf_provider_quiet(t):
     surf_python3(t, "3.8 QUIET COMPONENTS Interpreter")
     t.conf(t.top_level())
@@ -328,7 +325,7 @@ def surf_provider_quiet(t):
     t.assert_no_out("Found Python3:")
 
 
-@case(needs="warm")
+@case(needs="warm+fake")
 def surf_provider_version_quiet(t):
     surf_python3(t, "99.0 QUIET COMPONENTS Interpreter")
     t.conf(t.top_level())
@@ -338,7 +335,7 @@ def surf_provider_version_quiet(t):
     t.assert_no_out("Could NOT find")
 
 
-@case(needs="warm")
+@case(needs="warm+fake")
 def surf_provider_version_required(t):
     surf_python3(t, "99.0 REQUIRED COMPONENTS Interpreter")
     t.conf(t.top_level())
@@ -347,10 +344,10 @@ def surf_provider_version_required(t):
     t.assert_out("Could NOT find Python3")
 
 
-@case()
+@case(needs="fake")
 def surf_provider_falls_through(t):
     t.project_files("surf")
-    t.wrap(log=True, optional=True)
+    t.wrap(log=True)
     t.plain(HEAD + 'find_package(Nope QUIET)\nmessage(STATUS "NOPE|${Nope_FOUND}")\n')
     t.preamble("ocx_dependency_provider(GROUPS deps)\n")
     t.conf(t.top_level())
@@ -361,10 +358,10 @@ def surf_provider_falls_through(t):
     cache_lacks(t, r"^Nope_ROOT")
 
 
-@case()
+@case(needs="fake")
 def surf_provider_case_sensitive(t):
     t.project_files("surf")
-    t.wrap(log=True, optional=True)
+    t.wrap(log=True)
     t.plain(HEAD + 'find_package(python3 QUIET)\nmessage(STATUS "PY|${python3_FOUND}")\n')
     t.preamble("ocx_dependency_provider(GROUPS deps)\n")
     t.conf(t.top_level())
@@ -377,10 +374,10 @@ def surf_provider_case_sensitive(t):
     cache_lacks(t, r"^Python3_ROOT")
 
 
-@case()
+@case(needs="fake")
 def surf_provider_other_group(t):
     t.project_files("surf")
-    t.wrap(log=True, optional=True)
+    t.wrap(log=True)
     t.plain(HEAD + "find_package(zig QUIET)\n")
     t.preamble("ocx_dependency_provider(GROUPS deps)\n")
     t.conf(t.top_level())
@@ -420,10 +417,10 @@ def surf_provider_dir_dropped(t):
 # --- one env call for both commands ------------------------------------------------------------------------
 
 
-@case(needs="warm")
+@case(needs="warm+fake")
 def surf_both_share_env(t):
     t.project_files("surf")
-    t.wrap(log=True, optional=True)
+    t.wrap(log=True)
     t.plain(HEAD + 'find_program(MYPY NAMES python3 python NO_CACHE)\nfind_package(Python3 3.8 REQUIRED COMPONENTS Interpreter)\n'
             'find_package(Python3 3.8 REQUIRED COMPONENTS Interpreter)\nmessage(STATUS "FOUND|${MYPY}|${Python3_EXECUTABLE}")\n')
     t.preamble("ocx_toolchain(GROUPS deps)\nocx_dependency_provider(GROUPS deps)\n")
@@ -434,10 +431,10 @@ def surf_both_share_env(t):
     env_calls(t, 1)
 
 
-@case(needs="warm")
+@case(needs="warm+fake")
 def surf_both_other_groups(t):
     t.project_files("surf")
-    t.wrap(log=True, optional=True)
+    t.wrap(log=True)
     t.plain(HEAD + "find_package(Python3 3.8 REQUIRED COMPONENTS Interpreter)\n")
     t.preamble("ocx_toolchain(GROUPS toolchain)\nocx_dependency_provider(GROUPS deps)\n")
     t.conf(t.top_level())
@@ -449,10 +446,10 @@ def surf_both_other_groups(t):
 # --- a provider of the consumer's own chains to this one ---------------------------------------------------
 
 
-@case(needs="warm")
+@case(needs="warm+fake")
 def surf_provider_chain(t):
     t.project_files("surf")
-    t.wrap(log=True, optional=True)
+    t.wrap(log=True)
     t.plain(HEAD + 'find_package(Special QUIET)\nfind_package(Python3 3.8 REQUIRED COMPONENTS Interpreter)\nfind_package(Nope QUIET)\n'
             'message(STATUS "CHAIN|${Nope_FOUND}|${Python3_EXECUTABLE}")\n')
     t.preamble(
@@ -477,14 +474,14 @@ def surf_provide_without_provider(t):
 
 def fake_env(t, report):
     """`env` prints that file and is logged; every other call is the canary's."""
-    t.wrap(log=True, on=[('*" env"*', f"cat '{report}'; exit 0")])
+    t.wrap(log=True, on=[("* env*", t.answer(out_file=report))])
 
 
 def fake_report(t, items, tail=SURF_TAIL):
     return t.write("report.json", '{"schema_version":2,"items":[%s],%s}' % (",\n".join(items), tail))
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def surf_provider_missing_rows(t):
     t.project_files("surf")
     fake_env(t, fake_report(t, []))
@@ -497,7 +494,7 @@ def surf_provider_missing_rows(t):
 
 # The rows of a binding are those whose package digest is one of its platform digests: a prefix row of
 # Python3's digest is taken as given, a PATH row of another digest and a row with no package are ignored.
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def surf_provider_digest_join(t):
     t.project_files("surf")
     for name in ("pfx", "other/bin", "shim"):
@@ -632,32 +629,30 @@ def surf_toolchain_lazy_refused(t):
     t.assert_no_out("FOUND")
 
 
-@case(needs="cold")
+@case(needs="cold+fake")
 def surf_provider_lazy_refused(t):
     t.ocx_home = t.p("cold")
     t.project_files("surf")
-    t.wrap(log=True, optional=True)
+    t.wrap(log=True)
     t.plain(HEAD + "find_package(Python3 REQUIRED COMPONENTS Interpreter)\n")
     t.preamble("ocx_dependency_provider(GROUPS deps LAZY_MODE always)\n")
     t.conf(t.top_level())
     t.assert_refused("find_package(Python3): the package is deferred")
     t.assert_out("Fix: pass LAZY_MODE never on this call")
-    if t.wrapped:
-        t.expect(f"--format json --project {t.src}/ocx.toml env -g deps --lazy-mode always" in t.log_lines(), "the lazy flag was not passed through")
+    t.expect(f"--format json --project {t.src}/ocx.toml env -g deps --lazy-mode always" in t.log_lines(), "the lazy flag was not passed through")
     t.expect(t.packages_in(t.ocx_home) == 0, "a lazy call installed a package")
 
 
-@case(needs="warm")
+@case(needs="warm+fake")
 def surf_toolchain_lazy_never(t):
     t.project_files("lazy")
-    t.wrap(log=True, optional=True)
+    t.wrap(log=True)
     t.plain(HEAD + 'find_program(NINJA NAMES ninja NO_CACHE)\nmessage(STATUS "FOUND|${NINJA}")\n')
     t.preamble("ocx_toolchain(GROUPS default LAZY_MODE never)\n")
     t.conf(t.top_level())
     t.assert_ok()
     t.expect(re.search(rf"FOUND\|{re.escape(t.links())}/default/ninja/content/ninja(\.exe)?( |$)", t.flat) is not None, "ninja is not the project link")
-    if t.wrapped:
-        t.expect(f"--format json --project {t.src}/ocx.toml env -g default --lazy-mode never" in t.log_lines(), "the lazy flag was not passed through")
+    t.expect(f"--format json --project {t.src}/ocx.toml env -g default --lazy-mode never" in t.log_lines(), "the lazy flag was not passed through")
 
 
 # --- the module writes no cache entry of its own -----------------------------------------------------------------------
@@ -747,34 +742,40 @@ def ca_empty_variable_forwards_nothing(t):
 
 
 # try_compile: the include runs once without the platform-variable listing, and is refused with its cause inside one.
-@case(needs="warm", skip={"windows": "no C compiler on the scrubbed PATH of a Windows runner"})
+@case(needs="warm")
 def surf_try_compile(t):
-    cc = shutil.which("cc") or shutil.which("gcc") or shutil.which("clang")
-    if not cc:
-        t.check("no C compiler on this machine")
-        return
     t.project_files("surf")
+    # A Windows runner has no C compiler on the scrubbed PATH: the zig of the toolchain group compiles there.
+    if WINDOWS:
+        t.env["ZIG_GLOBAL_CACHE_DIR"] = t.p("zigcache")
+        groups, compiler = "toolchain deps", ["-DCMAKE_C_COMPILER=zig", "-DCMAKE_C_COMPILER_ARG1=cc"]
+    else:
+        cc = shutil.which("cc") or shutil.which("gcc") or shutil.which("clang")
+        if not cc:
+            t.check("no C compiler on this machine")
+            return
+        groups, compiler = "deps", [f"-DCMAKE_C_COMPILER={posix(cc)}"]
     t.write("src/x.c", "int main(void){return 0;}\n")
     t.plain(
         "cmake_minimum_required(VERSION 3.25)\nproject(t C)\ninclude(CheckCSourceCompiles)\n"
         'check_c_source_compiles("int main(void){return 0;}" HAVE_MAIN)\n'
         'try_compile(R "${CMAKE_BINARY_DIR}/tc" SOURCES "${CMAKE_SOURCE_DIR}/x.c")\nmessage(STATUS "TC|${HAVE_MAIN}|${R}")\n'
     )
-    t.preamble('message(STATUS "PREAMBLE ran")\nocx_toolchain(GROUPS deps)\n')
-    t.conf(t.top_level(), f"-DCMAKE_C_COMPILER={posix(cc)}")
+    t.preamble(f'message(STATUS "PREAMBLE ran")\nocx_toolchain(GROUPS {groups})\n')
+    t.conf(t.top_level(), *compiler)
     t.assert_ok()
     t.assert_out("TC|1|TRUE")
     t.expect(t.count("PREAMBLE ran") == 1, "the preamble did not run exactly once")
     t.plain(
         "cmake_minimum_required(VERSION 3.25)\nset(CMAKE_TRY_COMPILE_PLATFORM_VARIABLES CMAKE_PROJECT_TOP_LEVEL_INCLUDES OCX_EXECUTABLE)\nproject(t C)\n"
     )
-    t.conf(t.top_level(), f"-DCMAKE_C_COMPILER={posix(cc)}")
+    t.conf(t.top_level(), *compiler)
     t.assert_refused("ocx_toolchain() ran inside a try_compile project")
     t.assert_out("remove CMAKE_PROJECT_TOP_LEVEL_INCLUDES from CMAKE_TRY_COMPILE_PLATFORM_VARIABLES")
 
 
 # The caller's -D<Binding>_ROOT loses to the binding (documented).
-@case(needs="warm")
+@case(needs="warm+fake")
 def surf_provider_overrides_root(t):
     surf_python3(t, "3.8 REQUIRED COMPONENTS Interpreter")
     t.conf(t.top_level(), "-DPython3_ROOT=/my/own")
@@ -834,7 +835,7 @@ def surf_removed_name(t):
 
 
 # One prefix reached by a PATH row and a prefix row, and by two links to one directory, is listed once.
-@case(needs="warm", skip={"windows": NO_FAKE})
+@case(needs="warm+fake")
 def surf_prefix_deduplicated(t):
     t.project_files("surf")
     (t.dir / "pfx" / "bin").mkdir(parents=True)

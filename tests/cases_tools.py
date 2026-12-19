@@ -19,8 +19,8 @@ from harness import HERE, MACOS, WINDOWS, Skip, case, posix
 FIXTURES = HERE / "fixtures" / "projects"
 
 LOCK_BLOCK = '\n[group.more.tools]\nninja2 = "ocx.sh/ninja-build/ninja:1.12"\n'
-NO_FAKE = "a shell script cannot stand in for ocx.exe, and no portable fake binary exists on Windows"
 EXE = r"(\.exe)?"
+SUFFIX = ".exe" if WINDOWS else ""  # the stand-in for a tool is an executable
 
 
 def ninja(t):
@@ -305,7 +305,7 @@ def missing_project_file(t):
 # --- the lock across configures ---------------------------------------------------------------------
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def lock_three_configures(t):
     t.fixture("basic")
     t.wrap(log=True)
@@ -487,7 +487,7 @@ def package_tools_needs_targets(t):
     t.assert_refused("TOOLS filters targets")
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def calls_run_form_only_status(t):
     t.fixture("basic")
     t.wrap(log=True)
@@ -501,7 +501,7 @@ def calls_run_form_only_status(t):
     t.expect(not (t.dir / "proj" / ".ocx").exists(), "configure wrote .ocx into the project")
 
 
-@case(needs="warm", skip={"windows": NO_FAKE})
+@case(needs="warm+fake")
 def calls_targets_status_and_env(t):
     t.fixture("basic")
     t.wrap(log=True)
@@ -890,7 +890,7 @@ def host_platform():
     return f"{'windows' if WINDOWS else 'darwin' if MACOS else 'linux'}/{arch}"
 
 
-@case(needs="warm", skip={"windows": NO_FAKE})
+@case(needs="warm+fake")
 def root_platform(t):
     t.wrap(log=True)
     t.env["ID"] = ninja(t)
@@ -904,7 +904,7 @@ def root_platform(t):
     t.expect(t.log_count(r"package env (--lazy-mode [a-z]+ )?ocx.sh") == 1, "expected one 'package env' call without -p for TARGETS")
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def root_bad_platform(t):
     t.wrap(log=True)
     t.env["ID"] = ninja(t)
@@ -975,7 +975,7 @@ def offline_cold_fails(t):
 # --- errors -----------------------------------------------------------------------------------------------
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def error_75_no_retry(t):
     t.fixture("basic")
     body = t.answer(
@@ -983,7 +983,7 @@ def error_75_no_retry(t):
         "error: the registry flaked",
         75,
     )
-    t.wrap(log=True, on=[('*" status"*', body)])
+    t.wrap(log=True, on=[("* status*", body)])
     t.mk('ocx_project(dev FILE "${PROJ}")\n')
     t.conf()
     t.assert_refused("ocx status exited 75 (transient, run again): the registry flaked")
@@ -991,7 +991,7 @@ def error_75_no_retry(t):
     t.expect(t.log_count(r" status$") == 1, f"status was called {t.log_count(r' status$')} times, expected 1 (a retry?)")
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def error_unknown_code_and_slug(t):
     t.fixture("basic")
     body = t.answer(
@@ -999,7 +999,7 @@ def error_unknown_code_and_slug(t):
         "error: something new",
         99,
     )
-    t.wrap(log=True, on=[('*" status"*', body)])
+    t.wrap(log=True, on=[("* status*", body)])
     t.mk('ocx_project(dev FILE "${PROJ}")\n')
     t.conf()
     t.assert_refused("ocx status exited 99 (brand_new_slug): something new")
@@ -1007,25 +1007,25 @@ def error_unknown_code_and_slug(t):
     t.expect(t.log_count(r" status$") == 1, "status was called more than once")
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def error_not_json(t):
     t.fixture("basic")
-    t.wrap(log=True, on=[('*" status"*', t.answer("this is not json", "error: plain text from stderr", 1))])
+    t.wrap(log=True, on=[("* status*", t.answer("this is not json", "error: plain text from stderr", 1))])
     t.mk('ocx_project(dev FILE "${PROJ}")\n')
     t.conf()
     t.assert_refused("ocx status exited 1: error: plain text from stderr")
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def error_exit_code_only(t):
     t.fixture("basic")
-    t.wrap(log=True, on=[('*" status"*', t.answer("", "", 79))])
+    t.wrap(log=True, on=[("* status*", t.answer("", "", 79))])
     t.mk('ocx_project(dev FILE "${PROJ}")\n')
     t.conf()
     t.assert_refused("ocx status exited 79: no message")
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def error_env_call(t):
     t.fixture("basic")
     t.wrap(log=True)
@@ -1112,17 +1112,17 @@ def cache_clean(t):
 
 def fake_env(t, report):
     """`env` prints that file; every other call goes to the canary."""
-    t.wrap(on=[('*" env"*', f"cat '{report}'; exit 0")])
+    t.wrap(on=[("* env*", t.answer(out_file=report))])
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def targets_tolerant_report(t):
     t.fixture("basic")
     tools, shimdir = t.dir / "tools", t.dir / "shimdir"
     tools.mkdir()
     shimdir.mkdir()
-    t.write("tools/mytool", "#!/bin/sh\necho mytool-ran\n", mode=0o755)
-    shutil.copy2(tools / "mytool", shimdir / "mytool")
+    t.fake("tools/mytool", stdout="mytool-ran\n")
+    t.fake("shimdir/mytool", stdout="mytool-ran\n")
     report = t.dir / "report.json"
 
     def write_report(pkg_dir, other_dir):
@@ -1164,7 +1164,7 @@ def targets_tolerant_report(t):
     t.assert_count("targets are shims", 1)
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def targets_empty_report(t):
     t.fixture("basic")
     report = t.write("report.json", '{"schema_version":2,"items":[],"binaries":[],"entrypoints":[],"integrations":[],"advisories":[]}')
@@ -1194,17 +1194,17 @@ def status_not_a_report(t):
     t.assert_refused("ocx printed no status report")
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def status_not_json(t):
     t.fixture("basic")
-    t.wrap(on=[('*" status"*', "echo 'not json'; exit 0")])
+    t.wrap(on=[("* status*", t.answer("not json\n"))])
     t.mk('ocx_project(dev FILE "${PROJ}" GROUPS extra TOOLS actionlint)\n')
     t.conf()
     t.assert_refused("ocx printed no status report")
     t.assert_no_out("known groups")
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def defaults_environment(t):
     t.fixture("basic")
     t.env.update(OCX_SELF_UPDATE="notify", OCX_NO_CONSENT="0", OCX_NO_UPDATE_CHECK="0")
@@ -1274,7 +1274,7 @@ def targets_name_collision(t):
     t.assert_ok()
 
 
-@case(needs="warm", server=True, skip={"windows": NO_FAKE})
+@case(needs="warm+fake", server=True)
 def calls_get_entries(t):
     t.fixture("basic")
     t.wrap(envlog=True)
@@ -1306,7 +1306,7 @@ def calls_get_entries(t):
     t.expect(t.log_count(r"^CALL: .*package env ") == 1, "expected one package env call")
 
 
-@case(needs="warm", skip={"windows": NO_FAKE})
+@case(needs="warm+fake")
 def calls_get_policy(t):
     t.fixture("basic")
     t.wrap(envlog=True)
@@ -1344,7 +1344,7 @@ def prefix_package_default(t):
     t.assert_elems("tools", [*t.head_elems(package=True), "package", "exec", ninja(t), "--"])
 
 
-@case(needs="cold", skip={"windows": NO_FAKE})
+@case(needs="cold+fake")
 def package_targets_lazy(t):
     t.fixture("lazy")
     t.ocx_home = t.p("cold")
@@ -1359,7 +1359,7 @@ def package_targets_lazy(t):
     t.assert_count("targets are shims", 1)
 
 
-@case(needs="cold", skip={"windows": NO_FAKE})
+@case(needs="cold+fake")
 def status_per_file(t):
     t.fixture("basic")
     shutil.copytree(t.dir / "proj", t.dir / "proj2")
@@ -1437,7 +1437,7 @@ def package_bad_names(t):
         t.assert_refused(text)
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def error_lock_slugs(t):
     t.fixture("basic")
     t.mk('ocx_project(dev FILE "${PROJ}")\n')
@@ -1448,7 +1448,7 @@ def error_lock_slugs(t):
             "",
             1,
         )
-        t.wrap(on=[('*" status"*', body)])
+        t.wrap(on=[("* status*", body)])
 
     for slug in ("lock_missing", "lock_stale"):
         failing(slug)
@@ -1463,17 +1463,17 @@ def error_lock_slugs(t):
     t.assert_no_out(f"ocx --project {t.prj} lock")
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def error_timeout(t):
     t.fixture("basic")
-    t.wrap(on=[('*" status"*', "exec sleep 30")])
+    t.wrap(on=[("* status*", t.answer(sleep=30))])
     t.mk('set(__OCX_T_STATUS_TIMEOUT 1)\nocx_project(dev FILE "${PROJ}")\n')
     t.conf()
     t.assert_refused("ocx status did not finish: Process terminated due to timeout (limit 1 s)")
     t.assert_out("Fix: run the configure again")
 
 
-@case(needs="warm", skip={"windows": NO_FAKE})
+@case(needs="warm+fake")
 def package_subdir_policy_run(t):
     t.fixture("basic")
     t.wrap(envlog=True)
@@ -1506,7 +1506,7 @@ def policy_bad_args(t):
 # --- ROOT and target edges ----------------------------------------------------------------------------------
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def root_edges(t):
     t.fixture("basic")
     for name in ("p1/bin", "p2", "pfx", "shim"):
@@ -1543,19 +1543,18 @@ def root_edges(t):
     t.assert_refused("ocx reported no prefix for the package")
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def targets_isolation(t):
     t.fixture("basic")
     tools, other = t.dir / "tools", t.dir / "other"
-    decoy = Path(posix(t.dir / "root") + posix(tools))  # where a find root re-roots the reported row
+    decoy = t.dir / "root" / tools.relative_to(tools.anchor)  # where a find root re-roots the reported row
     for directory in (tools, other, decoy, t.dir / "bin"):
         directory.mkdir(parents=True, exist_ok=True)
     for directory in (tools, t.dir / "bin", decoy):
-        (directory / "mytool").write_text(f"#!/bin/sh\necho {directory}\n", encoding="utf-8", newline="\n")
-        (directory / "mytool").chmod(0o755)
-    shutil.copy2(t.dir / "bin" / "mytool", t.dir / "bin" / "pathonly")
-    t.write("tools/other", "#!/bin/sh\n", mode=0o755)
-    shutil.copy2(tools / "other", tools / "bad name")
+        t.fake(f"{posix(directory.relative_to(t.dir))}/mytool", stdout=f"{directory}\n")
+    t.fake("bin/pathonly")
+    t.fake("tools/other")
+    t.fake("tools/bad name")
     pkg = "x/y:1@sha256:00"
     report = t.write(
         "report.json",
@@ -1573,12 +1572,12 @@ def targets_isolation(t):
     t.mk(body)
     t.conf()
     t.assert_ok()
-    t.assert_out(f"LOC:{posix(tools)}/mytool")
+    t.assert_out(f"LOC:{posix(tools)}/mytool{SUFFIX}")
     # a find root must not re-root the reported rows (the decoy sits below it)
     t.mk("set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM ONLY)\n" + body)
     t.conf(f"-DCMAKE_FIND_ROOT_PATH={posix(t.dir / 'root')}")
     t.assert_ok()
-    t.assert_out(f"LOC:{posix(tools)}/mytool")
+    t.assert_out(f"LOC:{posix(tools)}/mytool{SUFFIX}")
     # a name that is no reported binary is refused even when the file is in a PATH row
     t.mk('ocx_project(dev FILE "${PROJ}" TARGETS TOOLS other)\n')
     t.conf()

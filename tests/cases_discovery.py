@@ -14,7 +14,6 @@ from pathlib import Path
 
 from harness import EXE, MACOS, WINDOWS, case, posix
 
-NO_FAKE = "a shell script cannot stand in for ocx.exe, and no portable fake binary exists"
 PREVIOUS_REASON = "ocx 0.6.8 is below 0.7.0"
 BELOW_FLOOR = "ocx 0.6.6 is below 0.7.0, the oldest ocx this module drives"
 
@@ -30,7 +29,7 @@ def canary_doc(t):
 
 
 def fake_json(t, rel, doc):
-    return t.fake(rel, "cat <<'JSON'\n" + json.dumps(doc, indent=2) + "\nJSON")
+    return t.fake(rel, stdout=json.dumps(doc, indent=2) + "\n")
 
 
 def append_junk(path):
@@ -120,21 +119,21 @@ def reason_did_not_run(t):
     t.assert_refused("was rejected: did not run")
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def reason_exit(t):
-    fake = t.fake("fake", "exit 3")
+    fake = t.fake("fake", code=3)
     t.configure(f"-DOCX_EXECUTABLE={fake}")
     t.assert_refused("was rejected: exit 3")
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def reason_not_json(t):
-    fake = t.fake("fake", "echo hello")
+    fake = t.fake("fake", stdout="hello\n")
     t.configure(f"-DOCX_EXECUTABLE={fake}")
     t.assert_refused("was rejected: not ocx JSON")
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def contract_mismatch(t):
     doc = canary_doc(t)
     doc["contract"]["commands"]["exec"] = 3
@@ -143,7 +142,7 @@ def contract_mismatch(t):
     t.assert_refused(f"OCX_EXECUTABLE={fake} was rejected: contract commands exec is 3, find_ocx needs 2")
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def contract_missing_entry(t):
     doc = canary_doc(t)
     del doc["contract"]["commands"]["package env"]
@@ -152,7 +151,7 @@ def contract_missing_entry(t):
     t.assert_refused("contract commands package env is missing, find_ocx needs 2")
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def contract_extras_tolerated(t):
     doc = canary_doc(t)
     doc["contract"]["future"] = 9
@@ -161,7 +160,7 @@ def contract_extras_tolerated(t):
     t.assert_result(fake, "explicit")
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def reason_core_needs_three_parts(t):
     for version in ("1.2", "0.7"):
         doc = canary_doc(t)
@@ -171,9 +170,9 @@ def reason_core_needs_three_parts(t):
         t.assert_refused("was rejected: not ocx JSON")
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def reason_no_contract(t):
-    fake = t.fake("fake", "echo '{\"version\": \"0.7.0\"}'")
+    fake = t.fake("fake", stdout='{"version": "0.7.0"}\n')
     t.configure(f"-DOCX_EXECUTABLE={fake}")
     t.assert_refused("reports no contract")
 
@@ -709,10 +708,10 @@ def script_mode_refusal(t):
     t.assert_refused(BELOW_FLOOR)
 
 
-@case(skip={"windows": NO_FAKE})
+@case(needs="fake")
 def include_alone_runs_nothing(t):
     marker = t.p("marker")
-    t.fake(f"bin/{EXE}", f"touch '{marker}'; exit 1")
+    t.fake(f"bin/{EXE}", code=1, marker=marker)
     t.configure("-DMODE=none")
     t.assert_ok()
     t.assert_out("INCLUDED only")
