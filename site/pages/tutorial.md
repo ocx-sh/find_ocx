@@ -9,9 +9,9 @@ In this tutorial you add find_ocx to an empty CMake project and run `jq` from a 
 The build prints the `jq` version it ran.
 You never install `jq`, and anyone who clones the project gets the same version.
 
-You need CMake 3.25 or later and network access to the OCX registry or a mirror.
-You also need an `ocx` CLI of version 0.6 or later ([install it](https://ocx.sh/install/)), once, to write the lock.
-Without one, [write the lock with the CLI that find_ocx downloads](guides/add-a-tool.md#bootstrapped-lock) and then continue here.
+You need CMake 3.25 or later and network access to the registry or a mirror.
+You also need ocx 0.7.0 or later on `PATH` to write the lock once ([install it](https://ocx.sh/install/)).
+A machine with no ocx can [get one first](guides/get-ocx.md).
 
 ## Vendor the two files {#vendor-the-module}
 
@@ -30,7 +30,7 @@ It names the tools your build runs.
 <!-- snippet: examples/tutorial/ocx.toml#tools -->
 
 The tag `latest` is a moving target.
-The lock step below freezes it to exact digests.
+The lock step below freezes it to an exact digest.
 
 ## Declare the project {#declare-the-project}
 
@@ -38,9 +38,10 @@ Create `CMakeLists.txt`.
 
 <!-- snippet: examples/tutorial/CMakeLists.txt#full -->
 
-The `include(ocx)` line is passive, so it defines commands and fetches nothing.
-The `ocx_project` command reads `ocx.toml` and `ocx.lock`, and it exports `OCX_TOOLS_RUN`.
-That variable is a plain CMake command list that runs a tool from the pinned toolchain.
+The `include(ocx)` line defines commands and does nothing else.
+The `ocx_bootstrap()` line finds the `ocx` on your `PATH` and downloads nothing.
+The `ocx_project(dev)` call reads `ocx.toml` and `ocx.lock`, and it sets `dev_RUN`.
+That variable is a command prefix that runs a tool from the pinned toolchain.
 The `show_jq` target uses it to run `jq --version` on every build.
 
 ## Lock, configure and build {#lock-configure-build}
@@ -57,10 +58,9 @@ The lock step prints a table with the digest of the `jq` build for your platform
 The build ends with a line like `jq-1.8.2`.
 Your paths, digests and timings differ from the recording.
 
-That `jq` was fetched into the OCX store on first use and never reached your `PATH`.
+The configure step moved no package.
+The `jq` ran through `ocx exec`, and it never reached your `PATH`.
 The lock file fixes its version, so a rebuild on any machine prints the same line.
-Run the configure command again.
-With unchanged inputs find_ocx prints `find_ocx: TOOLS up to date (memoized)` and does not resolve or pull again.
 
 `ocx lock` also warns about merge conflicts in your lock file.
 Add the line `ocx.lock merge=union` to a `.gitattributes` file, so branches that both change the lock merge cleanly.
@@ -69,11 +69,12 @@ Add the line `ocx.lock merge=union` to a `.gitattributes` file, so branches that
 
 You have a CMake project that runs a tool nobody installed, at a version the lock file fixes.
 Commit `ocx.toml`, `ocx.lock` and the `cmake/` directory.
-A teammate or a CI runner then builds with nothing installed beyond CMake.
+A teammate or a CI runner then builds with nothing installed beyond CMake and an ocx.
+Their configure still moves no package, and the first build that runs `jq` downloads it into their ocx store.
 
 ## Next steps {#next-steps}
 
 - [Add or change a pinned tool](guides/add-a-tool.md) to run more tools and keep rarely used ones in groups.
-- [Pin and freeze tag resolution](guides/pin-and-freeze.md) to make `ocx_package` reproducible without a project file.
+- [Run tools in a build step or as targets](guides/run-tools.md) for `add_test`, `execute_process` and imported targets.
 - [Read how find_ocx works](concepts/how-it-works.md) for what ran under the hood.
 - [Fix a failing configure](troubleshooting/configure-errors.md) when a step above does not end as described.

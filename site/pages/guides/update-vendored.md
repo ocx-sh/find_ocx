@@ -1,66 +1,93 @@
 ---
 title: Update the vendored files
-description: Move the vendored ocx.cmake and Findocx.cmake to another find_ocx release in script mode, checked against the SHA256SUMS from the same host.
+description: Replace ocx.cmake and Findocx.cmake with a released find_ocx version using cmake -P, and know what the update verifies.
 ---
 <!-- doc_type: how-to -->
 <!-- doc_tier: everyday -->
 
-# Update the vendored files
+You copied `ocx.cmake` and `Findocx.cmake` into your repository, and a find_ocx release with a higher version exists.
+This page replaces both files with `ocx_self_update`, which checks each download against the `SHA256SUMS` of the release.
 
-You copied `ocx.cmake` and `Findocx.cmake` into `cmake/`, and a later release has fixes or pins a later `ocx`.
-Copying the files by hand gives you no check that they arrived whole.
-Fetching them at configure time with no hash trusts the network on every build.
-The module can update itself in script mode and check both files against the `SHA256SUMS` fetched from the same host before it replaces anything.
+You need network access to GitHub or to a mirror of the release downloads, and a writable directory for the two files.
 
-You need network access to GitHub, or to a mirror of the release files.
-The commands below run in your project root.
+## Run the update {#run}
 
-## Update to the latest release {#latest}
+Run the module file as a script.
+Without a tag it asks the GitHub releases API for the most recent release.
 
-Run `cmake -P cmake/ocx.cmake`.
-Script mode starts no project and writes no build cache.
-The module asks the GitHub releases API for the newest tag, downloads the files, verifies them and replaces both.
+<!-- doc-norun: it rewrites the vendored files from a release, tests/cases_selfupdate.py runs it against a local server -->
 
-It prints one line with the old and the new version, for example `-- find_ocx: 0.3.0 -> 0.4.0 (v0.4.0)`.
-
-## Choose a release {#version}
-
-Pass the tag to move to a specific release, or to roll back.
-Run `cmake -DOCX_SELF_UPDATE_VERSION=v0.4.0 -P cmake/ocx.cmake`.
-The leading `v` is optional, and a lower tag is accepted because the printed line shows the direction.
-
-## Update behind a mirror {#mirror}
-
-Host the release files at `<url>/<tag>/<filename>` for `ocx.cmake`, `Findocx.cmake` and `SHA256SUMS`.
-Then run `cmake -DOCX_SELF_UPDATE_VERSION=v0.4.0 -DOCX_SELF_UPDATE_URL=https://mirror.corp/find_ocx -P cmake/ocx.cmake`.
-
-A mirror cannot answer the releases API, so the version is required.
-Without it the update stops and names `OCX_SELF_UPDATE_VERSION`.
-A mirror that lacks the files fails like this:
-
-```log
-find_ocx: failed to fetch http://mirror.corp/find_ocx/v0.4.0/SHA256SUMS: "HTTP response code said error"
-hint: a mirror must allow anonymous read
+```bash-norun
+cmake -P cmake/ocx.cmake
 ```
 
-The module fetches `SHA256SUMS` from the same mirror, so the check catches corruption and partial downloads but not a mirror that serves an altered pair.
-If you do not trust the mirror, compare its `SHA256SUMS` against the GitHub release, or verify the signed tag, before you commit.
+<!-- /doc-norun -->
 
-## Know what is verified {#verified}
+Name a tag to install a specific release.
+The `v` is optional.
 
-The update downloads `SHA256SUMS` first and reads the hashes for both files.
-It downloads each file against its hash into a temporary directory next to the module.
-Only when both downloads match does it rename the files into place, so a failed update leaves your vendored copy untouched.
+<!-- doc-norun: it rewrites the vendored files from a release, tests/cases_selfupdate.py runs it against a local server -->
+
+```bash-norun
+cmake -DOCX_SELF_UPDATE_VERSION=vX.Y.Z -P cmake/ocx.cmake
+```
+
+<!-- /doc-norun -->
+
+The command prints one line and then moves both files into place.
+
+```log
+find_ocx: <old> -> <new> (<tag>)
+```
+
+`include(ocx)` alone sends no request and writes nothing.
+A configure that calls `ocx_self_update()` stops, because the command runs in script mode only.
+The refusal reads `ocx_self_update rewrites the module files and runs in script mode only`.
+Review the diff and commit the two files.
+
+## Update through a mirror {#mirror}
+
+`OCX_SELF_UPDATE_URL` is a base URL that serves `<tag>/SHA256SUMS`, `<tag>/ocx.cmake` and `<tag>/Findocx.cmake`.
+It replaces the GitHub release downloads.
+A mirror does not serve the releases API, so the variable requires `OCX_SELF_UPDATE_VERSION`.
+The URL is `https` only and holds no `@`, and the mirror must allow anonymous read.
+`OCX_INSTALL_CA_BUNDLE` applies to these downloads too.
+
+<!-- doc-norun: the mirror host is yours to name -->
+
+```bash-norun
+cmake -DOCX_SELF_UPDATE_URL=https://mirror.example/find_ocx -DOCX_SELF_UPDATE_VERSION=vX.Y.Z -P cmake/ocx.cmake
+```
+
+<!-- /doc-norun -->
+
+## What the update verifies {#trust}
+
+The update reads `SHA256SUMS` strictly: exactly one line each for `ocx.cmake` and `Findocx.cmake`, in `sha256sum` format.
+
+It downloads both files into `.ocx-self-update-tmp` beside `ocx.cmake` and checks each sha256 right after its download.
+The `SHA256SUMS` file comes from the same host as the files, so the update rests on TLS to that host.
+It catches a corrupt or partial download.
+It does not catch a host that serves a forged pair with a matching `SHA256SUMS`.
+[What is verified](../concepts/trust.md#self-update) compares this with the trust of an ocx download.
+
+A release whose module version is lower than the running one is refused.
+Naming it with `OCX_SELF_UPDATE_VERSION` is the only way to install an older version.
+
+## Rollback and leftovers {#rollback}
+
+A failed update leaves the old pair as it was.
+When the second move fails, the first file is put back.
+If that rollback fails too, the old files stay in `.ocx-self-update-tmp` as `old-<name>`, and the message says so.
+A refused update removes the directory, an interrupted run can leave it, and the next run wipes it.
+
 A directory without `Findocx.cmake` is updated for `ocx.cmake` alone.
-
-## Review and commit {#commit}
-
-Look at the diff, because the release may pin a different `ocx` or change behaviour.
-Commit both files in one change.
-Update every vendored copy in the same change, because a configure that loads two copies at different versions stops with an error.
+The path of `ocx.cmake` must hold no semicolon, and the command writes only in that directory.
+Keep one copy of each file per build.
+A second copy of `ocx.cmake` at another version stops the configure.
 
 ## Next steps {#next-steps}
 
-- [Move from 0.3 to 0.4](migrate-04.md) lists the lines a major update breaks.
-- [Build behind a mirror or offline](mirror.md) covers the other mirror settings.
-- [`OCX_SELF_UPDATE_VERSION`](../reference/variables.md#ocx_self_update_version) and [`OCX_SELF_UPDATE_URL`](../reference/variables.md#ocx_self_update_url) are the two knobs.
+- [Move from 0.4 to 1.0](migrate-1-0.md) when the update crosses the 1.0 release.
+- [Configure errors](../troubleshooting/configure-errors.md#include-file) for the two-copies refusal.
+- [Variables](../reference/variables.md#ocx_self_update_version) for `OCX_SELF_UPDATE_VERSION` and `OCX_SELF_UPDATE_URL`.

@@ -1,90 +1,61 @@
 ---
-title: Cross-build with foreign-platform content
-description: Provision tools or libraries for a platform other than the host from the same ocx.lock, in a toolchain file or a project.
+title: Cross-build with the content of another platform
+description: Install a package for a platform other than the host in a toolchain file, and let find_library and find_package search it.
 ---
 <!-- doc_type: how-to -->
 <!-- doc_tier: integration -->
 
 You build on one CPU or operating system for another, for example `linux/arm64` from an x86-64 laptop.
-The target needs its own binaries, and copying them from another machine leaves two sets of versions to keep in sync.
+The target needs its own libraries and headers, and a copy from another machine leaves two sets of versions to keep in sync.
+This page installs the package for the target platform in a toolchain file and hands its root to CMake's `find_*` commands.
 
-This page provisions the content of the target platform from the same `ocx.lock` as your native build.
-It then hands the content to CMake, either from a toolchain file or from `CMakeLists.txt`.
-It assumes a project with a committed `ocx.toml` and `ocx.lock`, as in the [tutorial](../tutorial.md).
-A lock stores one digest per tool and platform, so no second lock is needed.
+You need a package identifier whose package publishes a build for the target platform.
+Foreign content is files to link, not tools to run, so it never runs on the host.
 
-## Request the platform {#request-the-platform}
+## Request the platform in the toolchain file {#toolchain-file}
 
-Pass `PLATFORM` to `ocx_project` or `ocx_package`.
-Use the same `<os>/<arch>` names as the keys in `ocx.lock`, such as `linux/arm64`, `darwin/arm64` or `windows/amd64`.
-`PLATFORM` takes one platform, and a list is a configure error.
-To cover several targets, call the command once per platform with a different `NAME`.
-
-`OCX_DEFAULT_PLATFORM` sets the platform for every call that has no `PLATFORM`.
-An empty value means the host.
-
-Foreign content is always downloaded at configure time, with or without `PULL`.
-Foreign binaries cannot run on the host, so the lazy `OCX_<NAME>_RUN` commands do not exist.
-Passing `BINS` together with `PLATFORM` is a configure error for the same reason.
-
-## Provision in a toolchain file {#toolchain-file}
-
-A toolchain file is the usual place to describe the target, so the provisioning call belongs there too.
-CMake reads a toolchain file again for each compiler probe.
-An `ocx_project` or `ocx_package` call with the same `NAME` and identical arguments does nothing on re-entry, so the call needs no guard.
-A different call under the same `NAME` is a configure error.
-The call registers `ocx.toml` and `ocx.lock` as configure dependencies, so the next build reruns the configure after you edit either one.
+Call `ocx_package` with `ROOT` and `PLATFORM`, and add the root to `CMAKE_FIND_ROOT_PATH`.
+`PLATFORM` is passed to ocx as `-p <platform>`, and ocx matches it against the platforms the package publishes.
+A package built per libc is named like `linux/arm64+libc.musl`.
+`PLATFORM` needs `ROOT`, and without it the call is refused with `PLATFORM has no use without ROOT`.
 
 <!-- snippet: examples/cross_build/toolchain.cmake#toolchain -->
 
-`OCX_TARGET_PATHS` lists the content directories of the target platform.
-For a package that ships a sysroot, headers or libraries, `CMAKE_FIND_ROOT_PATH` lets `find_package` and `find_library` search it.
-Use `CMAKE_SYSROOT` instead when the package is the whole sysroot.
+`ROOT` installs the foreign build at configure and sets `target_ROOT` to its prefixes.
+CMake reads a toolchain file again for each compiler probe, so the state it sets is global and the call must be safe to repeat.
+A repeated `ocx_package` call with the same name and arguments is safe.
 
-The four `CMAKE_FIND_ROOT_PATH_MODE_*` lines narrow the search.
-Without them, the libraries, headers and packages of the target fall back to the copies of the build machine.
-The result links into a binary that cannot run on the target.
-Programs stay on the build machine, because they run there.
+## Narrow the search to the target {#find-root-modes}
 
-The project tier renders its links into `.ocx/toolchain/` next to `ocx.toml`.
-That directory ignores itself with its own `.gitignore`, so there is nothing to add to yours.
-It is not the committed `.ocx/` index snapshot of [pin and freeze](pin-and-freeze.md), which sits in the same `.ocx/` directory under a registry name.
+The four `CMAKE_FIND_ROOT_PATH_MODE_*` lines decide where `find_*` looks.
+With `ONLY`, a library, header or package comes from the target root, and a host copy never answers.
+Without them, the default `BOTH` falls back to a host copy that cannot link or run on the target.
+Programs are the opposite: they run on the host, so they stay on `NEVER`.
 
-## Read the content in your build {#read-the-content}
+## Find the target content {#find}
 
-A foreign call exports content, not commands.
+The project calls plain `find_library` and `find_path`.
+The root from the toolchain file is already on the search path.
 
-- `OCX_<NAME>_PATHS` lists the content directories.
-- `OCX_<NAME>_ENV_KEYS` lists the environment keys the packages set.
-- `OCX_<NAME>_ENV_<KEY>` holds the value of each key.
+<!-- snippet: examples/cross_build/CMakeLists.txt#find -->
 
-These are internal cache variables, so `cmake -L` and `cmake-gui` do not list them.
-Print them with `message(STATUS ...)` while you set up the build.
+The example checks that the file it found is a shared object for AArch64, so a host copy cannot pass.
+Configure it with the toolchain file:
 
-For `jq` the path is the package content directory, and the binary sits directly in it, not in a `bin` directory.
-This example copies the content into an install tree that you ship to the target.
+<!-- doc-norun: shown as the example header comment gives it, examples/cross_build runs it in task test:examples -->
 
-<!-- snippet: examples/cross_build/CMakeLists.txt#bundle -->
+```bash-norun
+cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=toolchain.cmake
+```
 
-## Run it {#run-it}
+<!-- /doc-norun -->
 
-The recording requests Windows content on a Unix host.
-The first configure passes `BINS` together with `PLATFORM` and fails with `PLATFORM is incompatible with BINS`.
-After the `sed` command drops `BINS`, the configure succeeds and prints the exported content path, which holds `jq.exe`.
+The recording configures a toolchain project and lists the target root.
 
-<!-- snippet: site/casts/guides-cross-build__foreign-paths.sh#cast -->
-
-<!-- cast: guides-cross-build/foreign-paths -->
-
-## Pin a single package {#package-tier}
-
-`ocx_package` accepts `PLATFORM` as well, but it has no lock.
-A floating tag such as `:latest` is then a configure error until you pin it with an index snapshot or an index digest.
-The [pin and freeze](pin-and-freeze.md) and [image index digest](pin-digests.md) pages show both.
-Use `OCX_ALLOW_FLOATING` only once, to resolve the tag before you pin it.
+<!-- cast: guides-cross-build/target-root -->
 
 ## Next steps {#next-steps}
 
-- [Pin and freeze tag resolution](pin-and-freeze.md) to pin a foreign `ocx_package`.
-- [Reproduce the build in CI](ci.md) to run the cross build on every push.
-- [`ocx_project`](../reference/commands/ocx_project.md) and [`ocx_package`](../reference/commands/ocx_package.md) list the full signatures.
+- [Make find_package see a package](find-package.md) for `ROOT` on the host platform.
+- [Run form and target form](../concepts/run-form-and-targets.md) for why foreign content cannot run.
+- [Configure errors](../troubleshooting/configure-errors.md#packages-and-targets) for the messages of `ROOT` and `PLATFORM`.

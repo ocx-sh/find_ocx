@@ -18,25 +18,26 @@ Every machine then runs its own version.
 FetchContent and CPM fetch sources to compile.
 The vcpkg and Conan clients must be installed and configured before the build starts.
 With find_ocx, a prebuilt tool runs at the digest your `ocx.lock` fixes, on every machine.
+The module is two files that you copy into your repository.
+It holds no package logic of its own and hands every package to the `ocx` binary.
 
-[Run jq in a CMake build](tutorial.md) is the shortest path to a first result.
-
-## Pick a goal {#pick-a-goal}
+## Four ways to start {#start}
 
 This documentation is for CMake authors and the platform engineers who run their builds.
 
-- [Everyday guides](guides/index.md): add a tool, freeze a tag, find provisioned content, update the vendored files
-- [Reproduce the build in CI](guides/ci.md): the same tool versions on Linux, macOS and Windows
-- [Build behind a mirror or offline](guides/mirror.md): internal hosts and no downloads
-- [Route package pulls through a mirror](guides/mirror-packages.md): registry hosts, the corporate CA and credentials
-- [Fix a failing configure](troubleshooting/configure-errors.md): the error text, its cause and the fix
+- [Run jq in a CMake build](tutorial.md): the shortest path to a first result
+- [Tell the module which ocx to use](guides/get-ocx.md): find an installed ocx, or let the project download one
+- [Run tools in a build step or as targets](guides/run-tools.md): the run form and the target form
+- [Move from 0.4 to 1.0](guides/migrate-1-0.md): every removed or renamed name and what replaces it
 
-## Understand it {#understand-it}
+## Which entry point fits {#entry-points}
 
-- [How find_ocx works](concepts/how-it-works.md)
-- [Reproducible first](concepts/reproducible-first.md)
-- [Environment and config](concepts/env-and-config.md)
+- Call `include(ocx)` and the commands in a `CMakeLists.txt` that you own. [Three entry points](concepts/entry-points.md) compares the options.
+- Leave `CMakeLists.txt` unedited and [provide tools and packages before project()](guides/toolchain-include.md) from a preset.
+- [Reproduce the build in CI](guides/ci.md) on Linux, macOS and Windows with the same lock.
 
 ## Look it up {#look-it-up}
 
+- [Everyday guides](guides/index.md) and [fix a failing configure](troubleshooting/configure-errors.md)
+- [What is verified](concepts/trust.md) and [when packages install](concepts/lazy-vs-eager.md)
 - [Commands](reference/commands.md), [variables](reference/variables.md) and [Findocx.cmake](reference/findocx.md)

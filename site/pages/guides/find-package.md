@@ -1,66 +1,72 @@
 ---
-title: Make the build find provisioned content
-description: Pull a package at configure time so find_package, find_library and find_program search the copy find_ocx provisioned, never the host copy.
+title: Make find_package see a package
+description: Install a package at configure with ocx_package and ROOT, then find its content with find_package and find_program.
 ---
 <!-- doc_type: how-to -->
 <!-- doc_tier: everyday -->
 
-# Make the build find provisioned content
+A build needs the files of a package, such as a Python interpreter or a library, and not only a tool to run.
+This page installs a package at configure with `ocx_package(... ROOT)` and points CMake's `find_package` and `find_program` at it.
 
-Your build needs a library or a tool that CMake locates with `find_package`, `find_library` or `find_program`.
-Left alone, those commands return whatever the host has, so two machines build against two different copies and the log looks fine on both.
-A README line that says "install it first" does not change that.
-This page pulls the package at configure time and points the search at the provisioned content.
+You need a package identifier from the OCX registry.
+Pin it with a digest when the build must not move, because `ocx_package` has no lock.
 
-The example accepts a floating tag to stay short.
-In your project, freeze the tag first with [Pin and freeze tag resolution](pin-and-freeze.md).
+## Install the package and read its root {#root}
 
-## Pull the package and export its root {#pull}
+`ROOT` installs the package at configure and sets the cache entry `<name>_ROOT` to the prefixes of the package.
+A later `find_package(<name>)` searches them, because CMake reads `<name>_ROOT` for the package of that name.
 
-Add `PULL` to the `ocx_package` call.
-find_ocx installs the package during configure and sets `<name>_ROOT` to the content root, following policy CMP0074.
+<!-- snippet: examples/package/CMakeLists.txt#package -->
 
-<!-- snippet: examples/package/CMakeLists.txt#pull-root -->
+The prefixes come from the `CMAKE_PREFIX_PATH` rows that ocx reports.
+For each `PATH` row the prefix is its parent when the last segment is `bin`, and the row itself otherwise.
+That heuristic serves CMake's own Find modules such as `Python3`.
+The examples and cases of this repository use those modules.
+None of them uses a package that ships a CMake config file.
 
-The variable keeps the case of `NAME`, so this call sets `jq_ROOT`.
-Add `NO_ROOT` to suppress the export.
-To pull every package at configure time, for example in CI, configure with `-DOCX_PULL=ON`.
+<!-- doc-norun: a fragment of a project that includes ocx.cmake, the package is the one examples/toolchain locks -->
 
-## Search with find_package or find_library {#find-package}
+```cmake-norun
+ocx_package(Python3 PACKAGES ocx.sh/astral-sh/python-build-standalone:slim-3.14.9 ROOT)
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+```
 
-`find_package(<name>)` and the `find_*` calls inside find modules read `<name>_ROOT`.
-They search the provisioned content first when the package ships a find module or a config file.
+<!-- /doc-norun -->
 
-When the root changes, find_ocx also clears the cached `<name>_DIR`.
-Without that, `find_package` would keep answering with the copy it found before.
+The call finds the interpreter of the package, and `Python3_ROOT` holds the package's content directory.
 
-A package that ships only a program has nothing for `find_package` to read.
-`find_package(jq)` reports that jq is not found, even though the content is there.
-Use `find_program` for such a package.
+## Find a program with HINTS {#find-program}
 
-## Locate a program in the content {#find-program}
-
-A top-level `find_program` ignores `<name>_ROOT`, so a plain `find_program(JQ_EXE jq)` returns the host `jq` when one exists.
-Name the content root as a hint and turn off the default search paths.
-
-<!-- snippet: examples/package/CMakeLists.txt#find-program -->
-
-Where the program sits depends on the package.
-For `jq` it is the content root, and many packages use a `bin` directory, so the call lists both.
-The recording provisions `lychee`, which the host does not have.
-The plain call therefore returns `NOTFOUND`, and the call with `HINTS "${lychee_ROOT}"` returns the file under the package root.
-On a machine that has the tool, the plain call would return the host copy instead.
+`find_program` ignores `<name>_ROOT`, and only `find_package` reads it.
+Pass the root as `HINTS` instead.
+The recording shows a search that misses the root, then one with `HINTS` that hits.
 
 <!-- cast: guides-find-package/find-program -->
 
-`find_program` stores its answer in the CMake cache.
-After you change the pin, delete the entry with `-UJQ_EXE` or use a fresh build directory.
+<!-- snippet: examples/package/CMakeLists.txt#find-program -->
 
-If you only need to run the tool, skip the search.
-The `OCX_<NAME>_RUN` command list from `ocx_package` runs it from the pin, as [Add or change a pinned tool](add-a-tool.md) shows.
+`NO_DEFAULT_PATH` keeps a copy on the host from answering.
+`NO_CACHE` makes `find_program` search again when `<name>_ROOT` moves.
+
+## When the package or the root changes {#changes}
+
+CMake keeps `<name>_DIR` in the cache as the record of which copy won.
+The module drops `<name>_DIR` when the value of `<name>_ROOT` changes, so a new package does not keep the old answer.
+An unchanged package keeps it.
+
+## Foreign platforms and deferred packages {#platform-deferred}
+
+`PLATFORM <platform>` selects the build of a package for another platform, and it needs `ROOT`.
+Without `ROOT` the call is refused with `PLATFORM has no use without ROOT`.
+[Cross-build with the content of another platform](cross-build.md) uses it.
+
+A package that ocx defers has no content at configure, so `ROOT` is refused.
+The message reads `the package is deferred, its PATH row <path> does not exist yet`.
+Its fix is `pass LAZY_MODE never on this call, or set the package's own lazy mode to never`.
+Pass `LAZY_MODE never` on the call, and ocx installs the package.
 
 ## Next steps {#next-steps}
 
-- [Pin and freeze tag resolution](pin-and-freeze.md) fixes what the tag means.
-- [Use an ocx you already installed](use-system-ocx.md) covers `find_package(ocx)`.
-- [`ocx_package`](../reference/commands/ocx_package.md) lists every keyword.
+- [Provide tools and packages before project()](toolchain-include.md) when the project must stay unedited and `find_package` should reach ocx from a preset.
+- [Run tools in a build step or as targets](run-tools.md) to run the tools of the same package instead.
+- [Configure errors](../troubleshooting/configure-errors.md#packages-and-targets) for the messages above.
