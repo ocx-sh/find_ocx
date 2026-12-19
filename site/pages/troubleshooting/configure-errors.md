@@ -66,8 +66,7 @@ The same text with `ocx_package` in place of `ocx_project` applies to a package 
 | `tool '<t>' cannot be a target name` | The executable name holds characters that a target name cannot hold. | `leave it out of TOOLS and run it through <name>_RUN` |
 | `target <name>::<tool> is already bound to <a>, and this call found <b>` | A second call with the same `<name>` found another file. | `use a distinct <name> for each project or package set` |
 | `no command prefix named '<name>'` | `ocx_get_run` names a prefix that no call set. | `call ocx_project(<name> ...) or ocx_package(<name> ...) first` |
-| `ocx_project: TARGETS needs a project, there are no targets under cmake -P` | `TARGETS` in a script. | `drop TARGETS and run tools through <name>_RUN` |
-| `ocx_package(<name>): TARGETS and ROOT need a project, they have no meaning under cmake -P` | `TARGETS` or `ROOT` in a script. | `drop them and run tools through <name>_RUN` |
+| `ocx_project: TARGETS needs a project, there are no targets under cmake -P` or `ocx_package(<name>): TARGETS and ROOT need a project, they have no meaning under cmake -P` | `TARGETS` or `ROOT` in a script: the first message is for a project, the second for a package. | `drop them and run tools through <name>_RUN` |
 | `OCX_ALLOW_FLOATING was removed ...`, `OCX_REFRESH was removed ...`, `OCX_PULL was removed ...` or `ocx_index was removed in find_ocx 1.0` | A removed name of 0.4. | The fix of the message, and [the migration page](../guides/migrate-1-0.md). |
 
 ## Error: an include-file command or a second copy is refused {#include-file}
