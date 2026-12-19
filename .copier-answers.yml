@@ -20,7 +20,15 @@ site:
     deploy: true
     dir: site
     dist: site/dist
-    path: /integrations/cmake
+    path: /integrations/cmake/
+    paths:
+    - examples/**
+    - tests/**
+    - README.md
+    - CHANGELOG.md
+    - ocx.cmake
+    - Findocx.cmake
+    - taskfile.yml
 submodules: false
 theme_bundle: false
 zizmor_ignore: []

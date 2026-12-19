@@ -1,10 +1,10 @@
 # find_ocx
 
-TODO: one paragraph on what this repo is and who uses it.
+find_ocx is a CMake module (`ocx.cmake` plus `Findocx.cmake`) that lets a CMake build run pinned, sha256-verified tools through the OCX package manager. Consumers copy the two files from a GitHub release; everything else here is harness, docs site and tooling.
 
 ## Purpose
 
-TODO: purpose and scope of find_ocx.
+Ship the two module files and the docs site at <https://ocx.sh/integrations/cmake/>. The module drives the `ocx` binary and holds no OCX logic of its own (see `.claude/rules/`).
 
 ## Setup
 
@@ -20,11 +20,16 @@ Pulls every tool from `ocx.toml`, installs the grim client directories and arms 
 ocx exec -- task verify
 ```
 
-The same gate CI runs. Replace the `ci:*` stubs in `taskfile.yml` with the repo's real commands.
+The same gate CI runs. `ci:*` in `taskfile.yml` call the repo's own tasks (`ci:build` is a no-op: nothing to build).
 
 ## Layout
 
-TODO: list the top-level directories and what lives in each.
+- `ocx.cmake`, `Findocx.cmake`: the shipped module.
+- `CMakeLists.txt`, `tests/`: the CTest harness (`task test`).
+- `examples/`: example projects (`task test:examples`).
+- `site/`: the Starlight docs site (`task site:check`).
+- `scripts/`: the dist snapshot tooling (`task dist:update`, `task dist:check`).
+- `taskfile.yml`: root tasks; `release:bump-files` stamps `__OCX_MODULE_VERSION`, which must equal the release tag.
 
 ## Baseline
 

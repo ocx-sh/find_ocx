@@ -10,6 +10,13 @@ on:
       - "site/**"
       - ocx.toml
       - ocx.lock
+      - "examples/**"
+      - "tests/**"
+      - "README.md"
+      - "CHANGELOG.md"
+      - "ocx.cmake"
+      - "Findocx.cmake"
+      - "taskfile.yml"
   workflow_dispatch:
 
 permissions: {}

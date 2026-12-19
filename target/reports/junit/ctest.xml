@@ -1,0 +1,1632 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="(empty)"
+	tests="213"
+	failures="3"
+	disabled="0"
+	skipped="0"
+	hostname=""
+	time="110"
+	timestamp="2026-12-19T10:26:33"
+	>
+	<testcase name="fixtures_clean" classname="fixtures_clean" time="0.00265006" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="bootstrap/cmake-3.25.2" classname="bootstrap/cmake-3.25.2" time="1.07593" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/bootstrap-cmake3_25
+======== CMake output     ======
+find_ocx: downloading ocx 0.6.6 (x86_64-unknown-linux-musl) from https://github.com/ocx-sh/ocx/releases/download/v0.6.6/ocx-x86_64-unknown-linux-musl.tar.gz
+find_ocx:   version knob: OCX_INSTALL_VERSION (pin: 0.6.6); cache: /home/mherwig/.cache/find_ocx; opt out: OCX_BOOTSTRAP=OFF + OCX_EXECUTABLE
+find_ocx: using bootstrapped ocx 0.6.6 (/home/mherwig/.cache/find_ocx/0.6.6/x86_64-unknown-linux-musl/ocx)
+Found ocx: /home/mherwig/.cache/find_ocx/0.6.6/x86_64-unknown-linux-musl/ocx (found version "0.6.6") 
+bootstrap fixture: ok (ocx 0.6.6)
+Configuring done
+Generating done
+Build files have been written to: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/bootstrap-cmake3_25
+======== End CMake output ======
+Change Dir: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/bootstrap-cmake3_25
+
+Run Clean Command:/home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/conte...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="bootstrap/cmake-3.31.12" classname="bootstrap/cmake-3.31.12" time="0.128529" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/bootstrap-cmake3_31
+======== CMake output     ======
+find_ocx: using bootstrapped ocx 0.6.6 (/home/mherwig/.cache/find_ocx/0.6.6/x86_64-unknown-linux-musl/ocx)
+Found ocx: /home/mherwig/.cache/find_ocx/0.6.6/x86_64-unknown-linux-musl/ocx (found version "0.6.6")
+bootstrap fixture: ok (ocx 0.6.6)
+Configuring done (0.1s)
+Generating done (0.0s)
+Build files have been written to: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/bootstrap-cmake3_31
+======== End CMake output ======
+Change Dir: '/home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/bootstrap-cmake3_31'
+
+Run Clean Command: /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja clean
+[1/1] Cleaning all built files...
+Cleaning... 0 files.
+
+Run Build Command(s): /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja
+ninja: no work to do.
+
+</system-out>
+	</testcase>
+	<testcase name="bootstrap/cmake-4.4.4" classname="bootstrap/cmake-4.4.4" time="0.108834" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/bootstrap-cmake4_4
+======== CMake output     ======
+find_ocx: using bootstrapped ocx 0.6.6 (/home/mherwig/.cache/find_ocx/0.6.6/x86_64-unknown-linux-musl/ocx)
+Found ocx: /home/mherwig/.cache/find_ocx/0.6.6/x86_64-unknown-linux-musl/ocx (found version "0.6.6")
+bootstrap fixture: ok (ocx 0.6.6)
+Configuring done (0.1s)
+Generating done (0.0s)
+Build files have been written to: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/bootstrap-cmake4_4
+======== End CMake output ======
+Change Dir: '/home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/bootstrap-cmake4_4'
+
+Run Clean Command: /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja clean
+[1/1] Cleaning all built files...
+Cleaning... 0 files.
+
+Run Build Command(s): /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja
+ninja: no work to do.
+
+</system-out>
+	</testcase>
+	<testcase name="project_run/cmake-3.25.2" classname="project_run/cmake-3.25.2" time="0.310945" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_run-cmake3_25
+======== CMake output     ======
+Configuring done
+Generating done
+Build files have been written to: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_run-cmake3_25
+======== End CMake output ======
+Change Dir: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_run-cmake3_25
+
+Run Clean Command:/home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja clean
+[1/1] Cleaning all built files...
+Cleaning... 0 files.
+
+Run Build Command(s):/home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja &amp;&amp; [1/1] cd /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_run-cmake3_25 &amp;&amp; /home/mherwig/.cache/uv/archive-v0/E9BrJKZO7SAxZhmg/lib/python3.14/site-packages/cmake/data/bin/cmake -E env OCX_PROJECT= --unset=OCX_GLOBAL --unset=__OCX_ENV_STATE OCX_QUIET=0 OCX_NO_PROJECT=1 OCX_NO_CONFIG_REFRESH=1 OCX_NO_CONSENT=1 OCX_SELF_UPDATE=manual OCX_HOME=/home/mherw...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="project_run/cmake-3.31.12" classname="project_run/cmake-3.31.12" time="0.141379" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_run-cmake3_31
+======== CMake output     ======
+Configuring done (0.1s)
+Generating done (0.0s)
+Build files have been written to: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_run-cmake3_31
+======== End CMake output ======
+Change Dir: '/home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_run-cmake3_31'
+
+Run Clean Command: /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja clean
+[1/1] Cleaning all built files...
+Cleaning... 0 files.
+
+Run Build Command(s): /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja
+[1/1] cd /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_run-cmake3_31 &amp;&amp; /home/mherwig/.ocx/packages/ocx.sh/sha256/85/65e8b57e3f4cb1b8b6e9ce586072c4/content/bin/cmake -E env OCX_PROJECT= --unset=OCX_GLOBAL --unset=__OCX_ENV_STATE OCX_QUIET=0 OCX_NO_PROJECT=1 OCX_NO_CONFIG_REFRESH=1 OCX_NO_CONSENT=1 OCX_SELF_UPDATE=manual OCX_HOME=/hom...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="project_run/cmake-4.4.4" classname="project_run/cmake-4.4.4" time="0.179233" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_run-cmake4_4
+======== CMake output     ======
+Configuring done (0.1s)
+Generating done (0.0s)
+Build files have been written to: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_run-cmake4_4
+======== End CMake output ======
+Change Dir: '/home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_run-cmake4_4'
+
+Run Clean Command: /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja clean
+[1/1] Cleaning all built files...
+Cleaning... 0 files.
+
+Run Build Command(s): /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja
+[1/1] cd /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_run-cmake4_4 &amp;&amp; /home/mherwig/.ocx/packages/ocx.sh/sha256/03/ea6ed6709a4e7a2331fc356f6baee9/content/bin/cmake -E env OCX_PROJECT= --unset=OCX_GLOBAL --unset=__OCX_ENV_STATE OCX_QUIET=0 OCX_NO_PROJECT=1 OCX_NO_CONFIG_REFRESH=1 OCX_NO_CONSENT=1 OCX_SELF_UPDATE=manual OCX_HOME=/home/mh...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="project_groups/cmake-3.25.2" classname="project_groups/cmake-3.25.2" time="0.294585" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_groups-cmake3_25
+======== CMake output     ======
+Configuring done
+Generating done
+Build files have been written to: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_groups-cmake3_25
+======== End CMake output ======
+Change Dir: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_groups-cmake3_25
+
+Run Clean Command:/home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja clean
+[1/1] Cleaning all built files...
+Cleaning... 0 files.
+
+Run Build Command(s):/home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja &amp;&amp; [1/1] cd /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_groups-cmake3_25 &amp;&amp; /home/mherwig/.cache/uv/archive-v0/E9BrJKZO7SAxZhmg/lib/python3.14/site-packages/cmake/data/bin/cmake -E env OCX_PROJECT= --unset=OCX_GLOBAL --unset=__OCX_ENV_STATE OCX_QUIET=0 OCX_NO_PROJECT=1 OCX_NO_CONFIG_REFRESH=1 OCX_NO_CONSENT=1 OCX_SELF_UPDATE=manual OCX_HOME...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="project_groups/cmake-3.31.12" classname="project_groups/cmake-3.31.12" time="0.18477" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_groups-cmake3_31
+======== CMake output     ======
+Configuring done (0.1s)
+Generating done (0.0s)
+Build files have been written to: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_groups-cmake3_31
+======== End CMake output ======
+Change Dir: '/home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_groups-cmake3_31'
+
+Run Clean Command: /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja clean
+[1/1] Cleaning all built files...
+Cleaning... 0 files.
+
+Run Build Command(s): /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja
+[1/1] cd /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_groups-cmake3_31 &amp;&amp; /home/mherwig/.ocx/packages/ocx.sh/sha256/85/65e8b57e3f4cb1b8b6e9ce586072c4/content/bin/cmake -E env OCX_PROJECT= --unset=OCX_GLOBAL --unset=__OCX_ENV_STATE OCX_QUIET=0 OCX_NO_PROJECT=1 OCX_NO_CONFIG_REFRESH=1 OCX_NO_CONSENT=1 OCX_SELF_UPDATE=manual O...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="project_groups/cmake-4.4.4" classname="project_groups/cmake-4.4.4" time="0.185469" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_groups-cmake4_4
+======== CMake output     ======
+Configuring done (0.1s)
+Generating done (0.0s)
+Build files have been written to: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_groups-cmake4_4
+======== End CMake output ======
+Change Dir: '/home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_groups-cmake4_4'
+
+Run Clean Command: /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja clean
+[1/1] Cleaning all built files...
+Cleaning... 0 files.
+
+Run Build Command(s): /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja
+[1/1] cd /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/project_groups-cmake4_4 &amp;&amp; /home/mherwig/.ocx/packages/ocx.sh/sha256/03/ea6ed6709a4e7a2331fc356f6baee9/content/bin/cmake -E env OCX_PROJECT= --unset=OCX_GLOBAL --unset=__OCX_ENV_STATE OCX_QUIET=0 OCX_NO_PROJECT=1 OCX_NO_CONFIG_REFRESH=1 OCX_NO_CONSENT=1 OCX_SELF_UPDATE=manual OCX_H...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="package/cmake-3.25.2" classname="package/cmake-3.25.2" time="1.28188" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/package-cmake3_25
+======== CMake output     ======
+find_ocx: jq resolved floating - pin it with a committed index snapshot or the image index digest (PACKAGE &lt;repo&gt;:&lt;tag&gt;@sha256:&lt;index digest&gt;; 'ocx package inspect ocx.sh/jqlang/jq:latest' prints it as pinned_digest)
+CMake Warning at /home/mherwig/dev/ocx-sh/find_ocx/ocx.cmake:3078 (message):
+  find_ocx: ocx_package JQ_LAZY: 'ocx.sh/jqlang/jq:latest' is lazy AND
+  floating - the tag resolves on first execution and can drift; add an index
+  snapshot or an @sha256: image index digest (or PULL to resolve now)
+Call Stack (most recent call first):
+  CMakeLists.txt:23 (ocx_package)
+
+
+CMake Warning at /home/mherwig/dev/ocx-sh/find_ocx/ocx.cmake:3078 (message):
+  find_ocx: ocx_package JQ_SUB: 'ocx.sh/jqlang/jq:latest' is lazy AND
+  floating - the tag resolves on first execution and can drift; add an index
+  snapshot or an @sha256: image index digest (or PULL to resolve now)
+Call ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="package/cmake-3.31.12" classname="package/cmake-3.31.12" time="0.329535" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/package-cmake3_31
+======== CMake output     ======
+find_ocx: jq resolved floating - pin it with a committed index snapshot or the image index digest (PACKAGE &lt;repo&gt;:&lt;tag&gt;@sha256:&lt;index digest&gt;; 'ocx package inspect ocx.sh/jqlang/jq:latest' prints it as pinned_digest)
+CMake Warning at /home/mherwig/dev/ocx-sh/find_ocx/ocx.cmake:3078 (message):
+  find_ocx: ocx_package JQ_LAZY: 'ocx.sh/jqlang/jq:latest' is lazy AND
+  floating - the tag resolves on first execution and can drift; add an index
+  snapshot or an @sha256: image index digest (or PULL to resolve now)
+Call Stack (most recent call first):
+  CMakeLists.txt:23 (ocx_package)
+
+
+CMake Warning at /home/mherwig/dev/ocx-sh/find_ocx/ocx.cmake:3078 (message):
+  find_ocx: ocx_package JQ_SUB: 'ocx.sh/jqlang/jq:latest' is lazy AND
+  floating - the tag resolves on first execution and can drift; add an index
+  snapshot or an @sha256: image index digest (or PULL to resolve now)
+Call ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="package/cmake-4.4.4" classname="package/cmake-4.4.4" time="0.347068" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/package-cmake4_4
+======== CMake output     ======
+find_ocx: jq resolved floating - pin it with a committed index snapshot or the image index digest (PACKAGE &lt;repo&gt;:&lt;tag&gt;@sha256:&lt;index digest&gt;; 'ocx package inspect ocx.sh/jqlang/jq:latest' prints it as pinned_digest)
+CMake Warning at /home/mherwig/dev/ocx-sh/find_ocx/ocx.cmake:3078 (message):
+  find_ocx: ocx_package JQ_LAZY: 'ocx.sh/jqlang/jq:latest' is lazy AND
+  floating - the tag resolves on first execution and can drift; add an index
+  snapshot or an @sha256: image index digest (or PULL to resolve now)
+Call Stack (most recent call first):
+  CMakeLists.txt:23 (ocx_package)
+
+
+CMake Warning at /home/mherwig/dev/ocx-sh/find_ocx/ocx.cmake:3078 (message):
+  find_ocx: ocx_package JQ_SUB: 'ocx.sh/jqlang/jq:latest' is lazy AND
+  floating - the tag resolves on first execution and can drift; add an index
+  snapshot or an @sha256: image index digest (or PULL to resolve now)
+Call S...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="foreign_platform/cmake-3.25.2" classname="foreign_platform/cmake-3.25.2" time="2.75738" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/foreign_platform-cmake3_25
+======== CMake output     ======
+find_ocx: JQ_ARM resolved floating - pin it with a committed index snapshot or the image index digest (PACKAGE &lt;repo&gt;:&lt;tag&gt;@sha256:&lt;index digest&gt;; 'ocx package inspect ocx.sh/jqlang/jq:latest' prints it as pinned_digest)
+foreign_platform fixture: ok JQ_ARM (/home/mherwig/.ocx/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content)
+foreign_platform fixture: ok TOOLS_ARM (/home/mherwig/.ocx/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content)
+Configuring done
+Generating done
+Build files have been written to: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/foreign_platform-cmake3_25
+======== End CMake output ======
+Change Dir: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/foreign_platform-cmake3_25
+
+Run Clean Command:/home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja clean
+[1/1] Cleaning all built files...
+Clea...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="foreign_platform/cmake-3.31.12" classname="foreign_platform/cmake-3.31.12" time="0.332626" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/foreign_platform-cmake3_31
+======== CMake output     ======
+find_ocx: JQ_ARM resolved floating - pin it with a committed index snapshot or the image index digest (PACKAGE &lt;repo&gt;:&lt;tag&gt;@sha256:&lt;index digest&gt;; 'ocx package inspect ocx.sh/jqlang/jq:latest' prints it as pinned_digest)
+foreign_platform fixture: ok JQ_ARM (/home/mherwig/.ocx/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content)
+foreign_platform fixture: ok TOOLS_ARM (/home/mherwig/.ocx/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content)
+Configuring done (0.3s)
+Generating done (0.0s)
+Build files have been written to: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/foreign_platform-cmake3_31
+======== End CMake output ======
+Change Dir: '/home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/foreign_platform-cmake3_31'
+
+Run Clean Command: /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja clean
+[1/1] Cleaning all bu...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="foreign_platform/cmake-4.4.4" classname="foreign_platform/cmake-4.4.4" time="0.424727" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/foreign_platform-cmake4_4
+======== CMake output     ======
+find_ocx: JQ_ARM resolved floating - pin it with a committed index snapshot or the image index digest (PACKAGE &lt;repo&gt;:&lt;tag&gt;@sha256:&lt;index digest&gt;; 'ocx package inspect ocx.sh/jqlang/jq:latest' prints it as pinned_digest)
+foreign_platform fixture: ok JQ_ARM (/home/mherwig/.ocx/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content)
+foreign_platform fixture: ok TOOLS_ARM (/home/mherwig/.ocx/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content)
+Configuring done (0.4s)
+Generating done (0.0s)
+Build files have been written to: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/foreign_platform-cmake4_4
+======== End CMake output ======
+Change Dir: '/home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/foreign_platform-cmake4_4'
+
+Run Clean Command: /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja clean
+[1/1] Cleaning all built...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="foreign_toolchain/cmake-3.25.2" classname="foreign_toolchain/cmake-3.25.2" time="0.409142" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/foreign_toolchain-cmake3_25
+======== CMake output     ======
+foreign_toolchain fixture: ok FT_PKG (/home/mherwig/.ocx/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content)
+foreign_toolchain fixture: ok FT_PROJ (/home/mherwig/.ocx/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content)
+Configuring done
+Generating done
+Build files have been written to: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/foreign_toolchain-cmake3_25
+======== End CMake output ======
+Change Dir: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/foreign_toolchain-cmake3_25
+
+Run Clean Command:/home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja clean
+[1/1] Cleaning all built files...
+Cleaning... 0 files.
+
+Run Build Command(s):/home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja &amp;&amp; ninja: no work to do.
+
+</system-out>
+	</testcase>
+	<testcase name="foreign_toolchain/cmake-3.31.12" classname="foreign_toolchain/cmake-3.31.12" time="0.302967" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/foreign_toolchain-cmake3_31
+======== CMake output     ======
+foreign_toolchain fixture: ok FT_PKG (/home/mherwig/.ocx/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content)
+foreign_toolchain fixture: ok FT_PROJ (/home/mherwig/.ocx/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content)
+Configuring done (0.3s)
+Generating done (0.0s)
+Build files have been written to: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/foreign_toolchain-cmake3_31
+======== End CMake output ======
+Change Dir: '/home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/foreign_toolchain-cmake3_31'
+
+Run Clean Command: /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja clean
+[1/1] Cleaning all built files...
+Cleaning... 0 files.
+
+Run Build Command(s): /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja
+ninja: no work to do.
+
+</system-out>
+	</testcase>
+	<testcase name="foreign_toolchain/cmake-4.4.4" classname="foreign_toolchain/cmake-4.4.4" time="0.351056" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/foreign_toolchain-cmake4_4
+======== CMake output     ======
+foreign_toolchain fixture: ok FT_PKG (/home/mherwig/.ocx/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content)
+foreign_toolchain fixture: ok FT_PROJ (/home/mherwig/.ocx/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content)
+Configuring done (0.3s)
+Generating done (0.0s)
+Build files have been written to: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/foreign_toolchain-cmake4_4
+======== End CMake output ======
+Change Dir: '/home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/foreign_toolchain-cmake4_4'
+
+Run Clean Command: /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja clean
+[1/1] Cleaning all built files...
+Cleaning... 0 files.
+
+Run Build Command(s): /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja
+ninja: no work to do.
+
+</system-out>
+	</testcase>
+	<testcase name="stale_lock/cmake-3.25.2" classname="stale_lock/cmake-3.25.2" time="0.158013" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="stale_lock/cmake-3.31.12" classname="stale_lock/cmake-3.31.12" time="0.092407" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="stale_lock/cmake-4.4.4" classname="stale_lock/cmake-4.4.4" time="0.105637" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="bootstrap_off/cmake-3.25.2" classname="bootstrap_off/cmake-3.25.2" time="0.0992361" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="bootstrap_off/cmake-3.31.12" classname="bootstrap_off/cmake-3.31.12" time="0.0362902" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="bootstrap_off/cmake-4.4.4" classname="bootstrap_off/cmake-4.4.4" time="0.0397836" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="bootstrap_empty/cmake-3.25.2" classname="bootstrap_empty/cmake-3.25.2" time="0.104758" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="bootstrap_empty/cmake-3.31.12" classname="bootstrap_empty/cmake-3.31.12" time="0.0340442" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="bootstrap_empty/cmake-4.4.4" classname="bootstrap_empty/cmake-4.4.4" time="0.0390801" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="floating_fatal/cmake-3.25.2" classname="floating_fatal/cmake-3.25.2" time="0.100761" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="floating_fatal/cmake-3.31.12" classname="floating_fatal/cmake-3.31.12" time="0.0363118" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="floating_fatal/cmake-4.4.4" classname="floating_fatal/cmake-4.4.4" time="0.0391902" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="memoize/cmake-3.25.2" classname="memoize/cmake-3.25.2" time="1.13113" status="run">
+		<properties/>
+		<system-out>-- reconfigure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="memoize/cmake-3.31.12" classname="memoize/cmake-3.31.12" time="0.696178" status="run">
+		<properties/>
+		<system-out>-- reconfigure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="memoize/cmake-4.4.4" classname="memoize/cmake-4.4.4" time="0.706575" status="run">
+		<properties/>
+		<system-out>-- reconfigure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="script_mode/cmake-3.25.2" classname="script_mode/cmake-3.25.2" time="0.214798" status="run">
+		<properties/>
+		<system-out>-- find_ocx: jq_script resolved floating - pin it with a committed index snapshot or the image index digest (PACKAGE &lt;repo&gt;:&lt;tag&gt;@sha256:&lt;index digest&gt;; 'ocx package inspect ocx.sh/jqlang/jq:latest' prints it as pinned_digest)
+-- script_mode fixture: ok
+</system-out>
+	</testcase>
+	<testcase name="script_mode/cmake-3.31.12" classname="script_mode/cmake-3.31.12" time="0.157875" status="run">
+		<properties/>
+		<system-out>-- find_ocx: jq_script resolved floating - pin it with a committed index snapshot or the image index digest (PACKAGE &lt;repo&gt;:&lt;tag&gt;@sha256:&lt;index digest&gt;; 'ocx package inspect ocx.sh/jqlang/jq:latest' prints it as pinned_digest)
+-- script_mode fixture: ok
+</system-out>
+	</testcase>
+	<testcase name="script_mode/cmake-4.4.4" classname="script_mode/cmake-4.4.4" time="0.154882" status="run">
+		<properties/>
+		<system-out>-- find_ocx: jq_script resolved floating - pin it with a committed index snapshot or the image index digest (PACKAGE &lt;repo&gt;:&lt;tag&gt;@sha256:&lt;index digest&gt;; 'ocx package inspect ocx.sh/jqlang/jq:latest' prints it as pinned_digest)
+-- script_mode fixture: ok
+</system-out>
+	</testcase>
+	<testcase name="self_update/cmake-3.25.2" classname="self_update/cmake-3.25.2" time="0.106414" status="run">
+		<properties/>
+		<system-out>-- self_update_check: ok
+</system-out>
+	</testcase>
+	<testcase name="self_update/cmake-3.31.12" classname="self_update/cmake-3.31.12" time="0.0495674" status="run">
+		<properties/>
+		<system-out>-- self_update_check: ok
+</system-out>
+	</testcase>
+	<testcase name="self_update/cmake-4.4.4" classname="self_update/cmake-4.4.4" time="0.0512317" status="run">
+		<properties/>
+		<system-out>-- self_update_check: ok
+</system-out>
+	</testcase>
+	<testcase name="mirror/cmake-3.25.2" classname="mirror/cmake-3.25.2" time="4.23388" status="run">
+		<properties/>
+		<system-out>-- mirror_check: ok
+</system-out>
+	</testcase>
+	<testcase name="mirror/cmake-3.31.12" classname="mirror/cmake-3.31.12" time="4.21382" status="run">
+		<properties/>
+		<system-out>-- mirror_check: ok
+</system-out>
+	</testcase>
+	<testcase name="mirror/cmake-4.4.4" classname="mirror/cmake-4.4.4" time="4.15728" status="run">
+		<properties/>
+		<system-out>-- mirror_check: ok
+</system-out>
+	</testcase>
+	<testcase name="executable/cmake-3.25.2" classname="executable/cmake-3.25.2" time="5.12421" status="run">
+		<properties/>
+		<system-out>-- executable_check: ok
+</system-out>
+	</testcase>
+	<testcase name="executable/cmake-3.31.12" classname="executable/cmake-3.31.12" time="4.65766" status="run">
+		<properties/>
+		<system-out>-- executable_check: ok
+</system-out>
+	</testcase>
+	<testcase name="executable/cmake-4.4.4" classname="executable/cmake-4.4.4" time="5.29133" status="run">
+		<properties/>
+		<system-out>-- executable_check: ok
+</system-out>
+	</testcase>
+	<testcase name="gate_canary_author/cmake-3.25.2" classname="gate_canary_author/cmake-3.25.2" time="0.101065" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="gate_canary_deprecation/cmake-3.25.2" classname="gate_canary_deprecation/cmake-3.25.2" time="0.101038" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="gate_canary_author/cmake-3.31.12" classname="gate_canary_author/cmake-3.31.12" time="0.0324204" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="gate_canary_deprecation/cmake-3.31.12" classname="gate_canary_deprecation/cmake-3.31.12" time="0.0336464" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="gate_canary_author/cmake-4.4.4" classname="gate_canary_author/cmake-4.4.4" time="0.0375466" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="gate_canary_deprecation/cmake-4.4.4" classname="gate_canary_deprecation/cmake-4.4.4" time="0.0396052" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="ambient_quiet_global/cmake-3.25.2" classname="ambient_quiet_global/cmake-3.25.2" time="0.189354" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/ambient_quiet_global-cmake3_25
+======== CMake output     ======
+Configuring done
+Generating done
+Build files have been written to: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/ambient_quiet_global-cmake3_25
+======== End CMake output ======
+Change Dir: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/ambient_quiet_global-cmake3_25
+
+Run Clean Command:/home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja clean
+[1/1] Cleaning all built files...
+Cleaning... 0 files.
+
+Run Build Command(s):/home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja &amp;&amp; ninja: no work to do.
+
+</system-out>
+	</testcase>
+	<testcase name="ambient_quiet_global/cmake-3.31.12" classname="ambient_quiet_global/cmake-3.31.12" time="0.104028" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/ambient_quiet_global-cmake3_31
+======== CMake output     ======
+Configuring done (0.1s)
+Generating done (0.0s)
+Build files have been written to: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/ambient_quiet_global-cmake3_31
+======== End CMake output ======
+Change Dir: '/home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/ambient_quiet_global-cmake3_31'
+
+Run Clean Command: /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja clean
+[1/1] Cleaning all built files...
+Cleaning... 0 files.
+
+Run Build Command(s): /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja
+ninja: no work to do.
+
+</system-out>
+	</testcase>
+	<testcase name="ambient_quiet_global/cmake-4.4.4" classname="ambient_quiet_global/cmake-4.4.4" time="0.261128" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/ambient_quiet_global-cmake4_4
+======== CMake output     ======
+Configuring done (0.1s)
+Generating done (0.0s)
+Build files have been written to: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/ambient_quiet_global-cmake4_4
+======== End CMake output ======
+Change Dir: '/home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/ambient_quiet_global-cmake4_4'
+
+Run Clean Command: /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja clean
+[1/1] Cleaning all built files...
+Cleaning... 0 files.
+
+Run Build Command(s): /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja
+ninja: no work to do.
+
+</system-out>
+	</testcase>
+	<testcase name="ambient_no_config/cmake-3.25.2" classname="ambient_no_config/cmake-3.25.2" time="0.261469" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/ambient_no_config-cmake3_25
+======== CMake output     ======
+Configuring done
+Generating done
+Build files have been written to: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/ambient_no_config-cmake3_25
+======== End CMake output ======
+Change Dir: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/ambient_no_config-cmake3_25
+
+Run Clean Command:/home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja clean
+[1/1] Cleaning all built files...
+Cleaning... 0 files.
+
+Run Build Command(s):/home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja &amp;&amp; ninja: no work to do.
+
+</system-out>
+	</testcase>
+	<testcase name="ambient_no_config/cmake-3.31.12" classname="ambient_no_config/cmake-3.31.12" time="0.0982941" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/ambient_no_config-cmake3_31
+======== CMake output     ======
+Configuring done (0.1s)
+Generating done (0.0s)
+Build files have been written to: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/ambient_no_config-cmake3_31
+======== End CMake output ======
+Change Dir: '/home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/ambient_no_config-cmake3_31'
+
+Run Clean Command: /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja clean
+[1/1] Cleaning all built files...
+Cleaning... 0 files.
+
+Run Build Command(s): /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja
+ninja: no work to do.
+
+</system-out>
+	</testcase>
+	<testcase name="ambient_no_config/cmake-4.4.4" classname="ambient_no_config/cmake-4.4.4" time="0.190616" status="run">
+		<properties/>
+		<system-out>Internal cmake changing into directory: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/ambient_no_config-cmake4_4
+======== CMake output     ======
+Configuring done (0.1s)
+Generating done (0.0s)
+Build files have been written to: /home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/ambient_no_config-cmake4_4
+======== End CMake output ======
+Change Dir: '/home/mherwig/dev/ocx-sh/find_ocx/build/fixtures/ambient_no_config-cmake4_4'
+
+Run Clean Command: /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja clean
+[1/1] Cleaning all built files...
+Cleaning... 0 files.
+
+Run Build Command(s): /home/mherwig/dev/ocx-sh/find_ocx/.ocx/toolchain/links/test/ninja/content/ninja
+ninja: no work to do.
+
+</system-out>
+	</testcase>
+	<testcase name="runtime_core/cmake-3.25.2" classname="runtime_core/cmake-3.25.2" time="8.01979" status="run">
+		<properties/>
+		<system-out>-- i2_check: ok
+</system-out>
+	</testcase>
+	<testcase name="runtime_core/cmake-3.31.12" classname="runtime_core/cmake-3.31.12" time="7.3597" status="run">
+		<properties/>
+		<system-out>-- i2_check: ok
+</system-out>
+	</testcase>
+	<testcase name="runtime_core/cmake-4.4.4" classname="runtime_core/cmake-4.4.4" time="7.65308" status="run">
+		<properties/>
+		<system-out>-- i2_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_platform_list_keyword/cmake-3.25.2" classname="i3_platform_list_keyword/cmake-3.25.2" time="0.198768" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_platform_list_keyword/cmake-3.31.12" classname="i3_platform_list_keyword/cmake-3.31.12" time="0.071377" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_platform_list_keyword/cmake-4.4.4" classname="i3_platform_list_keyword/cmake-4.4.4" time="0.0866542" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_platform_list_quoted/cmake-3.25.2" classname="i3_platform_list_quoted/cmake-3.25.2" time="0.275372" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_platform_list_quoted/cmake-3.31.12" classname="i3_platform_list_quoted/cmake-3.31.12" time="0.110221" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_platform_list_quoted/cmake-4.4.4" classname="i3_platform_list_quoted/cmake-4.4.4" time="0.0738662" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_default_platform_list/cmake-3.25.2" classname="i3_default_platform_list/cmake-3.25.2" time="0.260537" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_default_platform_list/cmake-3.31.12" classname="i3_default_platform_list/cmake-3.31.12" time="0.0553587" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_default_platform_list/cmake-4.4.4" classname="i3_default_platform_list/cmake-4.4.4" time="0.0616348" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_project_platform_list/cmake-3.25.2" classname="i3_project_platform_list/cmake-3.25.2" time="0.209298" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_project_platform_list/cmake-3.31.12" classname="i3_project_platform_list/cmake-3.31.12" time="0.104007" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_project_platform_list/cmake-4.4.4" classname="i3_project_platform_list/cmake-4.4.4" time="0.0859756" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_foreign/cmake-3.25.2" classname="i3_bins_foreign/cmake-3.25.2" time="0.21431" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_foreign/cmake-3.31.12" classname="i3_bins_foreign/cmake-3.31.12" time="0.0589665" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_foreign/cmake-4.4.4" classname="i3_bins_foreign/cmake-4.4.4" time="0.0698511" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_pins_removed/cmake-3.25.2" classname="i3_pins_removed/cmake-3.25.2" time="0.16446" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_pins_removed/cmake-3.31.12" classname="i3_pins_removed/cmake-3.31.12" time="0.0581058" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_pins_removed/cmake-4.4.4" classname="i3_pins_removed/cmake-4.4.4" time="0.0567336" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_pins_after_bins/cmake-3.25.2" classname="i3_pins_after_bins/cmake-3.25.2" time="0.154395" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_pins_after_bins/cmake-3.31.12" classname="i3_pins_after_bins/cmake-3.31.12" time="0.0630196" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_pins_after_bins/cmake-4.4.4" classname="i3_pins_after_bins/cmake-4.4.4" time="0.0754541" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_unknown_keyword/cmake-3.25.2" classname="i3_unknown_keyword/cmake-3.25.2" time="0.181859" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_unknown_keyword/cmake-3.31.12" classname="i3_unknown_keyword/cmake-3.31.12" time="0.0684648" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_unknown_keyword/cmake-4.4.4" classname="i3_unknown_keyword/cmake-4.4.4" time="0.0647184" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_typo_package/cmake-3.25.2" classname="i3_bins_typo_package/cmake-3.25.2" time="0.219696" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_typo_package/cmake-3.31.12" classname="i3_bins_typo_package/cmake-3.31.12" time="0.105052" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_typo_package/cmake-4.4.4" classname="i3_bins_typo_package/cmake-4.4.4" time="0.1196" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_typo_project/cmake-3.25.2" classname="i3_bins_typo_project/cmake-3.25.2" time="0.277567" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_typo_project/cmake-3.31.12" classname="i3_bins_typo_project/cmake-3.31.12" time="0.160816" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_typo_project/cmake-4.4.4" classname="i3_bins_typo_project/cmake-4.4.4" time="0.177971" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_group_not_requested/cmake-3.25.2" classname="i3_bins_group_not_requested/cmake-3.25.2" time="0.360482" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_group_not_requested/cmake-3.31.12" classname="i3_bins_group_not_requested/cmake-3.31.12" time="0.167886" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_group_not_requested/cmake-4.4.4" classname="i3_bins_group_not_requested/cmake-4.4.4" time="0.184497" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_group_not_default/cmake-3.25.2" classname="i3_bins_group_not_default/cmake-3.25.2" time="0.245254" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_group_not_default/cmake-3.31.12" classname="i3_bins_group_not_default/cmake-3.31.12" time="0.152292" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_group_not_default/cmake-4.4.4" classname="i3_bins_group_not_default/cmake-4.4.4" time="0.160142" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_offline_cold/cmake-3.25.2" classname="i3_bins_offline_cold/cmake-3.25.2" time="0.759502" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_offline_cold/cmake-3.31.12" classname="i3_bins_offline_cold/cmake-3.31.12" time="0.104422" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_offline_cold/cmake-4.4.4" classname="i3_bins_offline_cold/cmake-4.4.4" time="0.0887582" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_toolchain_reentry/cmake-3.25.2" classname="i3_toolchain_reentry/cmake-3.25.2" time="0.212589" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_toolchain_reentry/cmake-3.31.12" classname="i3_toolchain_reentry/cmake-3.31.12" time="0.157267" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_toolchain_reentry/cmake-4.4.4" classname="i3_toolchain_reentry/cmake-4.4.4" time="0.336667" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_reentry_differs/cmake-3.25.2" classname="i3_reentry_differs/cmake-3.25.2" time="0.18659" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_reentry_differs/cmake-3.31.12" classname="i3_reentry_differs/cmake-3.31.12" time="0.0897342" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_reentry_differs/cmake-4.4.4" classname="i3_reentry_differs/cmake-4.4.4" time="0.107352" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_toolchain_not_index/cmake-3.25.2" classname="i3_toolchain_not_index/cmake-3.25.2" time="0.16297" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_toolchain_not_index/cmake-3.31.12" classname="i3_toolchain_not_index/cmake-3.31.12" time="0.0589374" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_toolchain_not_index/cmake-4.4.4" classname="i3_toolchain_not_index/cmake-4.4.4" time="0.0762515" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_index_coexist/cmake-3.25.2" classname="i3_index_coexist/cmake-3.25.2" time="0.181153" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_index_coexist/cmake-3.31.12" classname="i3_index_coexist/cmake-3.31.12" time="0.085431" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_index_coexist/cmake-4.4.4" classname="i3_index_coexist/cmake-4.4.4" time="0.0874243" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_index_empty_value/cmake-3.25.2" classname="i3_index_empty_value/cmake-3.25.2" time="0.22117" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_index_empty_value/cmake-3.31.12" classname="i3_index_empty_value/cmake-3.31.12" time="0.066765" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_index_empty_value/cmake-4.4.4" classname="i3_index_empty_value/cmake-4.4.4" time="0.0533761" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_index_missing_value/cmake-3.25.2" classname="i3_index_missing_value/cmake-3.25.2" time="0.139433" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_index_missing_value/cmake-3.31.12" classname="i3_index_missing_value/cmake-3.31.12" time="0.0515019" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_index_missing_value/cmake-4.4.4" classname="i3_index_missing_value/cmake-4.4.4" time="0.0706677" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_index_find_empty/cmake-3.25.2" classname="i3_index_find_empty/cmake-3.25.2" time="0.148449" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_index_find_empty/cmake-3.31.12" classname="i3_index_find_empty/cmake-3.31.12" time="0.0529342" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_index_find_empty/cmake-4.4.4" classname="i3_index_find_empty/cmake-4.4.4" time="0.052367" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_package_empty_value/cmake-3.25.2" classname="i3_package_empty_value/cmake-3.25.2" time="0.203957" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_package_empty_value/cmake-3.31.12" classname="i3_package_empty_value/cmake-3.31.12" time="0.0598832" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_package_empty_value/cmake-4.4.4" classname="i3_package_empty_value/cmake-4.4.4" time="0.0576891" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_package_empty_name/cmake-3.25.2" classname="i3_package_empty_name/cmake-3.25.2" time="0.14966" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_package_empty_name/cmake-3.31.12" classname="i3_package_empty_name/cmake-3.31.12" time="0.06341" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_package_empty_name/cmake-4.4.4" classname="i3_package_empty_name/cmake-4.4.4" time="0.0575228" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_project_empty_value/cmake-3.25.2" classname="i3_project_empty_value/cmake-3.25.2" time="0.211006" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_project_empty_value/cmake-3.31.12" classname="i3_project_empty_value/cmake-3.31.12" time="0.0641098" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_project_empty_value/cmake-4.4.4" classname="i3_project_empty_value/cmake-4.4.4" time="0.0636919" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bootstrap_empty_value/cmake-3.25.2" classname="i3_bootstrap_empty_value/cmake-3.25.2" time="0.144909" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bootstrap_empty_value/cmake-3.31.12" classname="i3_bootstrap_empty_value/cmake-3.31.12" time="0.0605056" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bootstrap_empty_value/cmake-4.4.4" classname="i3_bootstrap_empty_value/cmake-4.4.4" time="0.0750982" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_policy_empty_value/cmake-3.25.2" classname="i3_policy_empty_value/cmake-3.25.2" time="0.176928" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_policy_empty_value/cmake-3.31.12" classname="i3_policy_empty_value/cmake-3.31.12" time="0.0571632" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_policy_empty_value/cmake-4.4.4" classname="i3_policy_empty_value/cmake-4.4.4" time="0.0653629" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_false_constant_platform/cmake-3.25.2" classname="i3_bins_false_constant_platform/cmake-3.25.2" time="0.151932" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_false_constant_platform/cmake-3.31.12" classname="i3_bins_false_constant_platform/cmake-3.31.12" time="0.0674352" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_false_constant_platform/cmake-4.4.4" classname="i3_bins_false_constant_platform/cmake-4.4.4" time="0.072892" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_false_constant_checked/cmake-3.25.2" classname="i3_bins_false_constant_checked/cmake-3.25.2" time="0.238687" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_false_constant_checked/cmake-3.31.12" classname="i3_bins_false_constant_checked/cmake-3.31.12" time="0.111671" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bins_false_constant_checked/cmake-4.4.4" classname="i3_bins_false_constant_checked/cmake-4.4.4" time="0.134871" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_project_toml_semicolon/cmake-3.25.2" classname="i3_project_toml_semicolon/cmake-3.25.2" time="0.172809" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_project_toml_semicolon/cmake-3.31.12" classname="i3_project_toml_semicolon/cmake-3.31.12" time="0.0653867" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_project_toml_semicolon/cmake-4.4.4" classname="i3_project_toml_semicolon/cmake-4.4.4" time="0.0652871" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_package_index_semicolon/cmake-3.25.2" classname="i3_package_index_semicolon/cmake-3.25.2" time="0.18178" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_package_index_semicolon/cmake-3.31.12" classname="i3_package_index_semicolon/cmake-3.31.12" time="0.088421" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_package_index_semicolon/cmake-4.4.4" classname="i3_package_index_semicolon/cmake-4.4.4" time="0.0685346" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_config_semicolon/cmake-3.25.2" classname="i3_config_semicolon/cmake-3.25.2" time="0.20132" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_config_semicolon/cmake-3.31.12" classname="i3_config_semicolon/cmake-3.31.12" time="0.0730497" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_config_semicolon/cmake-4.4.4" classname="i3_config_semicolon/cmake-4.4.4" time="0.0655281" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_site_semicolon/cmake-3.25.2" classname="i3_site_semicolon/cmake-3.25.2" time="0.154136" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_site_semicolon/cmake-3.31.12" classname="i3_site_semicolon/cmake-3.31.12" time="0.0566961" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_site_semicolon/cmake-4.4.4" classname="i3_site_semicolon/cmake-4.4.4" time="0.0642022" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bootstrap_invalid/cmake-3.25.2" classname="i3_bootstrap_invalid/cmake-3.25.2" time="0.284333" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bootstrap_invalid/cmake-3.31.12" classname="i3_bootstrap_invalid/cmake-3.31.12" time="0.0672835" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_bootstrap_invalid/cmake-4.4.4" classname="i3_bootstrap_invalid/cmake-4.4.4" time="0.0689532" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_executable_missing/cmake-3.25.2" classname="i3_executable_missing/cmake-3.25.2" time="0.192966" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_executable_missing/cmake-3.31.12" classname="i3_executable_missing/cmake-3.31.12" time="0.0775069" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_executable_missing/cmake-4.4.4" classname="i3_executable_missing/cmake-4.4.4" time="0.0952512" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_index_port/cmake-3.25.2" classname="i3_index_port/cmake-3.25.2" time="0.206057" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_index_port/cmake-3.31.12" classname="i3_index_port/cmake-3.31.12" time="0.0866032" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_index_port/cmake-4.4.4" classname="i3_index_port/cmake-4.4.4" time="0.116801" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_find_empty_executable/cmake-3.25.2" classname="i3_find_empty_executable/cmake-3.25.2" time="0.202787" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_find_empty_executable/cmake-3.31.12" classname="i3_find_empty_executable/cmake-3.31.12" time="0.0805582" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_find_empty_executable/cmake-4.4.4" classname="i3_find_empty_executable/cmake-4.4.4" time="0.0901215" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_find_missing_executable/cmake-3.25.2" classname="i3_find_missing_executable/cmake-3.25.2" time="0.196042" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_find_missing_executable/cmake-3.31.12" classname="i3_find_missing_executable/cmake-3.31.12" time="0.064155" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_find_missing_executable/cmake-4.4.4" classname="i3_find_missing_executable/cmake-4.4.4" time="0.0667563" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_find_failing_executable/cmake-3.25.2" classname="i3_find_failing_executable/cmake-3.25.2" time="0.170496" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_find_failing_executable/cmake-3.31.12" classname="i3_find_failing_executable/cmake-3.31.12" time="0.0570693" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_find_failing_executable/cmake-4.4.4" classname="i3_find_failing_executable/cmake-4.4.4" time="0.0650766" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_find_bootstrap_typo/cmake-3.25.2" classname="i3_find_bootstrap_typo/cmake-3.25.2" time="0.154796" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_find_bootstrap_typo/cmake-3.31.12" classname="i3_find_bootstrap_typo/cmake-3.31.12" time="0.0616816" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_find_bootstrap_typo/cmake-4.4.4" classname="i3_find_bootstrap_typo/cmake-4.4.4" time="0.0563046" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_config_missing/cmake-3.25.2" classname="i3_config_missing/cmake-3.25.2" time="0.212363" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_config_missing/cmake-3.31.12" classname="i3_config_missing/cmake-3.31.12" time="0.108986" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_config_missing/cmake-4.4.4" classname="i3_config_missing/cmake-4.4.4" time="0.0952532" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok (failed as expected)
+</system-out>
+	</testcase>
+	<testcase name="i3_package_ok/cmake-3.25.2" classname="i3_package_ok/cmake-3.25.2" time="0.352607" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_package_ok/cmake-3.31.12" classname="i3_package_ok/cmake-3.31.12" time="0.176455" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_package_ok/cmake-4.4.4" classname="i3_package_ok/cmake-4.4.4" time="0.204564" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_project_groups/cmake-3.25.2" classname="i3_project_groups/cmake-3.25.2" time="0.379419" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_project_groups/cmake-3.31.12" classname="i3_project_groups/cmake-3.31.12" time="0.228461" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_project_groups/cmake-4.4.4" classname="i3_project_groups/cmake-4.4.4" time="0.243476" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_update_command/cmake-3.25.2" classname="i3_update_command/cmake-3.25.2" time="0.195272" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_update_command/cmake-3.31.12" classname="i3_update_command/cmake-3.31.12" time="0.078876" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="i3_update_command/cmake-4.4.4" classname="i3_update_command/cmake-4.4.4" time="0.0943901" status="run">
+		<properties/>
+		<system-out>-- i3_configure_check: ok
+</system-out>
+	</testcase>
+	<testcase name="dist_script" classname="dist_script" time="0.223921" status="run">
+		<properties/>
+		<system-out>..........................................
+----------------------------------------------------------------------
+Ran 42 tests in 0.052s
+
+OK
+</system-out>
+	</testcase>
+	<testcase name="dist_check" classname="dist_check" time="0.150822" status="run">
+		<properties/>
+		<system-out>OK: 0.6.6 x 8 targets, archives ['.tar.gz', '.zip']; 288 rows checked
+</system-out>
+	</testcase>
+	<testcase name="bootstrap_dist/cmake-3.25.2" classname="bootstrap_dist/cmake-3.25.2" time="0.138216" status="fail">
+		<failure message="Failed"/>
+		<properties/>
+		<system-out>CMake Error at /home/mherwig/dev/ocx-sh/find_ocx/tests/fixtures/i1/bootstrap_dist.cmake:29 (message):
+  bootstrap_dist:
+  OCX_EXE=/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx
+  must be the pinned ocx 0.6.6 (reports '0.6.8', exit 0)
+
+
+
+</system-out>
+	</testcase>
+	<testcase name="module_checks/cmake-3.25.2" classname="module_checks/cmake-3.25.2" time="0.240441" status="run">
+		<properties/>
+		<system-out>-- module_checks: ok
+</system-out>
+	</testcase>
+	<testcase name="select_release/cmake-3.25.2" classname="select_release/cmake-3.25.2" time="0.117366" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="select_release_neither/cmake-3.25.2" classname="select_release_neither/cmake-3.25.2" time="0.106771" status="run">
+		<properties/>
+		<system-out>CMake Error at /home/mherwig/dev/ocx-sh/find_ocx/ocx.cmake:1256 (message):
+  find_ocx: ocx 1.2.3 for x86_64-pc-windows-gnullvm or x86_64-pc-windows-msvc
+  not found in the dist manifest - refresh the vendored snapshot (task
+  dist:update) or point OCX_INSTALL_DIST_URL at a manifest that contains it
+Call Stack (most recent call first):
+  /home/mherwig/dev/ocx-sh/find_ocx/tests/fixtures/i1/select_release.cmake:50 (__ocx_select_release)
+
+
+</system-out>
+	</testcase>
+	<testcase name="bootstrap_dist/cmake-3.31.12" classname="bootstrap_dist/cmake-3.31.12" time="0.0455272" status="fail">
+		<failure message="Failed"/>
+		<properties/>
+		<system-out>CMake Error at /home/mherwig/dev/ocx-sh/find_ocx/tests/fixtures/i1/bootstrap_dist.cmake:29 (message):
+  bootstrap_dist:
+  OCX_EXE=/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx
+  must be the pinned ocx 0.6.6 (reports '0.6.8', exit 0)
+
+
+
+</system-out>
+	</testcase>
+	<testcase name="module_checks/cmake-3.31.12" classname="module_checks/cmake-3.31.12" time="0.11706" status="run">
+		<properties/>
+		<system-out>-- module_checks: ok
+</system-out>
+	</testcase>
+	<testcase name="select_release/cmake-3.31.12" classname="select_release/cmake-3.31.12" time="0.0433274" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="select_release_neither/cmake-3.31.12" classname="select_release_neither/cmake-3.31.12" time="0.0475843" status="run">
+		<properties/>
+		<system-out>CMake Error at /home/mherwig/dev/ocx-sh/find_ocx/ocx.cmake:1256 (message):
+  find_ocx: ocx 1.2.3 for x86_64-pc-windows-gnullvm or x86_64-pc-windows-msvc
+  not found in the dist manifest - refresh the vendored snapshot (task
+  dist:update) or point OCX_INSTALL_DIST_URL at a manifest that contains it
+Call Stack (most recent call first):
+  /home/mherwig/dev/ocx-sh/find_ocx/tests/fixtures/i1/select_release.cmake:50 (__ocx_select_release)
+
+
+</system-out>
+	</testcase>
+	<testcase name="bootstrap_dist/cmake-4.4.4" classname="bootstrap_dist/cmake-4.4.4" time="0.0627562" status="fail">
+		<failure message="Failed"/>
+		<properties/>
+		<system-out>CMake Error at /home/mherwig/dev/ocx-sh/find_ocx/tests/fixtures/i1/bootstrap_dist.cmake:29 (message):
+  bootstrap_dist:
+  OCX_EXE=/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx
+  must be the pinned ocx 0.6.6 (reports '0.6.8', exit 0)
+
+
+
+</system-out>
+	</testcase>
+	<testcase name="module_checks/cmake-4.4.4" classname="module_checks/cmake-4.4.4" time="0.137036" status="run">
+		<properties/>
+		<system-out>-- module_checks: ok
+</system-out>
+	</testcase>
+	<testcase name="select_release/cmake-4.4.4" classname="select_release/cmake-4.4.4" time="0.0369583" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="select_release_neither/cmake-4.4.4" classname="select_release_neither/cmake-4.4.4" time="0.0427439" status="run">
+		<properties/>
+		<system-out>CMake Error at /home/mherwig/dev/ocx-sh/find_ocx/ocx.cmake:1256 (message):
+  find_ocx: ocx 1.2.3 for x86_64-pc-windows-gnullvm or x86_64-pc-windows-msvc
+  not found in the dist manifest - refresh the vendored snapshot (task
+  dist:update) or point OCX_INSTALL_DIST_URL at a manifest that contains it
+Call Stack (most recent call first):
+  /home/mherwig/dev/ocx-sh/find_ocx/tests/fixtures/i1/select_release.cmake:50 (__ocx_select_release)
+
+
+</system-out>
+	</testcase>
+	<testcase name="doc/guides-add-a-tool/bins-typo" classname="doc/guides-add-a-tool/bins-typo" time="2.39437" status="run">
+		<properties>
+			<property name="cmake_labels" value="docs"/>
+		</properties>
+		<system-out>pulling count=1
+no trust policy covers 'ocx.sh/jqlang/jq'; installing 'ocx.sh/jqlang/jq:latest@sha256:913ff41f5e643a73c17a2e560e349d8eea255f50b293156e58da15b957baacae' without signature verification
+Downloading layer sha256:88ad916b0507 to /tmp/tmp.pFypGspcS6/home/.ocx/temp/9c13e7a59201751a36e83176bff4a013
+warning: add `ocx.lock merge=union` to .gitattributes to avoid merge conflicts
+Binding  Group    Digest                                                                 
+jq       default  sha256:913ff41f5e643a73c17a2e560e349d8eea255f50b293156e58da15b957baacae
+-- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+CMake Error at cmake/ocx.cmake:2187 (message):
+  find_ocx: ocx_project TOOLS (/tmp/tmp.pFypGspcS6/work/ocx.toml): BINS jqq:
+  not a declared binary or entrypoint
+
+  declared: jq
+
+  hint: BINS names are executable names, check the spelling
+Call Stack (most recent call first):
+  cmake/ocx.cmake:25...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="doc/guides-add-a-tool/bootstrapped-lock" classname="doc/guides-add-a-tool/bootstrapped-lock" time="2.98466" status="run">
+		<properties>
+			<property name="cmake_labels" value="docs"/>
+		</properties>
+		<system-out>-- find_ocx: downloading ocx 0.6.6 (x86_64-unknown-linux-musl) from https://github.com/ocx-sh/ocx/releases/download/v0.6.6/ocx-x86_64-unknown-linux-musl.tar.gz
+-- find_ocx:   version knob: OCX_INSTALL_VERSION (pin: 0.6.6); cache: /tmp/tmp.b2c28BwBeO/home/.cache/find_ocx; opt out: OCX_BOOTSTRAP=OFF + OCX_EXECUTABLE
+-- find_ocx: using bootstrapped ocx 0.6.6 (/tmp/tmp.b2c28BwBeO/home/.cache/find_ocx/0.6.6/x86_64-unknown-linux-musl/ocx)
+CMake Error at cmake/ocx.cmake:1130 (message):
+  find_ocx: checking /tmp/tmp.b2c28BwBeO/work/ocx.toml against its lockfile
+  failed (exit 78): ocx --project /tmp/tmp.b2c28BwBeO/work/ocx.toml lock
+  --check
+
+  ocx.lock not found at /tmp/tmp.b2c28BwBeO/work/ocx.lock; run `ocx lock` to
+  create it
+
+  hint: no ocx.lock next to /tmp/tmp.b2c28BwBeO/work/ocx.toml, a version 2
+  lock, or unusable config - run 'ocx lock' and commit it, or read the
+  message above
+Call Stack (most recent call first):
+  cmake/ocx.cmake:2513 (__ocx_run)
+  CMakeLists.txt:16 (ocx_project)
+
+
+-- Configuring incom...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="doc/guides-add-a-tool/stale-lock" classname="doc/guides-add-a-tool/stale-lock" time="4.2628" status="run">
+		<properties>
+			<property name="cmake_labels" value="docs"/>
+		</properties>
+		<system-out>pulling count=1
+no trust policy covers 'ocx.sh/jqlang/jq'; installing 'ocx.sh/jqlang/jq:latest@sha256:913ff41f5e643a73c17a2e560e349d8eea255f50b293156e58da15b957baacae' without signature verification
+Downloading layer sha256:88ad916b0507 to /tmp/tmp.k10LhXXPcF/home/.ocx/temp/9c13e7a59201751a36e83176bff4a013
+warning: add `ocx.lock merge=union` to .gitattributes to avoid merge conflicts
+Binding  Group    Digest                                                                 
+jq       default  sha256:913ff41f5e643a73c17a2e560e349d8eea255f50b293156e58da15b957baacae
+-- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+CMake Error at cmake/ocx.cmake:1130 (message):
+  find_ocx: checking /tmp/tmp.k10LhXXPcF/work/ocx.toml against its lockfile
+  failed (exit 65): ocx --project /tmp/tmp.k10LhXXPcF/work/ocx.toml lock
+  --check
+
+  ocx.lock does not match ocx.toml; run `ocx lock` to update it
+
+  hint: run 'ocx lock' n...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="doc/guides-cross-build/foreign-paths" classname="doc/guides-cross-build/foreign-paths" time="4.37173" status="run">
+		<properties>
+			<property name="cmake_labels" value="docs"/>
+		</properties>
+		<system-out>pulling count=1
+no trust policy covers 'ocx.sh/jqlang/jq'; installing 'ocx.sh/jqlang/jq:latest@sha256:913ff41f5e643a73c17a2e560e349d8eea255f50b293156e58da15b957baacae' without signature verification
+Downloading layer sha256:88ad916b0507 to /tmp/tmp.yPd3Hc8oHg/home/.ocx/temp/9c13e7a59201751a36e83176bff4a013
+warning: add `ocx.lock merge=union` to .gitattributes to avoid merge conflicts
+Binding  Group    Digest                                                                 
+jq       default  sha256:913ff41f5e643a73c17a2e560e349d8eea255f50b293156e58da15b957baacae
+CMake Error at cmake/ocx.cmake:2452 (message):
+  find_ocx: ocx_project: PLATFORM is incompatible with BINS - foreign
+  binaries cannot execute on this host
+Call Stack (most recent call first):
+  CMakeLists.txt:10 (ocx_project)
+
+
+-- Configuring incomplete, errors occurred!
+-- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+-- windows/amd64 conten...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="doc/guides-find-package/find-program" classname="doc/guides-find-package/find-program" time="2.94094" status="run">
+		<properties>
+			<property name="cmake_labels" value="docs"/>
+		</properties>
+		<system-out>Refreshing tags for identifier 'ocx.sh/lychee/lychee:latest'.
+-- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+-- lychee_ROOT is /tmp/tmp.RreW8Zi0Nu/home/.ocx/packages/ocx.sh/sha256/fb/090cfaa91ba0fcfbe963185add1c72/content
+-- find_program found: LYCHEE_EXE-NOTFOUND
+-- Configuring done (2.4s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/tmp.RreW8Zi0Nu/work/build
+-- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+-- find_ocx: LYCHEE up to date (memoized)
+-- lychee_ROOT is /tmp/tmp.RreW8Zi0Nu/home/.ocx/packages/ocx.sh/sha256/fb/090cfaa91ba0fcfbe963185add1c72/content
+-- find_program found: LYCHEE_EXE-NOTFOUND
+-- with HINTS found: /tmp/tmp.RreW8Zi0Nu/home/.ocx/packages/ocx.sh/sha256/fb/090cfaa91ba0fcfbe963185add1c72/content/lychee
+-- Configuring done (0.0s)
+-- Generating d...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="doc/guides-mirror/bootstrap" classname="doc/guides-mirror/bootstrap" time="1.57" status="run">
+		<properties>
+			<property name="cmake_labels" value="docs"/>
+		</properties>
+		<system-out>-- find_ocx: downloading ocx 0.6.6 (x86_64-unknown-linux-musl) from https://github.com/ocx-sh/ocx/releases/download/v0.6.6/ocx-x86_64-unknown-linux-musl.tar.gz
+-- find_ocx:   version knob: OCX_INSTALL_VERSION (pin: 0.6.6); cache: /tmp/tmp.hIuG8GnLsG/home/.cache/find_ocx; opt out: OCX_BOOTSTRAP=OFF + OCX_EXECUTABLE
+CMake Error at cmake/ocx.cmake:1866 (file):
+  file DOWNLOAD cannot compute hash on failed download
+
+    status: [7;"Could not connect to server"]
+Call Stack (most recent call first):
+  CMakeLists.txt:10 (ocx_bootstrap)
+
+
+CMake Error at cmake/ocx.cmake:1879 (message):
+  find_ocx: download of
+  https://github.com/ocx-sh/ocx/releases/download/v0.6.6/ocx-x86_64-unknown-linux-musl.tar.gz
+  failed: "Could not connect to server"
+
+  hint: corporate networks - set OCX_INSTALL_MIRROR_URL (artifacts) and/or
+  OCX_INSTALL_DIST_URL (manifest); mirrors must allow anonymous read
+Call Stack (most recent call first):
+  CMakeLists.txt:10 (ocx_bootstrap)
+
+
+-- Configuring incomplete, errors occurred!
+-- find_ocx: downl...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="doc/guides-pin-and-freeze/floating-fatal" classname="doc/guides-pin-and-freeze/floating-fatal" time="2.10577" status="run">
+		<properties>
+			<property name="cmake_labels" value="docs"/>
+		</properties>
+		<system-out>-- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+CMake Error at cmake/ocx.cmake:2933 (message):
+  find_ocx: ocx_package jq: 'ocx.sh/jqlang/jq:latest' is floating and no
+  index snapshot is in effect - resolution is not reproducible
+
+  fix (pick one): commit a snapshot ('ocx --index .ocx index update
+  ocx.sh/jqlang/jq:latest' next to your CMakeLists, or set OCX_INDEX); pin
+  the image index digest with @sha256:; or accept drift explicitly with
+  -DOCX_ALLOW_FLOATING=ON
+Call Stack (most recent call first):
+  CMakeLists.txt:10 (ocx_package)
+
+
+-- Configuring incomplete, errors occurred!
+Refreshing tags for identifier 'ocx.sh/jqlang/jq:latest'.
+-- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+-- Configuring done (1.6s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/tmp.kBI...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="doc/guides-pin-and-freeze/frozen-offline" classname="doc/guides-pin-and-freeze/frozen-offline" time="2.99091" status="run">
+		<properties>
+			<property name="cmake_labels" value="docs"/>
+		</properties>
+		<system-out>Refreshing tags for identifier 'ocx.sh/jqlang/jq:latest'.
+-- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+-- Configuring done (2.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/tmp.wj0E247COU/work/build
+-- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+-- Configuring done (0.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/tmp.wj0E247COU/work/build
+true
+Built target check
+-- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+-- Configuring done (0.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/tmp.wj0E247COU/work/build
+true
+Built target check
+</system-out>
+	</testcase>
+	<testcase name="doc/guides-use-system-ocx/find-package-ocx" classname="doc/guides-use-system-ocx/find-package-ocx" time="0.760918" status="run">
+		<properties>
+			<property name="cmake_labels" value="docs"/>
+		</properties>
+		<system-out>CMake Error at /home/mherwig/.ocx/packages/ocx.sh/sha256/85/65e8b57e3f4cb1b8b6e9ce586072c4/content/share/cmake-3.31/Modules/FindPackageHandleStandardArgs.cmake:233 (message):
+  Could NOT find ocx (missing: OCX_EXECUTABLE)
+Call Stack (most recent call first):
+  /home/mherwig/.ocx/packages/ocx.sh/sha256/85/65e8b57e3f4cb1b8b6e9ce586072c4/content/share/cmake-3.31/Modules/FindPackageHandleStandardArgs.cmake:603 (_FPHSA_FAILURE_MESSAGE)
+  cmake/Findocx.cmake:171 (find_package_handle_standard_args)
+  CMakeLists.txt:8 (find_package)
+
+
+-- Configuring incomplete, errors occurred!
+-- find_ocx: downloading ocx 0.6.6 (x86_64-unknown-linux-musl) from https://github.com/ocx-sh/ocx/releases/download/v0.6.6/ocx-x86_64-unknown-linux-musl.tar.gz
+-- find_ocx:   version knob: OCX_INSTALL_VERSION (pin: 0.6.6); cache: /tmp/tmp.5meAoWLrMv/home/.cache/find_ocx; opt out: OCX_BOOTSTRAP=OFF + OCX_EXECUTABLE
+-- find_ocx: using bootstrapped ocx 0.6.6 (/tmp/tmp.5meAoWLrMv/home/.cache/find_ocx/0.6.6/x86_64-unknown-linux-musl/ocx)
+-- Found o...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="doc/tutorial/first-configure" classname="doc/tutorial/first-configure" time="2.10233" status="run">
+		<properties>
+			<property name="cmake_labels" value="docs"/>
+		</properties>
+		<system-out>pulling count=1
+no trust policy covers 'ocx.sh/jqlang/jq'; installing 'ocx.sh/jqlang/jq:latest@sha256:913ff41f5e643a73c17a2e560e349d8eea255f50b293156e58da15b957baacae' without signature verification
+Downloading layer sha256:88ad916b0507 to /tmp/tmp.6dHyPnNXD4/home/.ocx/temp/9c13e7a59201751a36e83176bff4a013
+warning: add `ocx.lock merge=union` to .gitattributes to avoid merge conflicts
+Binding  Group    Digest                                                                 
+jq       default  sha256:913ff41f5e643a73c17a2e560e349d8eea255f50b293156e58da15b957baacae
+-- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+-- Configuring done (0.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/tmp.6dHyPnNXD4/work/build
+jq-1.8.2
+Built target show_jq
+</system-out>
+	</testcase>
+	<testcase name="readme_check" classname="readme_check" time="0.0080433" status="run">
+		<properties/>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="hint_table" classname="hint_table" time="0.0105935" status="run">
+		<properties/>
+		<system-out>-- hint_table_check: ok (64;65;69;74;75;77;78;79;80;81;83;84;85;86;87)
+</system-out>
+	</testcase>
+</testsuite>

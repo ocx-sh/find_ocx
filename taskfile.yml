@@ -2,53 +2,103 @@
 version: "3"
 
 includes:
-  release: taskfiles/release.taskfile.yml
+  baseline:
+    taskfile: ./taskfiles/baseline.taskfile.yml
+    flatten: true
 
 env:
   # ninja comes from the composed ocx environment (ocx.toml) — dogfooding.
   CMAKE_GENERATOR: Ninja
 
 vars:
-  CMAKE: ocx exec -- cmake
-  CTEST: ocx exec -- ctest
+  CMAKE: ocx exec -g test -- cmake
+  CTEST: ocx exec -g test -- ctest
   BUILD: build
   # Ninja is single-config: the configuration is chosen at configure time and
   # ctest -C repeats it, so a test restricted by CONFIGURATIONS runs.
   CONFIG: Release
   # Zero tests is an error, a hung test is cut off.
   CTEST_ARGS: -C {{.CONFIG}} --output-on-failure --no-tests=error --timeout 900
-  GERSEMI: ocx exec -- uvx gersemi==0.29.2
+  GERSEMI: ocx exec -g lint -- uvx gersemi==0.29.2
 
 tasks:
   default:
     deps: [verify]
 
   verify:
-    desc: Full gate — lint, module tests, examples, site
+    desc: Full local gate, the same sequence CI runs
+    cmds:
+      - task: ci:lint
+      - task: ci:test
+      - task: ci:docs
+
+  # --- baseline ci:* entry points (verify-basic and verify-deep call these) ---
+
+  ci:lint:
+    desc: Lint and format checks
     cmds:
       - task: lint
+
+  ci:test:
+    desc: Module tests and example projects (JUnit XML goes to target/reports/junit/)
+    cmds:
       - task: test
       - task: test:examples
+
+  ci:build:
+    desc: Nothing to build - a CMake module ships as source (ocx.cmake, Findocx.cmake)
+    cmds:
+      - echo "nothing to build"
+
+  ci:docs:
+    desc: Site build and checks, then the Lighthouse gate
+    cmds:
       - task: site:check
+      # Lighthouse drives Playwright's Chromium; a CI runner needs its system libraries first.
+      - cmd: ocx exec -g docs -- pnpm --dir site exec playwright-core install-deps chromium
+        if: '[ -n "${CI:-}" ] && [ "$(uname)" = Linux ]'
+      - task: site:lighthouse
+
+  ci:deep:
+    desc: Deep tier (nightly, three OSes) - the module tests and examples against the live registry
+    cmds:
+      - task: ci:test
+
+  # --- release hooks, called by release:prepare (taskfiles/baseline.taskfile.yml) ---
+
+  release:bump-files:
+    desc: Stamp __OCX_MODULE_VERSION in ocx.cmake (VERSION=x.y.z); the release workflow requires tag == stamp
+    requires:
+      vars: [VERSION]
+    cmds:
+      - sed -i 's/^set(__OCX_MODULE_VERSION "[^"]*")/set(__OCX_MODULE_VERSION "{{.VERSION}}")/' ocx.cmake
+
+  release:validate:
+    desc: Fail unless ocx.cmake carries the stamp VERSION=x.y.z
+    requires:
+      vars: [VERSION]
+    cmds:
+      - grep -qx 'set(__OCX_MODULE_VERSION "{{.VERSION}}").*' ocx.cmake || { echo "ocx.cmake __OCX_MODULE_VERSION is not {{.VERSION}}" >&2; exit 1; }
 
   lint:
-    desc: gersemi + actionlint + license headers + links (repo docs, site pages, changelog)
+    desc: gersemi + actionlint on the example workflow + license headers + links (repo docs, site pages, changelog)
     cmds:
       # Tracked listfiles only: gersemi would descend into build trees.
       - >-
         git ls-files -z -- '*CMakeLists.txt' '*.cmake'
         | xargs -0 -r {{.GERSEMI}} --check
-      - ocx exec -- actionlint
-      - ocx exec -- actionlint examples/ci/github-actions.yml
-      - ocx exec -- hawkeye check
+      # The repository's own workflows are linted by workflows:lint (actionlint + zizmor).
+      - ocx exec -g lint -- actionlint examples/ci/github-actions.yml
+      - ocx exec -g lint -- hawkeye check
       # Config and the not-yet-deployed ocx.sh/integrations/cmake/ exclude: lychee.toml.
-      - ocx exec -- lychee README.md CONTRIBUTING.md SECURITY.md CHANGELOG.md 'site/pages/**/*.md'
+      - ocx exec -g lint -- lychee README.md CONTRIBUTING.md SECURITY.md CHANGELOG.md 'site/pages/**/*.md'
 
   test:
     desc: Harness — dogfooded CMake-version matrix via CTest
     cmds:
       - "{{.CMAKE}} -Werror=dev -DCMAKE_BUILD_TYPE={{.CONFIG}} -S . -B {{.BUILD}}"
-      - "{{.CTEST}} --test-dir {{.BUILD}} {{.CTEST_ARGS}}"
+      - mkdir -p target/reports/junit
+      - "{{.CTEST}} --test-dir {{.BUILD}} {{.CTEST_ARGS}} --output-junit {{toSlash .ROOT_DIR}}/target/reports/junit/ctest.xml"
 
   test:examples:
     desc: Example projects — configure, build, test
@@ -70,43 +120,43 @@ tasks:
     desc: Install the site's dependencies from the committed lockfile
     dir: site
     cmds:
-      - ocx exec -- pnpm install --frozen-lockfile
+      - ocx exec -g docs -- pnpm install --frozen-lockfile
 
   site:casts:
     desc: Record the docs terminal casts from site/casts/*.sh (real runs, sanitized, gitignored; Linux and macOS)
     dir: site
     cmds:
-      - ocx exec -g default -g casts -- node scripts/record-casts.mjs
+      - ocx exec -g test -g docs -- node scripts/record-casts.mjs
 
   site:build:
     desc: Build the Starlight site (ocx.sh/integrations/cmake/) from site/pages, the module rst blocks and the casts
     deps: [site:install, site:casts]
     dir: site
     cmds:
-      - ocx exec -- pnpm run build
+      - ocx exec -g docs -- pnpm run build
 
   site:check:
     desc: Build the site, test the scripts, check layout, anchors, sidebar and casts, run the docs-quality gate
     deps: [site:build]
     dir: site
     cmds:
-      - ocx exec -- pnpm run test
-      - ocx exec -- pnpm run check
+      - ocx exec -g docs -- pnpm run test
+      - ocx exec -g docs -- pnpm run check
 
   site:lighthouse:
     desc: Lighthouse (mobile, 100 in all four categories, budgets) over every built page under the base path
     deps: [site:build]
     dir: site
     cmds:
-      - ocx exec -- pnpm exec playwright-core install chromium
-      - ocx exec -- pnpm run lighthouse
+      - ocx exec -g docs -- pnpm exec playwright-core install chromium
+      - ocx exec -g docs -- pnpm run lighthouse
 
   site:dev:
     desc: Live site at http://localhost:4321/integrations/cmake/
     deps: [site:install, site:casts]
     dir: site
     cmds:
-      - ocx exec -- pnpm run dev
+      - ocx exec -g docs -- pnpm run dev
 
   dist:update:
     desc: Bump ocx - embedded dist.json snapshot, __OCX_PIN_VERSION and the setup-ocx CI pins, in lockstep

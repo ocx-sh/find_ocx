@@ -1,7 +1,8 @@
 # Seeded once by ocx-sh/conventions; this file belongs to the repo from here on.
-# verify-basic calls it as its `repo` job: put the repo-owned jobs that gate a pull request here.
-# A called workflow sees only the secrets it declares, so keep every secret the `repo_workflows` answer
-# lists declared under `on.workflow_call.secrets`.
+# verify-basic calls it as its `repo` job: the pull-request jobs the template does not run.
+# The template's own `test` job runs `task ci:test` on ubuntu; this file adds the macOS and Windows
+# test legs, the CMake 3.25 / 4.4 examples matrix on all three systems, and the offline job.
+# A called workflow sees only the secrets it declares: this repository passes none.
 name: basic-repo
 
 on:
@@ -9,10 +10,114 @@ on:
 
 permissions: {}
 
+# The mirror-cmake bundle picks NMake on Windows (needs a VS dev shell);
+# ninja is provisioned through ocx.toml (group test) - dogfooding all the way down.
+env:
+  CMAKE_GENERATOR: Ninja
+
 jobs:
-  repo:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup OCX
+        uses: ocx-sh/setup-ocx@25fa771f8572572dc64528db89560de68a163a0e # v1.4.0
+        with:
+          version: "0.6.6"
+          groups: default,test
+      - name: Dogfooded CMake-version matrix, 3.25 / 3.31 / 4.4 (live ocx.sh registry)
+        run: task test
+
+  # Each leg is a pinned CMake: 3.25 is the declared floor (PyPI wheel through
+  # ocx-provisioned uv), 4.4 comes from ocx.sh/kitware/cmake. The 3.31 line runs in the
+  # harness on all three systems, so the examples take the two ends. -Werror=dev serves
+  # 3.25; 4.4 spells the same gate -Werror=author. The list of examples equals
+  # task test:examples; tutorial is not here, the doc/tutorial__first-configure test builds it.
+  examples:
+    name: Example ${{ matrix.example }} (${{ matrix.os }}, CMake ${{ matrix.cmake.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        example: [project, package, frozen_index, find_package, cross_build, policy]
+        cmake:
+          - name: "3.25"
+            launch: "uvx --from cmake==3.25.2"
+            gate: "-Werror=dev"
+          - name: "4.4"
+            launch: "ocx package exec ocx.sh/kitware/cmake:4.4 --"
+            gate: "-Werror=author"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup OCX
+        uses: ocx-sh/setup-ocx@25fa771f8572572dc64528db89560de68a163a0e # v1.4.0
+        with:
+          version: "0.6.6"
+          groups: default,test
+      - name: Configure, build, test
+        shell: bash
+        env:
+          LAUNCH: ${{ matrix.cmake.launch }}
+          GATE: ${{ matrix.cmake.gate }}
+          EXAMPLE: ${{ matrix.example }}
+        run: |
+          read -ra launch <<< "$LAUNCH"
+          extra=()
+          # cross_build provisions linux/arm64 content through its toolchain file.
+          if [ "$EXAMPLE" = cross_build ]; then extra=(-DCMAKE_TOOLCHAIN_FILE=toolchain.cmake); fi
+          # OCX_BOOTSTRAP=ON: no-op for the include(ocx) examples, enables
+          # the bootstrap fallback for the find_package one.
+          ocx exec -g test -- "${launch[@]}" cmake "$GATE" -DCMAKE_BUILD_TYPE=Release \
+            -DOCX_PULL=ON -DOCX_BOOTSTRAP=ON "${extra[@]}" \
+            -S "examples/$EXAMPLE" -B build/example
+          ocx exec -g test -- "${launch[@]}" cmake --build build/example --config Release
+          ocx exec -g test -- "${launch[@]}" ctest --test-dir build/example -C Release \
+            --output-on-failure --no-tests=error --timeout 900
+
+  offline:
+    name: Offline determinism
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
-      - run: echo "no repo-owned basic jobs yet"
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup OCX
+        uses: ocx-sh/setup-ocx@25fa771f8572572dc64528db89560de68a163a0e # v1.4.0
+        with:
+          version: "0.6.6"
+          groups: default,test
+      - name: Warm configure (pulls everything)
+        run: ocx exec -g test -- cmake -Werror=dev -DOCX_PULL=ON -S . -B build/warm
+      - name: Offline configure in a fresh build dir (must succeed)
+        run: |
+          OCX_OFFLINE=1 ocx exec -g test -- cmake -Werror=dev -DOCX_PULL=ON -S . -B build/offline
+      - name: Offline configure against an empty store (must fail)
+        run: |
+          if OCX_HOME="$RUNNER_TEMP/empty-ocx-home" OCX_OFFLINE=1 \
+             ocx exec -g test -- cmake -Werror=dev -DOCX_PULL=ON -S . -B build/empty; then
+            echo "expected the offline configure against an empty store to fail" >&2
+            exit 1
+          fi
+          echo "offline failure mode OK"

@@ -26,6 +26,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
 
       - uses: ocx-sh/setup-ocx@25fa771f8572572dc64528db89560de68a163a0e # v1.4.0
         with:
@@ -33,7 +35,7 @@ jobs:
 
       # The docs live at https://ocx.sh/integrations/cmake/; this site only forwards the old URLs.
       - name: Write the forwarding stubs
-        run: ocx exec -- node site/scripts/stubs.mjs stubs
+        run: ocx exec -g docs -- node site/scripts/stubs.mjs stubs
 
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
         with:
