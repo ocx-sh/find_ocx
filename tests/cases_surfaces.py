@@ -858,4 +858,7 @@ def surf_prefix_deduplicated(t):
     t.conf(t.top_level())
     t.assert_ok()
     t.assert_out(f"PP|{d('pfx')};{d('link')}|")
-    cache_has(t, rf"^Python3_ROOT:PATH={re.escape(d('pfx'))}$")
+    # CMake before 4.4 does not resolve a Windows link in file(REAL_PATH): both rows stay (the documented limit).
+    major_minor = tuple(int(part) for part in t.cfg.cmake_version.split(".")[:2])
+    root = f"{d('pfx')};{d('link')}" if WINDOWS and major_minor < (4, 4) else d("pfx")
+    cache_has(t, rf"^Python3_ROOT:PATH={re.escape(root)}$")
