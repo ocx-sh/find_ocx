@@ -3,8 +3,9 @@
 
 """CTest entry of the module tests.
 
-  run.py list              one line per case: <name>|<once or per-cmake>|<skip reason on this OS>|<needs: warm, cold or none>
+  run.py list              one line per case: <name>|<once or per-cmake>|<skip reason on this OS>|<needs: warm, cold, fake or none, joined with +>
   run.py warm ...          fills the warm package store the cases of `needs warm` read (the CTest fixture setup)
+  run.py fake ...          compiles tests/ocxfake.c, the stand-in for ocx (the CTest fixture setup of the cases of `needs fake`)
   run.py run <case> ...    runs one case; exit 0 pass, 1 fail, 77 skipped (ctest SKIP_RETURN_CODE)
 
 Standard library only. Run it with `python -I`: it adds its own directory to sys.path.
@@ -36,6 +37,11 @@ def main():
     warm.add_argument("--canary", required=True)
     warm.add_argument("--store", required=True)
     warm.add_argument("--workdir", required=True)
+    fake = sub.add_parser("fake")
+    fake.add_argument("--canary", required=True)
+    fake.add_argument("--store", required=True)
+    fake.add_argument("--workdir", required=True)
+    fake.add_argument("--out", required=True)
     run = sub.add_parser("run")
     run.add_argument("name")
     run.add_argument("--cmake", required=True)
@@ -46,6 +52,7 @@ def main():
     run.add_argument("--workdir", required=True)
     run.add_argument("--label", required=True)
     run.add_argument("--warm")
+    run.add_argument("--fake")
     args = parser.parse_args()
 
     if args.command == "list":
@@ -56,6 +63,13 @@ def main():
 
     if args.command == "warm":
         problem = harness.build_warm_store(args.canary, args.store, args.workdir)
+        if problem:
+            print(problem)
+            return 1
+        return 0
+
+    if args.command == "fake":
+        problem = harness.build_fake(args.canary, args.store, args.workdir, args.out)
         if problem:
             print(problem)
             return 1

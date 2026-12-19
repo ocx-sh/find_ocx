@@ -96,10 +96,11 @@ endfunction()
 # scrubbed environment, so ctest -j is safe. A case that cannot run on this OS is registered
 # anyway: the driver exits 77 (ctest: skipped) and the reason is the test property
 # OCX_SKIP_REASON, so a platform gap is listed, never a silent pass.
-#   run.py prints <case>|<once or per-cmake>|<skip reason on this OS>|<needs: warm, cold or none>, one per line
+#   run.py prints <case>|<once or per-cmake>|<skip reason on this OS>|<needs: warm, cold, fake or none, joined with +>, one per line
 # A case that needs the warm package store requires the CTest fixture ocx_warm_store, which the test
 # warm_store/setup fills once per run inside the build tree; a case that downloads packages into a store
-# of its own ("cold") gets the longer limit of a first download on a CI runner.
+# of its own ("cold") gets the longer limit of a first download on a CI runner; a case that copies the stand-in for
+# ocx ("fake") requires the fixture ocx_fake_ocx, which the test fake_ocx/setup fills.
 function(ocx_add_python_cases versions)
   set(driver "${CMAKE_SOURCE_DIR}/tests/run.py")
   execute_process(
@@ -127,6 +128,25 @@ function(ocx_add_python_cases versions)
   set_tests_properties(
     warm_store/setup
     PROPERTIES FIXTURES_SETUP ocx_warm_store TIMEOUT ${OCX_TEST_WARM_TIMEOUT}
+  )
+  # The stand-in for ocx (tests/ocxfake.c) is compiled once per run, with the zig of the warm store.
+  set(fake_exe "${CMAKE_BINARY_DIR}/fake/ocxfake")
+  if(CMAKE_HOST_WIN32)
+    string(APPEND fake_exe ".exe")
+  endif()
+  add_test(
+    NAME fake_ocx/setup
+    COMMAND
+      "${OCX_TEST_PYTHON}" -I "${driver}" fake --canary "${OCX_TEST_OCX_CANARY}" --store
+      "${warm_store}" --workdir "${CMAKE_BINARY_DIR}/work" --out "${fake_exe}"
+  )
+  __ocx_test_props(fake_ocx/setup)
+  set_tests_properties(
+    fake_ocx/setup
+    PROPERTIES
+      FIXTURES_REQUIRED ocx_warm_store
+      FIXTURES_SETUP ocx_fake_ocx
+      TIMEOUT ${OCX_TEST_PACKAGE_TIMEOUT}
   )
   foreach(line IN LISTS lines)
     if("${line}" STREQUAL "")
@@ -164,16 +184,24 @@ function(ocx_add_python_cases versions)
           "${OCX_TEST_PYTHON}" -I "${driver}" run "${case_name}" --cmake "${cmake_bin}"
           --cmake-version "${label_MAJOR_MINOR}" --canary "${OCX_TEST_OCX_CANARY}" --previous
           "${OCX_TEST_OCX_PREVIOUS}" --ninja "${OCX_TEST_NINJA}" --workdir
-          "${CMAKE_BINARY_DIR}/work" --label "${label}" --warm "${warm_store}"
+          "${CMAKE_BINARY_DIR}/work" --label "${label}" --warm "${warm_store}" --fake "${fake_exe}"
       )
       __ocx_test_props(${name})
       set_tests_properties(${name} PROPERTIES SKIP_RETURN_CODE 77)
-      if(needs STREQUAL "warm")
-        set_tests_properties(
-          ${name}
-          PROPERTIES FIXTURES_REQUIRED ocx_warm_store TIMEOUT ${OCX_TEST_PACKAGE_TIMEOUT}
-        )
-      elseif(needs STREQUAL "cold")
+      string(REPLACE "+" ";" needs_list "${needs}")
+      set(fixtures "")
+      if("warm" IN_LIST needs_list)
+        list(APPEND fixtures ocx_warm_store)
+      endif()
+      if("fake" IN_LIST needs_list)
+        list(APPEND fixtures ocx_fake_ocx)
+      endif()
+      if(fixtures)
+        set_tests_properties(${name} PROPERTIES FIXTURES_REQUIRED "${fixtures}")
+      endif()
+      if("warm" IN_LIST needs_list)
+        set_tests_properties(${name} PROPERTIES TIMEOUT ${OCX_TEST_PACKAGE_TIMEOUT})
+      elseif("cold" IN_LIST needs_list)
         set_tests_properties(${name} PROPERTIES TIMEOUT ${OCX_TEST_COLD_TIMEOUT})
       endif()
       if(NOT "${skip_reason}" STREQUAL "")

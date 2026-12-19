@@ -71,8 +71,9 @@ class Skip(Exception):
 def case(*, server=False, once=False, skip=None, name=None, needs=""):
     """Registers a case. `once`: runs once per ctest run, not once per CMake binary.
     `skip`: {"windows": reason, ...} for the platforms the case cannot run on.
-    `needs`: "warm" (the case reads the warm package store, a CTest fixture) or "cold" (it downloads
-    packages into a store of its own, so CTest gives it a longer limit)."""
+    `needs`: "warm" (the case reads the warm package store, a CTest fixture), "cold" (it downloads
+    packages into a store of its own, so CTest gives it a longer limit), "fake" (it copies the compiled ocx
+    stand-in, a CTest fixture); joined with "+"."""
 
     def wrap(fn):
         CASES.append(
@@ -134,6 +135,7 @@ class Config:
         self.label = args.label
         self.cmake_version = args.cmake_version or ""
         self.warm = posix(args.warm) if getattr(args, "warm", None) else None
+        self.fake = posix(args.fake) if getattr(args, "fake", None) else None
         self.keep = bool(os.environ.get("OCX_TEST_KEEP"))
         self.module = posix(REPO / "ocx.cmake")
         self.canary_doc = None
@@ -511,7 +513,7 @@ class Fixture:
 class T:
     """One test: its directory, its environment, configure and script runs, and the assertions."""
 
-    def __init__(self, cfg, name):
+    def __init__(self, cfg, name, needs=""):
         self.cfg = cfg
         self.name = name
         self.dir = (cfg.workroot / f"{name}-{cfg.label}").resolve()
@@ -545,7 +547,8 @@ class T:
         self.ocx_home = None
         self.python = posix(sys.executable)
         self.allowed_warnings = []
-        self.wrapped = False
+        self.answers = 0
+        self.needs = needs.split("+")
         self.norm_slashes = False
         self.brc = None
         self.bout = self.berr = ""
@@ -583,11 +586,35 @@ class T:
             path.chmod(mode)
         return posix(path)
 
-    def fake(self, rel, body):
-        """A shell script that stands in for ocx. A script cannot stand in for an .exe, so Windows skips."""
-        if WINDOWS:
-            raise Skip("a shell script cannot stand in for ocx.exe, and no portable fake binary exists on Windows")
-        return self.write(rel, f"#!/bin/sh\n{body}\n", mode=0o755)
+    def stand_in(self, rel, *, log=None, envlog=False, marker=None, forward=None, rules=()):
+        """Copies the compiled stand-in (tests/ocxfake.c) to <dir>/<rel> (.exe on Windows) with its <path>.conf
+        beside it, and returns the path. `rules`: (glob over the joined arguments, answer) pairs, see `answer`."""
+        if "fake" not in self.needs:
+            raise RuntimeError("a case that copies the stand-in declares needs='fake' (a CTest fixture builds it first)")
+        if not self.cfg.fake or not Path(self.cfg.fake).is_file():
+            raise RuntimeError(f"the stand-in executable is missing ({self.cfg.fake}); run the fake_ocx/setup fixture first")
+        if WINDOWS and not rel.endswith(".exe"):
+            rel += ".exe"
+        path = self.dir / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(self.cfg.fake, path)
+        lines = []
+        if log:
+            lines.append(f"log={log}")
+        if envlog:
+            lines.append("envlog=1")
+        if marker:
+            lines.append(f"marker={marker}")
+        if forward:
+            lines.append(f"forward={forward}")
+        for glob, (out, err, code, sleep) in rules:
+            lines.append(f"rule={glob}\t{out}\t{err}\t{code}\t{sleep}")
+        Path(str(path) + ".conf").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+        return posix(path)
+
+    def fake(self, rel, stdout="", stderr="", code=0, marker=None):
+        """A stand-in for ocx that answers every call with fixed text and an exit code (and creates `marker`)."""
+        return self.stand_in(rel, marker=marker, rules=[("*", self.answer(stdout, stderr, code))])
 
     def sha(self, path):
         return sha256_file(path)
@@ -930,39 +957,23 @@ class T:
     def digest_of(self, fixture, binding):
         return self.pkg_id(fixture, binding).split("@", 1)[1]
 
-    # --- a stand-in for ocx: a POSIX shell script that logs, intercepts and forwards to the canary ---
-    def wrap(self, *, log=False, envlog=False, on=(), name="ocxw", optional=False):
+    # --- a stand-in for ocx that logs, intercepts and forwards to the canary ---
+    def wrap(self, *, log=False, envlog=False, on=(), name="ocxw"):
         """Makes <dir>/<name> and points self.ocx at it. `log`: argv per call to <dir>/ocx.log; `envlog`: also the
-        OCX_ variables (CALL and ENV lines). `on`: (shell case pattern for "$*", shell body) pairs answered
-        instead of the canary. A shell script cannot stand in for ocx.exe, so Windows skips, unless `optional`: the
-        case then runs there with `t.wrapped` false, and its assertions on the logged calls stay out."""
-        self.wrapped = not WINDOWS
-        if WINDOWS:
-            if optional:
-                return None
-            raise Skip("a shell script cannot stand in for ocx.exe, and no portable fake binary exists on Windows")
-        logfile = f"{self.dir}/ocx.log".replace("\\", "/")
-        lines = ["#!/bin/sh"]
-        if envlog:
-            lines.append(f"printf 'CALL: %s\\n' \"$*\" >> '{logfile}'")
-            lines.append(f"printf 'ENV: %s\\n' \"$(env | grep '^OCX_' | grep -v '^OCX_HOME=' | sort | tr '\\n' ' ')\" >> '{logfile}'")
-        elif log:
-            lines.append(f"printf '%s\\n' \"$*\" >> '{logfile}'")
-        if on:
-            lines.append('case "$*" in')
-            for pattern, body in on:
-                lines.append(f"  {pattern}) {body} ;;")
-            lines.append("esac")
-        lines.append(f"exec '{self.canary}' \"$@\"")
-        path = self.write(name, "\n".join(lines) + "\n", mode=0o755)
+        OCX_ variables (CALL and ENV lines). `on`: (glob over the joined arguments, answer) pairs, answered instead
+        of the canary; every other call goes to the canary with the same arguments and streams."""
         (self.dir / "ocx.log").write_text("", encoding="utf-8")
+        path = self.stand_in(name, log=posix(self.dir / "ocx.log") if log or envlog else None, envlog=envlog, forward=self.canary, rules=on)
         self.ocx = path
         return path
 
-    def answer(self, stdout="", stderr="", code=0):
-        """Shell body that prints fixed text and exits: for wrap(on=...)."""
-        out, err = self.write("answer.out", stdout), self.write("answer.err", stderr + ("\n" if stderr else ""))
-        return f"cat '{out}'; cat '{err}' >&2; exit {code}"
+    def answer(self, stdout="", stderr="", code=0, *, out_file=None, sleep=0):
+        """What a stand-in rule does: print the text (or copy `out_file`, read at call time) to stdout, the
+        stderr text to stderr, wait `sleep` seconds first, exit with `code`."""
+        self.answers += 1
+        out = out_file or self.write(f"answer{self.answers}.out", stdout)
+        err = self.write(f"answer{self.answers}.err", stderr + ("\n" if stderr else ""))
+        return (out, err, code, sleep)
 
     def log_lines(self):
         path = self.dir / "ocx.log"
@@ -991,12 +1002,8 @@ class T:
 WARM_PROJECTS = (("basic", ("default", "extra")), ("pipx", ("default",)), ("surf", ("toolchain", "deps")))
 
 
-def build_warm_store(canary, store, workroot):
-    """Fills <store> with the packages of the fixture projects through `ocx pull`; returns an error text or ''.
-    Runs in a scratch directory and a scrubbed environment, so the user's own store gains nothing."""
-    work = Path(workroot).resolve() / "warm-work"
-    shutil.rmtree(work, ignore_errors=True)
-    work.mkdir(parents=True)
+def scratch_env(work, store):
+    """A scrubbed environment whose home and OCX_HOME are scratch: the user's own store gains nothing."""
     env = {
         "PATH": os.pathsep.join(system_path()),
         "HOME": str(work / "home"),
@@ -1005,6 +1012,7 @@ def build_warm_store(canary, store, workroot):
         "OCX_NO_UPDATE_CHECK": "1",
         "OCX_SELF_UPDATE": "manual",
         "OCX_NO_CONFIG_REFRESH": "1",
+        "ZIG_GLOBAL_CACHE_DIR": str(work / "zigcache"),
     }
     for key in KEPT_WINDOWS:
         if key in os.environ:
@@ -1012,8 +1020,18 @@ def build_warm_store(canary, store, workroot):
     if WINDOWS:
         env["USERPROFILE"] = env["HOME"]
         env["LOCALAPPDATA"] = str(work / "home" / "AppData" / "Local")
-    Path(env["HOME"]).mkdir()
+    Path(env["HOME"]).mkdir(parents=True, exist_ok=True)
     Path(store).mkdir(parents=True, exist_ok=True)
+    return env
+
+
+def build_warm_store(canary, store, workroot):
+    """Fills <store> with the packages of the fixture projects through `ocx pull`; returns an error text or ''.
+    Runs in a scratch directory and a scrubbed environment, so the user's own store gains nothing."""
+    work = Path(workroot).resolve() / "warm-work"
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True)
+    env = scratch_env(work, store)
     for name, groups in WARM_PROJECTS:
         shutil.copytree(HERE / "fixtures" / "projects" / name, work / name)
         cmd = [canary, "--project", str(work / name), "pull"]
@@ -1028,13 +1046,37 @@ def build_warm_store(canary, store, workroot):
     return ""
 
 
+def build_fake(canary, store, workroot, out):
+    """Compiles tests/ocxfake.c to <out>; returns an error text or ''. macOS uses the system cc (zig 0.15.2 cannot
+    link there); every other system uses the zig of the warm store, through `ocx exec` in a scratch directory."""
+    out = Path(out).resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    source = str(HERE / "ocxfake.c")
+    work = Path(workroot).resolve() / "fake-work"
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True)
+    env = scratch_env(work, store)
+    if MACOS:
+        cmd = ["cc", "-O1", "-o", str(out), source]
+    else:
+        shutil.copytree(HERE / "fixtures" / "projects" / "surf", work / "surf")
+        cmd = [canary, "--project", str(work / "surf" / "ocx.toml"), "exec", "-g", "toolchain", "--", "zig", "cc", "-O1", "-o", str(out), source]
+        if WINDOWS:
+            cmd.append("-lshell32")
+    result = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=600)
+    if result.returncode != 0 or not out.is_file():
+        return f"compiling the ocx stand-in failed ({result.returncode}): {' '.join(cmd)}\n{result.stdout}\n{result.stderr}"
+    shutil.rmtree(work, ignore_errors=True)
+    return ""
+
+
 def run_case(entry, cfg):
     """Runs one registered case; returns (status, text) with status pass, skip or fail."""
     platform_skip = entry["skip"].get(OS_NAME)
     if platform_skip:
         return "skip", platform_skip
-    t = T(cfg, entry["name"])
-    if entry["needs"] == "warm":
+    t = T(cfg, entry["name"], entry["needs"])
+    if "warm" in entry["needs"].split("+"):
         warm = Path(cfg.warm) if cfg.warm else None
         if warm is None or not any((warm / "packages").glob("*")):
             return "fail", f"the warm store is missing or empty ({cfg.warm}); run the warm_store/setup fixture first"
@@ -1065,4 +1107,4 @@ def run_case(entry, cfg):
 
 
 # stat is imported for cases that read file modes.
-__all__ = ["build_warm_store", "case", "T", "Skip", "Config", "run_case", "CASES", "EXE", "WINDOWS", "MACOS", "LINUX", "OS_NAME", "stat", "posix", "host_target", "other_target", "sha256_file", "sha256_bytes", "REPO", "HERE"]
+__all__ = ["build_warm_store", "build_fake", "case", "T", "Skip", "Config", "run_case", "CASES", "EXE", "WINDOWS", "MACOS", "LINUX", "OS_NAME", "stat", "posix", "host_target", "other_target", "sha256_file", "sha256_bytes", "REPO", "HERE"]
