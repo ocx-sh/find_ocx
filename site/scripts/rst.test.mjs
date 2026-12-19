@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { toMarkdown } from './rst.mjs';
+import { outline, section, toMarkdown } from './rst.mjs';
 
 const ctx = {
   commands: new Set(['ocx_project', 'ocx_index']),
@@ -110,4 +110,15 @@ test('unknown constructs fail loudly', () => {
   assert.throws(() => md('.. versionadded:: soon\n'), /needs a version/);
   assert.throws(() => md('Title\n=====\n'), /unexpected heading/);
   assert.throws(() => md('Long title here\n^^^^\n'), /underline too short/);
+});
+
+test('outline and section: nested headings, entries left out, a level-2 section promoted to open a page', () => {
+  const block = ['T', '---', '', 'One', '^^^', '', 'intro', '', '.. command:: c', '', '  Lead.', '', 'Sub', '"""', '', 'sub text', '', 'Two', '^^^', '', 'two text'].join('\n');
+  const nodes = outline(block);
+  assert.deepEqual(nodes.filter((n) => n.kind === 'heading').map((n) => [n.title, n.level]), [['T', 0], ['One', 1], ['Sub', 2], ['Two', 1]]);
+  assert.deepEqual(section(nodes, 'One'), ['One', '^^^', '', 'intro', '', 'Sub', '"""', '', 'sub text']);
+  assert.deepEqual(section(nodes, 'One', { own: true, heading: false }), ['intro']);
+  assert.deepEqual(section(nodes, 'Sub'), ['Sub', '^^^', '', 'sub text']);
+  assert.throws(() => section(nodes, 'Nope'), /no section "Nope"/);
+  assert.match(toMarkdown(section(nodes, 'One').join('\n'), { ...ctx, scope: undefined, depth: 1 }), /^## One \{#one\}\n\nintro\n\n### Sub \{#sub\}/);
 });

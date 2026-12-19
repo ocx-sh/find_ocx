@@ -10,7 +10,7 @@ set -euo pipefail
 
 # region setup
 mkdir cmake
-cp "$FIND_OCX_ROOT/site/legacy/Findocx.cmake" "$FIND_OCX_ROOT/site/legacy/ocx.cmake" cmake/
+cp "$FIND_OCX_ROOT/Findocx.cmake" "$FIND_OCX_ROOT/ocx.cmake" cmake/
 cp "$FIND_OCX_ROOT/site/casts/fixtures/guides-pin-and-freeze__floating-fatal"/* .
 PATH="$(dirname "$CAST_OCX"):$PATH"
 # endregion setup

@@ -6,7 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join, posix, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { entries, inline, rstBlocks, slug, toMarkdown } from './rst.mjs';
+import { entries, inline, outline, rstBlocks, section, slug, toMarkdown } from './rst.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const BASE = '/integrations/cmake/';
@@ -14,17 +14,12 @@ const SOURCE = 'https://github.com/ocx-sh/find_ocx/blob/main/';
 // One page per command: a command's signatures, options and examples alone fill a content page's DOM and HTML budgets.
 const commandUrl = (name) => `${BASE}reference/commands/${name}/`;
 const URLS = { command: commandUrl, variable: `${BASE}reference/variables/` };
-// Result variables written `OCX_<NAME>_RUN` in the prose are documented as part of ocx_project.
-const ALIASES = { 'OCX_<NAME>_RUN': commandUrl('ocx_project') };
 
-// The reference pages still describe the 0.6 module, kept as site/legacy/ until the docs package rewrites them
-// from the 1.0 module's own rst blocks (then LEGACY becomes '' and site/legacy/ is deleted).
-const LEGACY = 'site/legacy/';
 // Generated pages edit their source, not the page stub.
 const EDIT_URLS = {
-  'reference/commands.md': `${SOURCE}${LEGACY}ocx.cmake`,
-  'reference/variables.md': `${SOURCE}${LEGACY}ocx.cmake`,
-  'reference/findocx.md': `${SOURCE}${LEGACY}Findocx.cmake`,
+  'reference/commands.md': `${SOURCE}ocx.cmake`,
+  'reference/variables.md': `${SOURCE}ocx.cmake`,
+  'reference/findocx.md': `${SOURCE}Findocx.cmake`,
 };
 /** Pages whose body is generated from the modules: the docs gate ratchets these instead of failing on them. */
 export const GENERATED = Object.keys(EDIT_URLS);
@@ -38,12 +33,13 @@ const langOf = (path) => (basename(path) === 'CMakeLists.txt' ? 'cmake' : (LANGS
 
 export function load(root = ROOT) {
   const rd = (rel) => readFileSync(join(root, rel), 'utf8');
-  const modules = ['ocx.cmake', 'Findocx.cmake'].map((f) => ({ file: f, blocks: rstBlocks(rd(LEGACY + f)) }));
+  const modules = ['ocx.cmake', 'Findocx.cmake'].map((f) => ({ file: f, blocks: rstBlocks(rd(f)) }));
   const all = modules.flatMap((m) => m.blocks.flatMap((b) => entries(b)));
   return {
     rd,
     exists: (rel) => existsSync(join(root, rel)),
     modules,
+    nodes: outline(modules[0].blocks[0]),
     commands: all.filter((e) => e.kind === 'command'),
     variables: all.filter((e) => e.kind === 'variable'),
   };
@@ -99,13 +95,13 @@ export function expander(src) {
     commands: new Set(src.commands.map((c) => c.name)),
     variables: new Set(src.variables.map((v) => v.name)),
     urls: URLS,
-    aliases: ALIASES,
     lang: 'cmake',
   };
   const md = (lines, extra) => toMarkdown(lines.join('\n'), { ...ctx, ...extra });
   /** The first sentence of a command's text, as markdown. */
   const summary = (c) => {
     const first = c.lines.join('\n').split(/\n\s*\n/)[0].replace(/\s+/g, ' ').trim();
+    if (first.startsWith('..')) throw new Error(`cmake: ${c.name} needs a lead sentence before its first directive`);
     return inline(first.match(/^.+?\.(?=\s|$)/)?.[0] ?? first, ctx);
   };
   const casts = new Set();
@@ -134,30 +130,30 @@ export function expander(src) {
       // Explicit ids (DOC-NAV-07): pages link to these headings by name.
       const head = (name) => `## ${name} {#${slug(name)}}`;
       if (arg === 'commands') {
-        // The module overview (first block), then a list of the command pages.
-        // A reference in the overview (the synopsis links every signature) points into the command's own page.
-        const targets = new Map();
-        for (const c of src.commands) {
-          const own = new Map([[c.name.toLowerCase(), slug(c.name)]]);
-          md(c.lines, { scope: c.name, depth: 1, targets: own, collect: true });
-          for (const [k, id] of own) targets.set(k, id === slug(c.name) ? commandUrl(c.name) : `${commandUrl(c.name)}#${id}`);
+        // The overview, then the commands under the module's own section headings.
+        const groups = [];
+        for (const n of src.nodes) {
+          if (n.kind === 'heading' && n.level === 1) groups.push({ title: n.title, commands: [] });
+          else if (n.kind === 'command') groups.at(-1)?.commands.push(n);
         }
-        const list = src.commands.map((c) => `- [\`${c.name}\`](${commandUrl(c.name)}): ${summary(c)}`);
-        return `${md(body(entries(src.modules[0].blocks[0])[0].lines), { depth: 1, targets })}\n\n${head('Commands')}\n\n${list.join('\n')}`;
+        const list = groups
+          .filter((g) => g.commands.length)
+          .map((g) => `${head(inline(g.title, ctx))}\n\n${g.commands.map((c) => `- [\`${c.name}\`](${commandUrl(c.name)}): ${summary(c)}`).join('\n')}`);
+        return `${md(section(src.nodes, 'Overview', { own: true }), { depth: 1 })}\n\n${list.join('\n\n')}`;
       }
       const one = arg.match(/^command (\S+)$/);
       if (one) {
         const c = src.commands.find((e) => e.name === one[1]);
         if (!c) throw new Error(`cmake: no command ${one[1]}`);
-        return `${md(c.lines, { scope: c.name, depth: 1 })}\n\nAll commands are listed in the [command reference](${BASE}reference/commands/).`;
+        return md(c.lines, { scope: c.name, depth: 1 });
       }
+      // `section <title>`: the module's section with its subsections; `own <title>`: its heading and its own text;
+      // `intro <title>`: its own text alone.
+      const part = arg.match(/^(section|own|intro) (.+)$/);
+      if (part) return md(section(src.nodes, part[2], { own: part[1] !== 'section', heading: part[1] !== 'intro' }), { depth: 1 });
       if (arg === 'variables') {
-        // The blocks with `.. variable::` entries: opening text, the variables, then the closing text (each with its own headings).
-        const blocks = src.modules[0].blocks.filter((b) => /^\.\. variable:: /m.test(b));
-        return blocks
-          .flatMap((b) => entries(b))
-          .map((e, i) => (e.kind === 'variable' ? `${head(e.name)}\n\n${md(e.lines, { scope: e.name })}` : md(i === 0 ? body(e.lines) : e.lines, { depth: 1 })))
-          .join('\n\n');
+        const intro = md(section(src.nodes, 'Variables', { own: true, heading: false }), { depth: 1 });
+        return [intro, ...src.variables.map((v) => `${head(v.name)}\n\n${md(v.lines, { scope: v.name })}`)].join('\n\n');
       }
       if (arg === 'findocx') return entries(src.modules[1].blocks[0]).map((e) => md(body(e.lines), { depth: 1 })).join('\n\n');
       throw new Error(`cmake: unknown part ${arg}`);
@@ -218,7 +214,7 @@ function dropTitleH1(body, title) {
 }
 
 export function frontMatter(text, rel) {
-  const editUrl = EDIT_URLS[rel] ?? (isGenerated(rel) ? `${SOURCE}${LEGACY}ocx.cmake` : `${SOURCE}site/pages/${rel}`);
+  const editUrl = EDIT_URLS[rel] ?? (isGenerated(rel) ? `${SOURCE}ocx.cmake` : `${SOURCE}site/pages/${rel}`);
   if (text.startsWith('---\n')) {
     const end = text.indexOf('\n---\n', 3);
     if (end < 0) throw new Error(`${rel}: front matter is not closed`);

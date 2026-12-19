@@ -21,30 +21,41 @@ function fake(files) {
 
 const CAST = (doc) => `#!/usr/bin/env bash\n# cast: true\n# doc: ${doc}\n# title: First configure\n# region cast\ncmake -S . -B build\n# endregion cast\n`;
 
-test('module blocks yield 6 commands and 15 variables', () => {
-  assert.deepEqual(src.commands.map((c) => c.name), ['ocx_policy', 'ocx_bootstrap', 'ocx_project', 'ocx_package', 'ocx_index', 'ocx_self_update']);
-  assert.equal(src.variables.length, 15);
+test('module blocks yield 9 commands and every variable with a name', () => {
+  assert.deepEqual(
+    src.commands.map((c) => c.name),
+    ['ocx_bootstrap', 'ocx_project', 'ocx_package', 'ocx_policy', 'ocx_get_run', 'ocx_toolchain', 'ocx_dependency_provider', 'ocx_provide_dependency', 'ocx_self_update'],
+  );
+  for (const v of ['OCX_BINARY_PIN', 'OCX_NO_CONSENT', 'OCX_NO_UPDATE_CHECK', 'OCX_SELF_UPDATE', 'OCX_NO_CONFIG_REFRESH', 'OCX_EXTRA_CA_CERTS']) assert.ok(src.variables.some((e) => e.name === v), v);
+  assert.ok(src.variables.every((v) => v.lines.length), 'a variable entry has a description of its own');
 });
 
-test('reference pages convert; each command has a page of its own and the commands page lists them', () => {
+test('reference pages convert; each command has a page of its own and the commands page lists them under the module sections', () => {
   const cmds = expand('<!-- cmake: commands -->', 't').text;
   for (const c of src.commands) {
-    assert.match(cmds, new RegExp(`^- \\[\`${c.name}\`\\]\\(/integrations/cmake/reference/commands/${c.name}/\\): `, 'm'));
+    assert.match(cmds, new RegExp(`^- \\[\`${c.name}\`\\]\\(/integrations/cmake/reference/commands/${c.name}/\\): [A-Z]`, 'm'));
     assert.doesNotMatch(cmds, new RegExp(`^## ${c.name} `, 'm'));
   }
-  const index = expand('<!-- cmake: command ocx_index -->', 't').text;
-  assert.match(index, /^## FIND \{#ocx_\w+-find\}$/m);
+  assert.match(cmds, /^## Install the CLI \{#install-the-cli\}$/m);
+  assert.match(cmds, /^## Tools and dependencies before `project\(\)` \{#tools-and-dependencies-before-project\}$/m);
   assert.throws(() => expand('<!-- cmake: command nope -->', 't'), /no command nope/);
   const vars = expand('<!-- cmake: variables -->', 't').text;
   for (const v of src.variables) assert.match(vars, new RegExp(`^## ${v.name} \\{#${v.name.toLowerCase()}\\}$`, 'm'));
   assert.doesNotMatch(expand('<!-- cmake: findocx -->', 't').text, /^Findocx$/m);
 });
 
-test('the commands page opens with the module synopsis, and a single-form command has no sub-heading', () => {
-  const cmds = expand('<!-- cmake: commands -->', 't').text;
-  assert.ok(cmds.indexOf('## Synopsis {#synopsis}') < cmds.indexOf('## Commands {#commands}'));
-  assert.match(cmds, /^  ocx_project\(\[NAME <name>\]/m);
-  for (const c of src.commands.filter((c) => c.name !== 'ocx_index')) assert.doesNotMatch(expand(`<!-- cmake: command ${c.name} -->`, 't').text, new RegExp(`^## ${c.name} `, 'm'));
+test('sections: a command page takes the sections it names; the entries of other pages stay out', () => {
+  const run = expand('<!-- cmake: section The run form -->', 't').text;
+  assert.match(run, /^## The run form \{#the-run-form\}$/m);
+  assert.match(run, /OCX_NO_CONSENT/); // the paragraph after the ocx_get_run entry belongs to the section
+  assert.doesNotMatch(run, /ocx_get_run\(<out-var>/);
+  assert.doesNotMatch(run, /^## ROOT/m);
+  const own = expand('<!-- cmake: own Run the tools of a project or a package -->', 't').text;
+  assert.match(own, /^## Run the tools of a project or a package \{#/m);
+  assert.doesNotMatch(own, /The run form/);
+  assert.doesNotMatch(expand('<!-- cmake: intro Run the tools of a project or a package -->', 't').text, /^## /m);
+  assert.throws(() => expand('<!-- cmake: section No such heading -->', 't'), /no section "No such heading"/);
+  for (const c of src.commands) assert.match(expand(`<!-- cmake: command ${c.name} -->`, 't').text, /^```cmake\n\w+\(/m);
 });
 
 test('rst constructs', () => {

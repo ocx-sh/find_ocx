@@ -18,8 +18,7 @@ const check = (page, wanted) => {
   for (const n of wanted) if (!built.has(slug(n))) (bad++, console.error(`${page}: anchor #${slug(n)} (${n}) missing from dist`));
   console.log(`${page}: ${wanted.length} anchors in the sources, ${wanted.filter((n) => built.has(slug(n))).length} in dist`);
 };
-// The reference pages are generated from the 0.6 module kept in site/legacy/ (see port-docs.mjs LEGACY).
-const all = names('site/legacy/ocx.cmake');
+const all = names('ocx.cmake');
 // Each command has a page of its own, `reference/commands/<name>/`; its title is the page's h1, so the page itself is the anchor.
 const commands = all.filter((e) => e.kind === 'command').map((e) => e.name);
 for (const n of commands) if (!existsSync(new URL(`../dist/reference/commands/${n}/index.html`, import.meta.url))) (bad++, console.error(`commands: no page for ${n} in dist`));

@@ -12,7 +12,7 @@ set -euo pipefail
 
 # region setup
 mkdir cmake
-cp "$FIND_OCX_ROOT/site/legacy/Findocx.cmake" "$FIND_OCX_ROOT/site/legacy/ocx.cmake" cmake/
+cp "$FIND_OCX_ROOT/Findocx.cmake" "$FIND_OCX_ROOT/ocx.cmake" cmake/
 cp "$FIND_OCX_ROOT/site/casts/fixtures/guides-mirror__bootstrap"/* .
 mkdir "$CAST_TMP/mirror"
 python3 "$FIND_OCX_ROOT/site/scripts/make-cast-mirror.py" cmake/ocx.cmake "$CAST_TMP/mirror"

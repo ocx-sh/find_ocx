@@ -215,7 +215,7 @@ export function render(lines, ctx) {
       out.push('');
       continue;
     }
-    const under = lines[i + 1]?.match(/^([\^~])\1{2,}$/);
+    const under = lines[i + 1]?.match(/^([\^~"])\1{2,}$/);
     if (under && ind(line) === 0) {
       const title = line.trim();
       if (under[0].length < title.length) throw new Error(`rst: heading underline too short for "${title}"`);
@@ -223,7 +223,7 @@ export function render(lines, ctx) {
       i += 2;
       continue;
     }
-    if (lines[i + 1] && /^([-=~^])\1{2,}$/.test(lines[i + 1])) throw new Error(`rst: unexpected heading "${line}"`);
+    if (lines[i + 1] && /^([-=~^"])\1{2,}$/.test(lines[i + 1])) throw new Error(`rst: unexpected heading "${line}"`);
     if (lines[i + 1]?.trim() && ind(lines[i + 1]) > 0) {
       // definition list item: term, then its indented definition
       const def = [];
@@ -289,4 +289,53 @@ export function entries(block) {
   }
   flush();
   return out;
+}
+
+const UNDERLINE = /^([-=^"~])\1{2,}$/;
+const LEVEL = { '-': 0, '=': 0, '^': 1, '"': 2, '~': 2 };
+
+/** The block as ordered nodes: `{kind:'heading', title, level, mark}` (`-` is level 0, `^` 1, `"` 2), `{kind:'text', lines}` and the `.. command::`/`.. variable::` entries. */
+export function outline(block) {
+  const out = [];
+  for (const e of entries(block)) {
+    if (e.kind !== 'text') {
+      out.push(e);
+      continue;
+    }
+    let buf = [];
+    const flush = () => {
+      if (trimBlank(buf).length) out.push({ kind: 'text', lines: trimBlank(buf) });
+      buf = [];
+    };
+    for (let i = 0; i < e.lines.length; i++) {
+      const mark = e.lines[i + 1]?.match(UNDERLINE)?.[1];
+      if (mark && e.lines[i].trim() && !ind(e.lines[i])) {
+        flush();
+        out.push({ kind: 'heading', title: e.lines[i].trim(), level: LEVEL[mark], mark });
+        i++;
+      } else buf.push(e.lines[i]);
+    }
+    flush();
+  }
+  return out;
+}
+
+/**
+ * The rst lines of the section `title`, its text only: the `.. command::` and `.. variable::` entries inside it
+ * have pages of their own. `own` stops at the next heading of any level, `heading` keeps the section's own
+ * title line, and a level-2 section is promoted to level 1 so that it can open a page.
+ */
+export function section(nodes, title, { own = false, heading = true } = {}) {
+  const plain = (t) => t.replaceAll('`', ''); // a stub names a title without the literal marks
+  const at = nodes.findIndex((n) => n.kind === 'heading' && plain(n.title) === plain(title));
+  if (at < 0) throw new Error(`rst: no section "${title}"`);
+  const top = nodes[at];
+  const out = [];
+  if (heading) out.push(top.title, (top.level === 2 ? '^' : top.mark).repeat(Math.max(3, top.title.length)), '');
+  for (const n of nodes.slice(at + 1)) {
+    if (n.kind === 'heading' && (own || n.level <= top.level)) break;
+    if (n.kind === 'heading') out.push(n.title, n.mark.repeat(Math.max(3, n.title.length)), '');
+    else if (n.kind === 'text') out.push(...n.lines, '');
+  }
+  return trimBlank(out);
 }
