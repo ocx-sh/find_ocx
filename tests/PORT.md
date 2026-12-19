@@ -10,13 +10,12 @@ The case names are the scratch names. A case that cannot run on an operating sys
 the driver exits 77, CTest reports it as skipped, and the reason is the test property `OCX_SKIP_REASON`
 (label `skipped-on-this-os`). A skip is never a pass.
 
-Summary: 148 of 148 ported; 9 skipped on Windows (all for the fake `ocx` or `chmod -x`, see below); none skipped on Linux or macOS; 20 cases added.
+Summary: 148 of 148 ported; 1 skipped on Windows (`chmod -x`, see below); none skipped on Linux or macOS; 20 cases added.
 
 ## Skips per platform
 
 | Platform | Cases | Reason |
 |---|---|---|
-| Windows | `contract_extras_tolerated`, `contract_mismatch`, `contract_missing_entry`, `include_alone_runs_nothing`, `reason_core_needs_three_parts`, `reason_exit`, `reason_no_contract`, `reason_not_json` | A shell script cannot stand in for `ocx.exe`, and no portable fake binary exists. Only the below-0.7.0 refusal (the real previous release) and the did-not-run refusal (`reason_did_not_run`) run on Windows. The exit-status, not-JSON and contract-drift refusals, and the `string(JSON)` and line-ending handling on that path, are unverified on Windows. |
 | Windows | `row2_non_executable_source` | `chmod -x` has no meaning on Windows. |
 
 ## Cases
@@ -44,9 +43,9 @@ Summary: 148 of 148 ported; 9 skipped on Windows (all for the fake `ocx` or `chm
 | `cache_relative` | `cache_relative/cmake-<version>` | ported |  |
 | `cache_relative_xdg_ignored` | `cache_relative_xdg_ignored/cmake-<version>` | ported | Expected default cache root per OS (Linux ~/.cache, macOS ~/Library/Caches, Windows %LOCALAPPDATA%); the relative XDG_CACHE_HOME is set everywhere and ignored. |
 | `cache_semicolon` | `cache_semicolon/cmake-<version>` | ported |  |
-| `contract_extras_tolerated` | `contract_extras_tolerated/cmake-<version>` | ported; skipped on Windows | Skip reason: a shell script cannot stand in for ocx.exe, and no portable fake binary exists. |
-| `contract_mismatch` | `contract_mismatch/cmake-<version>` | ported; skipped on Windows | Skip reason: a shell script cannot stand in for ocx.exe, and no portable fake binary exists. |
-| `contract_missing_entry` | `contract_missing_entry/cmake-<version>` | ported; skipped on Windows | Skip reason: a shell script cannot stand in for ocx.exe, and no portable fake binary exists. |
+| `contract_extras_tolerated` | `contract_extras_tolerated/cmake-<version>` | ported |  |
+| `contract_mismatch` | `contract_mismatch/cmake-<version>` | ported |  |
+| `contract_missing_entry` | `contract_missing_entry/cmake-<version>` | ported |  |
 | `dl_404_final` | `dl_404_final/cmake-<version>` | ported |  |
 | `dl_408_retried` | `dl_408_retried/cmake-<version>` | ported |  |
 | `dl_429_retried` | `dl_429_retried/cmake-<version>` | ported |  |
@@ -108,16 +107,16 @@ Summary: 148 of 148 ported; 9 skipped on Windows (all for the fake `ocx` or `chm
 | `dl_version_mismatch` | `dl_version_mismatch/cmake-<version>` | ported |  |
 | `dl_wrong_version_binary` | `dl_wrong_version_binary/cmake-<version>` | ported |  |
 | `dl_zip_flat` | `dl_zip_flat/cmake-<version>` | ported |  |
-| `include_alone_runs_nothing` | `include_alone_runs_nothing/cmake-<version>` | ported; skipped on Windows | Skip reason: a shell script cannot stand in for ocx.exe, and no portable fake binary exists. |
+| `include_alone_runs_nothing` | `include_alone_runs_nothing/cmake-<version>` | ported |  |
 | `order_executable_before_binary` | `order_executable_before_binary/cmake-<version>` | ported |  |
 | `order_path_before_cache` | `order_path_before_cache/cmake-<version>` | ported |  |
 | `quiet_environment` | `quiet_environment/cmake-<version>` | ported |  |
 | `quiet_unset` | `quiet_unset/cmake-<version>` | ported |  |
-| `reason_core_needs_three_parts` | `reason_core_needs_three_parts/cmake-<version>` | ported; skipped on Windows | Skip reason: a shell script cannot stand in for ocx.exe, and no portable fake binary exists. |
+| `reason_core_needs_three_parts` | `reason_core_needs_three_parts/cmake-<version>` | ported |  |
 | `reason_did_not_run` | `reason_did_not_run/cmake-<version>` | ported | POSIX: a shebang to a missing interpreter. Windows: a file that is no program (ocx.exe garbage). Same refusal text. |
-| `reason_exit` | `reason_exit/cmake-<version>` | ported; skipped on Windows | Skip reason: a shell script cannot stand in for ocx.exe, and no portable fake binary exists. |
-| `reason_no_contract` | `reason_no_contract/cmake-<version>` | ported; skipped on Windows | Skip reason: a shell script cannot stand in for ocx.exe, and no portable fake binary exists. |
-| `reason_not_json` | `reason_not_json/cmake-<version>` | ported; skipped on Windows | Skip reason: a shell script cannot stand in for ocx.exe, and no portable fake binary exists. |
+| `reason_exit` | `reason_exit/cmake-<version>` | ported |  |
+| `reason_no_contract` | `reason_no_contract/cmake-<version>` | ported |  |
+| `reason_not_json` | `reason_not_json/cmake-<version>` | ported |  |
 | `results_in_scope` | `results_in_scope/cmake-<version>` | ported |  |
 | `row1_empty_is_unset` | `row1_empty_is_unset/cmake-<version>` | ported |  |
 | `row1_environment` | `row1_environment/cmake-<version>` | ported |  |
@@ -204,7 +203,7 @@ The scratch suites of the package commands (96 cases of `cases.sh`), the top-lev
 `surfaces.sh`) and the self-update (44 `t_su_*` cases) run as CTest tests too: `tests/cases_tools.py`,
 `tests/cases_surfaces.py` and `tests/cases_selfupdate.py`, once per CMake binary.
 
-Summary: 193 of 193 ported; 30 skipped on Windows, 2 on macOS, none on Linux (all in the table below);
+Summary: 193 of 193 ported; 4 skipped on Windows (and `run_form_other_generator` at run time), 2 on macOS, none on Linux (all in the table below);
 8 cases added (below). A skip is registered, never a pass.
 
 What the port changed, the same for every case:
@@ -221,9 +220,12 @@ What the port changed, the same for every case:
 - **Inner builds use Ninja** (the scratch suite used the default generator, so "Error N" lines are gone from the
   assertions): the stdout and stderr of a build step, and its exit code, are captured by `tests/projects/runcap.py`.
   `run_form_other_generator` runs the run form through Makefiles (Visual Studio on Windows).
-- **A stand-in for ocx** (the logging and intercepting wrapper) is a POSIX shell script, so the cases that need
-  one are skipped on Windows. Cases that only read the log where it exists (`wrap(optional=True)`) run there with
-  the log assertions left out.
+- **A stand-in for ocx** (the logging and intercepting wrapper, and the fixed-answer fakes of the handshake cases)
+  is one compiled C program, `tests/ocxfake.c`, whose behaviour is a `<path>.conf` file beside the copy a case makes:
+  a call log, the OCX_ variables, answer rules by glob, marker files and a program to forward to. The CTest fixture
+  `fake_ocx/setup` compiles it once per run (the zig of the warm store; the system `cc` on macOS), so the cases that
+  need it declare `needs="fake"`. It is a real executable on Linux, macOS and Windows, so no case skips for a fake
+  `ocx` and every case asserts its logged calls everywhere.
 - **Negative cases** assert the exit status and the `find_ocx: ...` text together, as in the first table.
 - **The self-update cases** serve their releases from the fixture server (`/rel/<name>/v<version>/`), whose
   `ocx.cmake` is the module under test with another version stamp. Every refusal after a download demands a clean
@@ -234,14 +236,12 @@ What the port changed, the same for every case:
 
 | Platform | Cases | Reason |
 |---|---|---|
-| Macos | `su_rollback_fails_keeps_old_copies`, `su_rollback_restores_first_file` | the rename shim is an LD_PRELOAD library, so Linux only. |
+| macOS | `su_rollback_fails_keeps_old_copies`, `su_rollback_restores_first_file` | the rename shim is an LD_PRELOAD library, so Linux only. |
 | Windows | `su_unwritable_directory` | a directory mode cannot be made read-only for its owner on Windows. |
-| Windows | `calls_get_entries`, `calls_get_policy`, `calls_run_form_only_status`, `calls_targets_status_and_env`, `defaults_environment`, `error_75_no_retry`, `error_env_call`, `error_exit_code_only`, `error_lock_slugs`, `error_not_json`, `error_timeout`, `error_unknown_code_and_slug`, `lock_three_configures`, `package_subdir_policy_run`, `package_targets_lazy`, `root_bad_platform`, `root_edges`, `root_platform`, `status_per_file`, `targets_empty_report`, `targets_isolation`, `targets_tolerant_report`, `surf_prefix_deduplicated`, `surf_provider_digest_join`, `surf_provider_missing_rows` | a shell script cannot stand in for ocx.exe, and no portable fake binary exists on Windows. |
-| Windows | `surf_try_compile` | no C compiler on the scrubbed PATH of a Windows runner. |
 | Windows | `surf_compiler_makefiles` | the platform has no make program on its PATH. |
 | Windows | `su_rollback_fails_keeps_old_copies`, `su_rollback_restores_first_file` | the rename shim is an LD_PRELOAD library, so Linux only. |
 
-Four cases skip at run time: `su_rollback_*` and `surf_try_compile` where no C compiler is on `PATH`,
+Three cases skip at run time: `su_rollback_*` where no C compiler is on `PATH`,
 `su_unwritable_directory` for the superuser, and `run_form_other_generator` on a Windows runner where
 CMake knows none of the Visual Studio generators the runner has.
 
@@ -254,23 +254,23 @@ CMake knows none of the Visual Studio generators the runner has.
 | `add_test` | `add_test/cmake-<version>` | ported | reads the warm store |
 | `bad_names` | `bad_names/cmake-<version>` | ported |  |
 | `cache_clean` | `cache_clean/cmake-<version>` | ported | reads the warm store |
-| `calls_get_entries` | `calls_get_entries/cmake-<version>` | skipped on Windows | reads the warm store; fixture server |
-| `calls_get_policy` | `calls_get_policy/cmake-<version>` | skipped on Windows | reads the warm store |
-| `calls_run_form_only_status` | `calls_run_form_only_status/cmake-<version>` | skipped on Windows |  |
-| `calls_targets_status_and_env` | `calls_targets_status_and_env/cmake-<version>` | skipped on Windows | reads the warm store |
+| `calls_get_entries` | `calls_get_entries/cmake-<version>` | ported | reads the warm store; fixture server |
+| `calls_get_policy` | `calls_get_policy/cmake-<version>` | ported | reads the warm store |
+| `calls_run_form_only_status` | `calls_run_form_only_status/cmake-<version>` | ported |  |
+| `calls_targets_status_and_env` | `calls_targets_status_and_env/cmake-<version>` | ported | reads the warm store |
 | `cold_first_use` | `cold_first_use/cmake-<version>` | ported | downloads into a store of its own |
 | `cold_lazy_mode` | `cold_lazy_mode/cmake-<version>` | ported | downloads into a store of its own |
 | `command_not_found_65` | `command_not_found_65/cmake-<version>` | ported | reads the warm store |
-| `defaults_environment` | `defaults_environment/cmake-<version>` | skipped on Windows |  |
+| `defaults_environment` | `defaults_environment/cmake-<version>` | ported |  |
 | `empty_argument` | `empty_argument/cmake-<version>` | ported |  |
 | `empty_keyword_lists` | `empty_keyword_lists/cmake-<version>` | ported | reads the warm store |
-| `error_75_no_retry` | `error_75_no_retry/cmake-<version>` | skipped on Windows |  |
-| `error_env_call` | `error_env_call/cmake-<version>` | skipped on Windows |  |
-| `error_exit_code_only` | `error_exit_code_only/cmake-<version>` | skipped on Windows |  |
-| `error_lock_slugs` | `error_lock_slugs/cmake-<version>` | skipped on Windows |  |
-| `error_not_json` | `error_not_json/cmake-<version>` | skipped on Windows |  |
-| `error_timeout` | `error_timeout/cmake-<version>` | skipped on Windows |  |
-| `error_unknown_code_and_slug` | `error_unknown_code_and_slug/cmake-<version>` | skipped on Windows |  |
+| `error_75_no_retry` | `error_75_no_retry/cmake-<version>` | ported |  |
+| `error_env_call` | `error_env_call/cmake-<version>` | ported |  |
+| `error_exit_code_only` | `error_exit_code_only/cmake-<version>` | ported |  |
+| `error_lock_slugs` | `error_lock_slugs/cmake-<version>` | ported |  |
+| `error_not_json` | `error_not_json/cmake-<version>` | ported |  |
+| `error_timeout` | `error_timeout/cmake-<version>` | ported |  |
+| `error_unknown_code_and_slug` | `error_unknown_code_and_slug/cmake-<version>` | ported |  |
 | `execute_process` | `execute_process/cmake-<version>` | ported | reads the warm store |
 | `exit_code_reaches_build` | `exit_code_reaches_build/cmake-<version>` | ported | reads the warm store |
 | `file_default_and_directory` | `file_default_and_directory/cmake-<version>` | ported |  |
@@ -278,7 +278,7 @@ CMake knows none of the Visual Studio generators the runner has.
 | `get_run_unknown` | `get_run_unknown/cmake-<version>` | ported |  |
 | `inherit_child_and_cache` | `inherit_child_and_cache/cmake-<version>` | ported | reads the warm store |
 | `lock_reconfigures_build` | `lock_reconfigures_build/cmake-<version>` | ported | reads the warm store |
-| `lock_three_configures` | `lock_three_configures/cmake-<version>` | skipped on Windows |  |
+| `lock_three_configures` | `lock_three_configures/cmake-<version>` | ported |  |
 | `missing_lock` | `missing_lock/cmake-<version>` | ported |  |
 | `missing_project_file` | `missing_project_file/cmake-<version>` | ported |  |
 | `no_project_only_for_project` | `no_project_only_for_project/cmake-<version>` | ported |  |
@@ -286,8 +286,8 @@ CMake knows none of the Visual Studio generators the runner has.
 | `package_bad_names` | `package_bad_names/cmake-<version>` | ported |  |
 | `package_needs_packages` | `package_needs_packages/cmake-<version>` | ported |  |
 | `package_run_form` | `package_run_form/cmake-<version>` | ported | reads the warm store |
-| `package_subdir_policy_run` | `package_subdir_policy_run/cmake-<version>` | skipped on Windows | reads the warm store |
-| `package_targets_lazy` | `package_targets_lazy/cmake-<version>` | skipped on Windows | downloads into a store of its own |
+| `package_subdir_policy_run` | `package_subdir_policy_run/cmake-<version>` | ported | reads the warm store |
+| `package_targets_lazy` | `package_targets_lazy/cmake-<version>` | ported | downloads into a store of its own |
 | `package_tools_needs_targets` | `package_tools_needs_targets/cmake-<version>` | ported |  |
 | `platform_without_root` | `platform_without_root/cmake-<version>` | ported |  |
 | `policy_bad_args` | `policy_bad_args/cmake-<version>` | ported |  |
@@ -304,11 +304,11 @@ CMake knows none of the Visual Studio generators the runner has.
 | `removed_ocx_index` | `removed_ocx_index/cmake-<version>` | ported |  |
 | `removed_pull` | `removed_pull/cmake-<version>` | ported |  |
 | `removed_refresh` | `removed_refresh/cmake-<version>` | ported |  |
-| `root_bad_platform` | `root_bad_platform/cmake-<version>` | skipped on Windows |  |
+| `root_bad_platform` | `root_bad_platform/cmake-<version>` | ported |  |
 | `root_deferred_refused` | `root_deferred_refused/cmake-<version>` | ported | downloads into a store of its own |
 | `root_dir_dropped` | `root_dir_dropped/cmake-<version>` | ported | reads the warm store |
-| `root_edges` | `root_edges/cmake-<version>` | skipped on Windows |  |
-| `root_platform` | `root_platform/cmake-<version>` | skipped on Windows | reads the warm store |
+| `root_edges` | `root_edges/cmake-<version>` | ported |  |
+| `root_platform` | `root_platform/cmake-<version>` | ported | reads the warm store |
 | `root_prefix_rule` | `root_prefix_rule/cmake-<version>` | ported | reads the warm store |
 | `root_python3` | `root_python3/cmake-<version>` | ported | reads the warm store |
 | `script_mode` | `project_script_mode/cmake-<version>` | ported | renamed to `project_script_mode`: `script_mode` is a bootstrap case; reads the warm store |
@@ -325,20 +325,20 @@ CMake knows none of the Visual Studio generators the runner has.
 | `semi_source_dir_default_file` | `semi_source_dir_default_file/cmake-<version>` | ported |  |
 | `stale_lock` | `stale_lock/cmake-<version>` | ported |  |
 | `status_not_a_report` | `status_not_a_report/cmake-<version>` | ported |  |
-| `status_per_file` | `status_per_file/cmake-<version>` | skipped on Windows | downloads into a store of its own |
+| `status_per_file` | `status_per_file/cmake-<version>` | ported | downloads into a store of its own |
 | `targets_basic` | `targets_basic/cmake-<version>` | ported | reads the warm store |
-| `targets_empty_report` | `targets_empty_report/cmake-<version>` | skipped on Windows |  |
+| `targets_empty_report` | `targets_empty_report/cmake-<version>` | ported |  |
 | `targets_entrypoint` | `targets_entrypoint/cmake-<version>` | ported | reads the warm store |
 | `targets_environment_lazy` | `targets_environment_lazy/cmake-<version>` | ported | reads the warm store |
 | `targets_groups` | `targets_groups/cmake-<version>` | ported | reads the warm store |
-| `targets_isolation` | `targets_isolation/cmake-<version>` | skipped on Windows |  |
+| `targets_isolation` | `targets_isolation/cmake-<version>` | ported |  |
 | `targets_lazy_shim_needs_pin` | `targets_lazy_shim_needs_pin/cmake-<version>` | ported | reads the warm store |
 | `targets_lazy_warns_once` | `targets_lazy_warns_once/cmake-<version>` | ported | reads the warm store |
 | `targets_name_collision` | `targets_name_collision/cmake-<version>` | ported | reads the warm store |
 | `targets_ocx_name` | `targets_ocx_name/cmake-<version>` | ported |  |
 | `targets_package` | `targets_package/cmake-<version>` | ported | reads the warm store |
 | `targets_second_directory` | `targets_second_directory/cmake-<version>` | ported | reads the warm store |
-| `targets_tolerant_report` | `targets_tolerant_report/cmake-<version>` | skipped on Windows |  |
+| `targets_tolerant_report` | `targets_tolerant_report/cmake-<version>` | ported |  |
 | `targets_tools_filter` | `targets_tools_filter/cmake-<version>` | ported | reads the warm store |
 | `targets_unknown_tool` | `targets_unknown_tool/cmake-<version>` | ported | reads the warm store |
 | `tool_binding_of_other_group` | `tool_binding_of_other_group/cmake-<version>` | ported |  |
@@ -367,19 +367,19 @@ CMake knows none of the Visual Studio generators the runner has.
 | `surf_find_program` | `surf_find_program/cmake-<version>` | ported | reads the warm store |
 | `surf_find_program_system_without` | `surf_find_program_system_without/cmake-<version>` | ported |  |
 | `surf_groups_required` | `surf_groups_required/cmake-<version>` | ported |  |
-| `surf_prefix_deduplicated` | `surf_prefix_deduplicated/cmake-<version>` | skipped on Windows | reads the warm store |
+| `surf_prefix_deduplicated` | `surf_prefix_deduplicated/cmake-<version>` | ported | reads the warm store; on Windows below CMake 4.4 `file(REAL_PATH)` does not resolve the link, so `Python3_ROOT` keeps both rows |
 | `surf_preset` | `surf_preset/cmake-<version>` | ported | reads the warm store |
 | `surf_provide_other_method` | `surf_provide_other_method/cmake-<version>` | ported |  |
 | `surf_provider_after_project` | `surf_provider_after_project/cmake-<version>` | ported |  |
 | `surf_provider_before_project` | `surf_provider_before_project/cmake-<version>` | ported |  |
 | `surf_provider_case_sensitive` | `surf_provider_case_sensitive/cmake-<version>` | ported |  |
 | `surf_provider_chain` | `surf_provider_chain/cmake-<version>` | ported | reads the warm store |
-| `surf_provider_digest_join` | `surf_provider_digest_join/cmake-<version>` | skipped on Windows |  |
+| `surf_provider_digest_join` | `surf_provider_digest_join/cmake-<version>` | ported |  |
 | `surf_provider_dir_dropped` | `surf_provider_dir_dropped/cmake-<version>` | ported | reads the warm store |
 | `surf_provider_falls_through` | `surf_provider_falls_through/cmake-<version>` | ported |  |
 | `surf_provider_lazy_refused` | `surf_provider_lazy_refused/cmake-<version>` | ported | downloads into a store of its own |
 | `surf_provider_missing_lock` | `surf_provider_missing_lock/cmake-<version>` | ported |  |
-| `surf_provider_missing_rows` | `surf_provider_missing_rows/cmake-<version>` | skipped on Windows |  |
+| `surf_provider_missing_rows` | `surf_provider_missing_rows/cmake-<version>` | ported |  |
 | `surf_provider_other_group` | `surf_provider_other_group/cmake-<version>` | ported |  |
 | `surf_provider_overrides_root` | `surf_provider_overrides_root/cmake-<version>` | ported | reads the warm store |
 | `surf_provider_python3` | `surf_provider_python3/cmake-<version>` | ported | reads the warm store |
@@ -404,7 +404,7 @@ CMake knows none of the Visual Studio generators the runner has.
 | `surf_toolchain_stale` | `surf_toolchain_stale/cmake-<version>` | ported |  |
 | `surf_toolchain_subdirectory` | `surf_toolchain_subdirectory/cmake-<version>` | ported |  |
 | `surf_toolchain_unknown_group` | `surf_toolchain_unknown_group/cmake-<version>` | ported |  |
-| `surf_try_compile` | `surf_try_compile/cmake-<version>` | skipped on Windows | reads the warm store |
+| `surf_try_compile` | `surf_try_compile/cmake-<version>` | ported | reads the warm store; Windows compiles with the zig of the toolchain group |
 
 ### The self-update (`t_su_*`, 44 cases)
 
@@ -468,6 +468,7 @@ CMake knows none of the Visual Studio generators the runner has.
 | `surf_compiler_env_absolute/cmake-<version>` | `CC` with the absolute link path configures twice without `--fresh`, at the price of hard-coding the link layout. |
 | `surf_provider_digest_join_real/cmake-<version>` | The digest join of `ocx_dependency_provider` without a fake ocx (runs on Windows): the zig binding of another group adds no row to `Python3_ROOT`. |
 | `surf_compiler_preamble_recipe/cmake-<version>` | The documented recipe: the include file names the compiler after `ocx_toolchain`; a second preset configure needs no `--fresh`, and the program builds and runs. |
+| `fake_ocx/setup` | The CTest fixture that compiles `tests/ocxfake.c` into `build/fake/` once per run; every case that declares `needs="fake"` requires it. |
 
 `offline_warm` (ported, in the table) is the replacement of the `Offline determinism` CI job of the 0.6 module: a
 warm store, `OCX_ARGS=--offline` and proxies that refuse every connection, so a configure or a build that reaches
