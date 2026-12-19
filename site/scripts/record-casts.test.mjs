@@ -64,15 +64,16 @@ test('leaks reports the recording machine home and scratch directory', () => {
   assert.deepEqual(leaks(`see ${homedir()}/x and /tmp/cast-1/run`, '/tmp/cast-1'), [homedir(), '/tmp/cast-1']);
 });
 
-// Every cast script is keyed by its "# doc:" line (the ctests return with package 9); the file name, the key and the headers must agree.
+// Every cast script is keyed by its "# doc:" line; the file name, the key and the headers must agree.
 test('every cast script declares a doc key that matches its file name', () => {
   const dir = fileURLToPath(new URL('../casts/', import.meta.url));
   const files = readdirSync(dir).filter((f) => f.endsWith('.sh'));
   assert.ok(files.length > 0);
   for (const f of files) {
     const s = parseScript(readFileSync(dir + f, 'utf8'));
-    assert.equal(s.meta.cast, 'true', f);
-    assert.equal(scriptName(s.meta.doc), f);
+    // A record-at-release script keeps its key in "# release_doc:", so no page has to cite it yet.
+    assert.ok(['true', 'at-release'].includes(s.meta.cast), f);
+    assert.equal(scriptName(s.meta.cast === 'true' ? s.meta.doc : s.meta.release_doc), f);
     assert.ok(s.meta.title && s.meta.description && s.cast, f);
   }
 });

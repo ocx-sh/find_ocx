@@ -138,7 +138,7 @@ test('front matter: a first heading equal to the title goes, after the declarati
 });
 
 test('snippet: a cast fixture under site/casts/fixtures resolves like any repo file', () => {
-  const out = expand('<!-- snippet: site/casts/fixtures/guides-add-a-tool__bins-typo/ocx.toml -->', 'p').text;
+  const out = expand('<!-- snippet: site/casts/fixtures/guides-add-a-tool__tool-typo/ocx.toml -->', 'p').text;
   assert.match(out, /^```toml title="ocx\.toml"\n\[tools\]/);
 });
 

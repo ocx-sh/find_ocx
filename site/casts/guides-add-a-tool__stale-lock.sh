@@ -12,8 +12,8 @@ set -euo pipefail
 mkdir cmake
 cp "$FIND_OCX_ROOT/Findocx.cmake" "$FIND_OCX_ROOT/ocx.cmake" cmake/
 cp "$FIND_OCX_ROOT/site/casts/fixtures/guides-add-a-tool__stale-lock"/* .
-"$CAST_OCX" lock
 PATH="$(dirname "$CAST_OCX"):$PATH"
+ocx lock
 # endregion setup
 
 set +e
@@ -28,11 +28,12 @@ cmake -S . -B build
 # endregion cast
 set -e
 
-# Verification: the fix worked, and a fresh stale lock fails with status 1 and the hint.
+# Verification: the fix worked, and a fresh stale lock fails with status 1 and the fix.
 grep -q shellcheck ocx.lock
 test -f build/CMakeCache.txt
-echo 'yq = "ocx.sh/mikefarah/yq:latest"' >> ocx.toml
+echo 'actionlint = "ocx.sh/actionlint/actionlint:latest"' >> ocx.toml
 rc=0
 out=$(cmake -S . -B check 2>&1) || rc=$?
 test "$rc" -eq 1
-grep -q "run 'ocx lock'" <<<"$out"
+grep -q "ocx --project" <<<"$out"
+grep -q "lock" <<<"$out"

@@ -26,5 +26,5 @@ done
 cd "$tmp/work"
 env -i ${pass[@]+"${pass[@]}"} PATH="$path" TERM=xterm-256color LANG=C.UTF-8 HOME="$tmp/home" \
   OCX_HOME="${CAST_OCX_HOME:-$tmp/home/.ocx}" OCX_NO_UPDATE_CHECK=1 \
-  CAST_OCX="$(command -v ocx || true)" CAST_TMP="$tmp" CAST_WORK="$tmp/work" FIND_OCX_ROOT="$root" \
+  CAST_OCX="${CAST_OCX:-$(command -v ocx || true)}" CAST_TMP="$tmp" CAST_WORK="$tmp/work" FIND_OCX_ROOT="$root" \
   bash "$file" || { rc=$?; echo "run-cast-script: $(basename "$file") exited $rc" >&2; exit "$rc"; }
