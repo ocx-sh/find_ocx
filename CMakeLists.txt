@@ -42,3 +42,14 @@ foreach(v IN LISTS OCX_TEST_VERSIONS)
   ocx_add_contract_tests(${v})
 endforeach()
 ocx_add_python_cases("${OCX_TEST_VERSIONS}")
+
+# The cast scripts of the docs site, one test each, and the README quick start against examples/tutorial.
+include(tests/casts.cmake)
+add_test(
+  NAME readme_check
+  COMMAND
+    "${OCX_TEST_CMAKE_4_4}" -DROOT=${CMAKE_CURRENT_SOURCE_DIR} -P
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/readme_check.cmake
+)
+__ocx_test_props(readme_check)
+set_tests_properties(readme_check PROPERTIES LABELS docs)

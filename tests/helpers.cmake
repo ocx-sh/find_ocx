@@ -213,9 +213,3 @@ function(ocx_add_python_cases versions)
     endforeach()
   endforeach()
 endfunction()
-
-# Kept only because site/pages/troubleshooting/configure-errors.md embeds this
-# region (the 0.6 harness's nested opt-out). Delete both with the docs package.
-# region nested-opt-out
-# set(common_options "-DCMAKE_MODULE_PATH=${CMAKE_SOURCE_DIR}" "-DOCX_FROZEN=" "-DOCX_INDEX=")
-# endregion nested-opt-out
