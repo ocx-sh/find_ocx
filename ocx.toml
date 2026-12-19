@@ -24,6 +24,8 @@ uv = "ocx.sh/astral-sh/uv:0.13.0"
 [group.docs.tools]
 node = "ocx.sh/nodejs/node:24.24.0"
 pnpm = "ocx.sh/pnpm/pnpm:11.29.1"
+# The docs-quality gate (site/scripts/docs-gate.mjs) runs its Python checks through uv.
+uv = "ocx.sh/astral-sh/uv:0.13.0"
 # Records the docs casts (task site:casts); no Windows build, and only the docs job (ubuntu) installs this group.
 asciinema = "ocx.sh/asciinema/asciinema:3.2.1"
 
