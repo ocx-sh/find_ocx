@@ -17,6 +17,7 @@ import os
 import platform
 import re
 import shutil
+import socketserver
 import ssl
 import stat
 import subprocess
@@ -163,6 +164,11 @@ class Server(http.server.ThreadingHTTPServer):
     daemon_threads = True
     block_on_close = False
 
+    def server_bind(self):
+        # HTTPServer.server_bind asks for the host's FQDN, a reverse lookup that takes 30 s on a macOS runner.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = "localhost", self.server_address[1]
+
 
 class Fixture:
     """HTTPS plus plain HTTP on 127.0.0.1, ephemeral ports, a certificate made for this test only.
@@ -228,7 +234,7 @@ class Fixture:
         conf.write_text(
             "[req]\ndistinguished_name=dn\nx509_extensions=v3\nprompt=no\n"
             "[dn]\nCN=localhost\n"
-            "[v3]\nsubjectAltName=DNS:localhost,IP:127.0.0.1\nbasicConstraints=critical,CA:TRUE\n",
+            "[v3]\nsubjectAltName=DNS:localhost,IP:127.0.0.1\nbasicConstraints=critical,CA:TRUE\nextendedKeyUsage=serverAuth\n",
             encoding="ascii",
         )
         result = subprocess.run(
