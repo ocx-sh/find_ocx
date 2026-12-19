@@ -26,10 +26,10 @@ foreach(v IN LISTS OCX_TEST_VERSIONS)
   list(APPEND _ocx_test_required OCX_TEST_CMAKE_${v})
 endforeach()
 foreach(var IN LISTS _ocx_test_required)
-  if(NOT DEFINED ${var} OR NOT EXISTS "${${var}}")
+  if(NOT DEFINED ${var} OR NOT EXISTS "${${var}}" OR IS_DIRECTORY "${${var}}")
     message(
       FATAL_ERROR
-      "find_ocx tests: ${var} is not set to an existing file ('${${var}}'). Run the suite with `task test`, which resolves every binary."
+      "find_ocx tests: ${var} is not set to an existing file (not a directory) ('${${var}}'). Run the suite with `task test`, which resolves every binary."
     )
   endif()
 endforeach()

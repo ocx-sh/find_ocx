@@ -47,6 +47,14 @@ endfunction()
 function(ocx_add_contract_tests v)
   set(cmake_bin "${OCX_TEST_CMAKE_${v}}")
   ocx_cmake_test_label(label "${cmake_bin}")
+  # A binary in the wrong slot would pass every test under the wrong name.
+  string(REPLACE "_" "." slot "${v}")
+  if(NOT label_MAJOR_MINOR MATCHES "^${slot}(\\.|$)")
+    message(
+      FATAL_ERROR
+      "helpers: OCX_TEST_CMAKE_${v} is cmake ${label_MAJOR_MINOR}, expected ${slot}.x"
+    )
+  endif()
   # The configure gate, spelled for the leg: -Werror=author is the gate from 4.4,
   # -Werror=dev below it.
   if(label_MAJOR_MINOR VERSION_GREATER_EQUAL 4.4)
