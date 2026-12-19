@@ -79,11 +79,13 @@ tasks:
       - sed -i 's/^set(__OCX_MODULE_VERSION "[^"]*")/set(__OCX_MODULE_VERSION "{{.VERSION}}")/' ocx.cmake
 
   release:validate:
-    desc: Fail unless ocx.cmake carries the stamp VERSION=x.y.z
+    desc: Fail unless ocx.cmake carries the stamp VERSION=x.y.z and ocx.toml binds no ocx canary
     requires:
       vars: [VERSION]
     cmds:
       - grep -qx 'set(__OCX_MODULE_VERSION "{{.VERSION}}").*' ocx.cmake || { echo "ocx.cmake __OCX_MODULE_VERSION is not {{.VERSION}}" >&2; exit 1; }
+      # A release is never tested against a canary: bind the stable ocx in [group.test.tools] first.
+      - "! grep -nE '^[^#]*ocx\\.sh/ocx/cli:[^\"]*canary' ocx.toml || { echo 'ocx.toml binds an ocx canary: replace it with the stable release before cutting a release' >&2; exit 1; }"
 
   lint:
     desc: gersemi + actionlint on the example workflow + license headers + links (repo docs, site pages, changelog)

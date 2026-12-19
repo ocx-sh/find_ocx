@@ -29,6 +29,12 @@ jobs:
             echo "tag v$tag does not match __OCX_MODULE_VERSION $module in ocx.cmake" >&2
             exit 1
           fi
+      - name: Refuse an ocx canary binding
+        run: |
+          if grep -nE '^[^#]*ocx\.sh/ocx/cli:[^"]*canary' ocx.toml; then
+            echo "ocx.toml binds an ocx canary: replace it with the stable release before tagging" >&2
+            exit 1
+          fi
       - name: Checksums over the published files
         run: sha256sum Findocx.cmake ocx.cmake > SHA256SUMS
       - name: Generate release notes
