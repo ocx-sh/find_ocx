@@ -586,7 +586,7 @@ class T:
     def fake(self, rel, body):
         """A shell script that stands in for ocx. A script cannot stand in for an .exe, so Windows skips."""
         if WINDOWS:
-            raise Skip("a shell script cannot stand in for ocx.exe; no portable fake binary exists on Windows")
+            raise Skip("a shell script cannot stand in for ocx.exe, and no portable fake binary exists on Windows")
         return self.write(rel, f"#!/bin/sh\n{body}\n", mode=0o755)
 
     def sha(self, path):
@@ -937,7 +937,7 @@ class T:
         if WINDOWS:
             if optional:
                 return None
-            raise Skip("a shell script cannot stand in for ocx.exe; no portable fake binary exists on Windows")
+            raise Skip("a shell script cannot stand in for ocx.exe, and no portable fake binary exists on Windows")
         logfile = f"{self.dir}/ocx.log".replace("\\", "/")
         lines = ["#!/bin/sh"]
         if envlog:

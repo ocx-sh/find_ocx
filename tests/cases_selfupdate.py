@@ -20,7 +20,7 @@ from harness import HERE, Skip, case, posix, sha256_file
 STAGE = ".ocx-self-update-tmp"
 NOT_ROOT = "file modes do not bind the superuser"
 WIN_MODE = "a directory mode cannot be made read-only for its owner on Windows"
-LINUX_ONLY = "the rename shim is an LD_PRELOAD library: Linux only"
+LINUX_ONLY = "the rename shim is an LD_PRELOAD library, so Linux only"
 PAIR = ["Findocx.cmake", "ocx.cmake"]
 
 

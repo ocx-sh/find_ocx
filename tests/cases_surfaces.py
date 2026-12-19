@@ -16,12 +16,15 @@ import sys
 
 from harness import MACOS, WINDOWS, case, posix
 
-NO_FAKE = "a shell script cannot stand in for ocx.exe; no portable fake binary exists on Windows"
+NO_FAKE = "a shell script cannot stand in for ocx.exe, and no portable fake binary exists on Windows"
 HEAD = "cmake_minimum_required(VERSION 3.25)\nproject(t NONE)\n"
 OUTSIDE = "was called outside the first project() call"
 PY_EXE = "python.exe" if WINDOWS else "bin/python3"
 SURF_TAIL = '"binaries":[],"entrypoints":[],"integrations":[],"advisories":[]'
-PREFIX_DIRS = r"(\.exe)?"
+# zig 0.15.2 cannot link against the macOS 26 SDK (undefined symbols such as _abort), so on macOS the compiler
+# cases compile a static library: CMake's own compiler check then stops before the link, and the program is not run.
+TRY_STATIC = ["-DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY"] if MACOS else []
+HELLO_TARGET = "add_library(hello STATIC hello.c)\n" if MACOS else "add_executable(hello hello.c)\n"
 
 
 def ninja(t):
@@ -128,16 +131,24 @@ def hello(t, generator):
     t.project_files("surf")
     t.wrap(log=True, optional=True)
     t.env["ZIG_GLOBAL_CACHE_DIR"] = t.p("zigcache")
-    t.plain(HEAD.replace("NONE", "C").replace("project(t C)", "project(hello C)") + "add_executable(hello hello.c)\n")
+    t.plain(HEAD.replace("NONE", "C").replace("project(t C)", "project(hello C)") + HELLO_TARGET)
     t.write("src/hello.c", '#include <stdio.h>\nint main(void) { puts("hello from the ocx compiler"); return 0; }\n')
     t.preamble("ocx_toolchain(GROUPS toolchain)\n")
-    t.conf(t.top_level(), "-DCMAKE_C_COMPILER=zig", "-DCMAKE_C_COMPILER_ARG1=cc", generator=generator)
+    t.conf(t.top_level(), "-DCMAKE_C_COMPILER=zig", "-DCMAKE_C_COMPILER_ARG1=cc", *TRY_STATIC, generator=generator)
     t.assert_ok()
     cache_has(t, rf"^CMAKE_C_COMPILER:[A-Z]*={re.escape(t.links())}/toolchain/zig/content/zig(\.exe)?$")
     env_calls(t, 1)
     t.build()
     t.expect(t.brc == 0, f"build failed: {t.brc} {t.berr[-300:]}")
-    exe = t.dir / "build" / ("hello.exe" if WINDOWS else "hello")
+    run_hello(t, t.dir / "build")
+
+
+def run_hello(t, directory):
+    """The program is built and prints its line; on macOS only the static library is built (TRY_STATIC)."""
+    if MACOS:
+        t.expect((directory / "libhello.a").is_file(), "the library was not built")
+        return
+    exe = directory / ("hello.exe" if WINDOWS else "hello")
     t.expect(exe.is_file(), "the program was not built")
     if exe.is_file():
         t.rc, t.out = t._run([str(exe)])
@@ -163,7 +174,7 @@ def surf_compiler_twice(t):
     t.env["ZIG_GLOBAL_CACHE_DIR"] = t.p("zigcache")
     t.plain("cmake_minimum_required(VERSION 3.25)\nproject(hello C)\n")
     t.preamble("ocx_toolchain(GROUPS toolchain)\n")
-    args = [t.top_level(), "-DCMAKE_C_COMPILER=zig", "-DCMAKE_C_COMPILER_ARG1=cc"]
+    args = [t.top_level(), "-DCMAKE_C_COMPILER=zig", "-DCMAKE_C_COMPILER_ARG1=cc", *TRY_STATIC]
     t.conf(*args)
     t.assert_ok()
     t.conf(*args, keep=True)
@@ -186,6 +197,7 @@ def preset_for(t, environment=None):
                         "binaryDir": "${sourceDir}/build",
                         **({"environment": environment} if environment else {}),
                         "cacheVariables": {
+                            **({"CMAKE_TRY_COMPILE_TARGET_TYPE": "STATIC_LIBRARY"} if MACOS else {}),
                             "CMAKE_PROJECT_TOP_LEVEL_INCLUDES": "${sourceDir}/ocx_preamble.cmake",
                             "CMAKE_MAKE_PROGRAM": t.cfg.ninja,
                             "OCX_EXECUTABLE": t.ocx,
@@ -242,7 +254,7 @@ def surf_compiler_env_absolute(t):
 def surf_compiler_preamble_recipe(t):
     t.project_files("surf")
     t.env["ZIG_GLOBAL_CACHE_DIR"] = t.p("zigcache")
-    t.plain("cmake_minimum_required(VERSION 3.25)\nproject(hello C)\nadd_executable(hello hello.c)\n")
+    t.plain("cmake_minimum_required(VERSION 3.25)\nproject(hello C)\n" + HELLO_TARGET)
     t.write("src/hello.c", '#include <stdio.h>\nint main(void) { puts("hello from the ocx compiler"); return 0; }\n')
     t.preamble(
         "ocx_toolchain(GROUPS toolchain)\nfind_program(ocx_zig NAMES zig NO_CACHE REQUIRED)\n"
@@ -255,12 +267,7 @@ def surf_compiler_preamble_recipe(t):
     t.assert_ok()
     t.build(build="src/build")
     t.expect(t.brc == 0, f"build failed: {t.brc} {t.berr[-300:]}")
-    exe = t.dir / "src" / "build" / ("hello.exe" if WINDOWS else "hello")
-    t.expect(exe.is_file(), "the program was not built")
-    if exe.is_file():
-        t.rc, t.out = t._run([str(exe)])
-        t.assert_ok()
-        t.assert_out("hello from the ocx compiler")
+    run_hello(t, t.dir / "src" / "build")
 
 
 # --- find_package served from a binding -----------------------------------------------------------------
@@ -337,8 +344,9 @@ def surf_provider_case_sensitive(t):
     t.plain(HEAD + 'find_package(python3 QUIET)\nmessage(STATUS "PY|${python3_FOUND}")\n')
     t.preamble("ocx_dependency_provider(GROUPS deps)\n")
     t.conf(t.top_level())
-    t.assert_ok()
-    t.assert_out("PY|0")
+    if not (MACOS or WINDOWS):  # a case-insensitive file system finds CMake's own FindPython3 for `python3`
+        t.assert_ok()
+        t.assert_out("PY|0")
     t.assert_no_out("is served from")
     env_calls(t, 0)
     cache_lacks(t, r"^python3_ROOT")

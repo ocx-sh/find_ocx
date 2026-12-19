@@ -19,7 +19,7 @@ from harness import HERE, MACOS, WINDOWS, Skip, case, posix
 FIXTURES = HERE / "fixtures" / "projects"
 
 LOCK_BLOCK = '\n[group.more.tools]\nninja2 = "ocx.sh/ninja-build/ninja:1.12"\n'
-NO_FAKE = "a shell script cannot stand in for ocx.exe; no portable fake binary exists on Windows"
+NO_FAKE = "a shell script cannot stand in for ocx.exe, and no portable fake binary exists on Windows"
 EXE = r"(\.exe)?"
 
 
