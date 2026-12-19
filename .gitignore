@@ -20,3 +20,6 @@ site/.lighthouseci/
 
 # Index snapshots: the registry catalog is a cache the CLI rebuilds, never committed.
 **/c/index.json
+
+# Local hook log
+.claude/state/
