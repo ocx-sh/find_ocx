@@ -1448,12 +1448,6 @@ endfunction()
 # gives a refusal that names the cause.
 function(__ocx_fetch url dest what)
   cmake_parse_arguments(PARSE_ARGV 3 arg "" "SHA256;CLEAN" "")
-  if(NOT "${arg_UNPARSED_ARGUMENTS}" STREQUAL "")
-    __ocx_refuse(
-      "__ocx_fetch: unexpected arguments: ${arg_UNPARSED_ARGUMENTS}"
-      "report this as a find_ocx bug"
-    )
-  endif()
   __ocx_url_display(shown "${url}")
   # __OCX_DOWNLOAD_TIMEOUT is a test seam, not a documented knob. Digits only:
   # a ';' would add file(DOWNLOAD) options, a later TLS_VERIFY OFF among them.
@@ -1588,12 +1582,6 @@ endfunction()
 # Result: <out> = absolute path of the installed binary. The caller publishes it.
 function(__ocx_ensure out)
   cmake_parse_arguments(PARSE_ARGV 1 arg "FORCE" "TARGET;CACHE_ROOT;VERSION" "")
-  if(NOT "${arg_UNPARSED_ARGUMENTS}" STREQUAL "")
-    __ocx_refuse(
-      "__ocx_ensure: unexpected arguments: ${arg_UNPARSED_ARGUMENTS}"
-      "report this as a find_ocx bug"
-    )
-  endif()
   set(target "${arg_TARGET}")
   set(cache_root "${arg_CACHE_ROOT}")
   __ocx_exe_name(exe)
