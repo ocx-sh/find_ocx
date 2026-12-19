@@ -3,9 +3,9 @@ agent = []
 [metadata]
 lock_version = 1
 declaration_hash_version = 1
-declaration_hash = "sha256:3b40643ff8ddbc3bba096eacbb4f1e24b6adc9b2c26b36417877a69901035bae"
-generated_by = "grim 0.17.2"
-generated_at = "2026-12-19T07:50:31Z"
+declaration_hash = "sha256:555b522ec373fd5be7c4522bea69bb29ec9af64cc30b4b48643fc84e033a4414"
+generated_by = "grim 0.17.0"
+generated_at = "2026-12-19T09:23:59Z"
 
 [[skill]]
 name = "cli-arguments"
@@ -48,8 +48,14 @@ bundle_tag = "latest"
 [[skill]]
 name = "code-docs-cleanup"
 pinned = "ghcr.io/ocx-sh/lore/code-docs-cleanup:latest@sha256:4b312606567dab8769e98fcf9770072bc425e6f2e9d1b71a3638e9c60bcaed18"
-bundle = "ghcr.io/ocx-sh/lore/code-docs-essentials"
-bundle_tag = "latest"
+
+[[skill.bundles]]
+repo = "ghcr.io/ocx-sh/lore/code-docs-essentials"
+tag = "latest"
+
+[[skill.bundles]]
+repo = "ghcr.io/ocx-sh/lore/typescript-essentials"
+tag = "latest"
 
 [[skill]]
 name = "docs-instrument"
@@ -87,6 +93,10 @@ id = "./cli-json-reference:0"
 [[skill]]
 name = "ocx-sdk-reference"
 pinned = "ghcr.io/ocx-sh/lore/ocx-sdk-reference:0@sha256:ff561bd57144650cf4e0368fe9ae77897cef58ef70d3638c9a80e6bbfe8a3683"
+
+[[skill]]
+name = "typescript-quality-reference"
+pinned = "ghcr.io/ocx-sh/lore/typescript-quality-reference:0@sha256:79f801785b89bf63e22422ab396304e9baf8eb9e20bdda59adf9d0d440d65242"
 
 [[skill]]
 name = "ux-agent-interfaces"
@@ -144,8 +154,14 @@ bundle_tag = "latest"
 [[rule]]
 name = "code-docs"
 pinned = "ghcr.io/ocx-sh/lore/code-docs:latest@sha256:9ee9c2e3c6198cfd5926ab48b793bcbc874ecfe751b434d65c0c5bd22d576141"
-bundle = "ghcr.io/ocx-sh/lore/code-docs-essentials"
-bundle_tag = "latest"
+
+[[rule.bundles]]
+repo = "ghcr.io/ocx-sh/lore/code-docs-essentials"
+tag = "latest"
+
+[[rule.bundles]]
+repo = "ghcr.io/ocx-sh/lore/typescript-essentials"
+tag = "latest"
 
 [[rule]]
 name = "cpp-packaging"
@@ -174,6 +190,23 @@ bundle_tag = "latest"
 kind = "skill"
 name = "ocx-sdk-reference"
 id = "./ocx-sdk-reference:0"
+
+[[rule]]
+name = "typescript-packaging"
+pinned = "ghcr.io/ocx-sh/lore/typescript-packaging:latest@sha256:a3f315e3aeabc2d711d500dfd5e1deba4dcc20b353806e61a37074da6c5c469a"
+bundle = "ghcr.io/ocx-sh/lore/typescript-essentials"
+bundle_tag = "latest"
+
+[[rule]]
+name = "typescript-quality"
+pinned = "ghcr.io/ocx-sh/lore/typescript-quality:latest@sha256:a39b200310c2f5b51c74c4677f5bede9ac69f9275cf8dc407c6d5e27304c73fe"
+bundle = "ghcr.io/ocx-sh/lore/typescript-essentials"
+bundle_tag = "latest"
+
+[[rule.requires]]
+kind = "skill"
+name = "typescript-quality-reference"
+id = "./typescript-quality-reference:0"
 
 [[rule]]
 name = "ux-quality"
@@ -264,6 +297,32 @@ pinned = "ghcr.io/ocx-sh/lore/ocx-sdk-essentials@sha256:358954a7e335dd1368669fce
 kind = "rule"
 name = "ocx-sdk"
 id = "ghcr.io/ocx-sh/lore/ocx-sdk:latest"
+
+[[bundle]]
+name = "typescript-essentials"
+repo = "ghcr.io/ocx-sh/lore/typescript-essentials"
+tag = "latest"
+pinned = "ghcr.io/ocx-sh/lore/typescript-essentials@sha256:e0446fdfa48ee779e3d3a31c74efdcebf1f557f91c7f1939d548fdf3d0e6c9b4"
+
+[[bundle.member]]
+kind = "skill"
+name = "code-docs-cleanup"
+id = "ghcr.io/ocx-sh/lore/code-docs-cleanup:latest"
+
+[[bundle.member]]
+kind = "rule"
+name = "code-docs"
+id = "ghcr.io/ocx-sh/lore/code-docs:latest"
+
+[[bundle.member]]
+kind = "rule"
+name = "typescript-packaging"
+id = "ghcr.io/ocx-sh/lore/typescript-packaging:latest"
+
+[[bundle.member]]
+kind = "rule"
+name = "typescript-quality"
+id = "ghcr.io/ocx-sh/lore/typescript-quality:latest"
 
 [[bundle]]
 name = "ux-essentials"
