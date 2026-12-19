@@ -14,6 +14,8 @@ Every run prefix of a call starts with `cmake -E env` and these entries.
 - `OCX_BINARY_PIN=<ocx>`, so a nested ocx or a shim finds the binary that the module chose.
 - `OCX_NO_PROJECT=1`, for `ocx_project` only, because `package exec` does not read a project.
 - Four build-tool defaults: `OCX_NO_CONSENT=1`, `OCX_NO_UPDATE_CHECK=1`, `OCX_SELF_UPDATE=manual` and `OCX_NO_CONFIG_REFRESH=1`.
+  They keep ocx from stamping shell consent for the project.
+  They also stop its background checks for a new release and for moved tags, its self-update, and the background refresh of its managed configuration.
 - `OCX_EXTRA_CA_CERTS=<bundle>`, when `OCX_INSTALL_CA_BUNDLE` was used.
 - The policy entries of `ocx_policy`: `OCX_NO_VERIFY=1` and `OCX_ALLOW_YANKED=1` when allowed, and `--unset=` of the same names otherwise.
 

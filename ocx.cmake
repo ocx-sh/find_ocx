@@ -354,23 +354,29 @@ The module sets none of ``OCX_HOME``, ``OCX_LAZY_MODE`` or ``OCX_OFFLINE``, so t
 .. variable:: OCX_NO_CONSENT
 
   Build-tool default ``1`` for every ocx process the commands start.
-  It keeps ocx from writing a consent stamp for the project while a build runs it.
+  ocx then stamps no shell-activation consent for the project when it runs ``exec``, ``pull`` or ``lock``.
   A CMake variable of this name replaces the value, and an empty one drops the entry.
   A value in the build's environment is left to the environment, and the module writes no entry.
 
 .. variable:: OCX_NO_UPDATE_CHECK
 
-  Build-tool default ``1`` for every ocx process the commands start, ocx's switch against its check for a new release.
+  Build-tool default ``1`` for every ocx process the commands start.
+  It is ocx's kill switch for the background checks for a new release and for a moved tag of a locked tool.
   A CMake variable replaces the value and an empty one drops the entry, as for :variable:`OCX_NO_CONSENT`.
 
 .. variable:: OCX_SELF_UPDATE
 
-  Build-tool default ``manual`` for every ocx process the commands start, so that a build never lets ocx update itself.
+  Build-tool default ``manual`` for every ocx process the commands start.
+  ocx's own default ``notify`` prints a notice, ``apply`` installs an update after the command, and ``manual`` never checks.
+  So a build never replaces the binary this module chose.
+  ocx takes lower case only and exits 78 on another value.
+  It is not :variable:`OCX_SELF_UPDATE_VERSION`, which updates this module.
   A CMake variable replaces the value and an empty one drops the entry, as for :variable:`OCX_NO_CONSENT`.
 
 .. variable:: OCX_NO_CONFIG_REFRESH
 
-  Build-tool default ``1`` for every ocx process the commands start, ocx's switch against refreshing its managed configuration.
+  Build-tool default ``1`` for every ocx process the commands start, ocx's kill switch for the background refresh of its managed configuration.
+  An explicit ``ocx config update`` still works.
   A CMake variable replaces the value and an empty one drops the entry, as for :variable:`OCX_NO_CONSENT`.
 
 .. variable:: OCX_NO_VERIFY
