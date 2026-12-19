@@ -6,7 +6,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "site/**"
-      - ".claude/rules/docs-quality/**"
+      - ".claude/skills/docs-quality-reference/**"
       - "examples/**"
       - "tests/**"
       - "README.md"

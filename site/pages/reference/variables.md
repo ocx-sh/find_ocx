@@ -3,6 +3,6 @@
 # Variables
 
 Reference for the `OCX_*` variables of `ocx.cmake`.
-This page is generated from the `.. variable::` blocks in the module source.
+This page is auto-generated from the `.. variable::` blocks in the module source.
 
 <!-- cmake: variables -->

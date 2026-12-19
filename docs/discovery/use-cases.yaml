@@ -406,7 +406,7 @@ tasks:
       - "result variables _ENV_KEYS and _CONTENT documented; GROUPS, BINS, PLATFORM, NO_ROOT described (friction T05 item 2, T04 item 1)"
 
 # ------------------------------------------------------------------------------------------------------
-# Inventory (step 7). Prose words from .claude/rules/docs-quality/checks/strip_prose.py. Type source:
+# Inventory (step 7). Prose words from .claude/skills/docs-quality-reference/checks/strip_prose.py. Type source:
 # declared = a doc_type comment is already on the page, nav = sidebar group label, content = content read.
 # Pages whose body is a `<!-- port: ... -->` marker take their text from the retired Sphinx source, so
 # their word count under-states the rendered page and over-states nothing.

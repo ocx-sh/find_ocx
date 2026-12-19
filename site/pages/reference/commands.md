@@ -3,6 +3,6 @@
 # Commands
 
 Reference for the six commands that `ocx.cmake` defines.
-This page is generated from the module source, and each command has a page of its own.
+This page is auto-generated from the module source, and each command has a page of its own.
 
 <!-- cmake: commands -->
