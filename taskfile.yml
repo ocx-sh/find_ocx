@@ -64,7 +64,7 @@ tasks:
       - task: site:lighthouse
 
   ci:deep:
-    desc: Deep tier (nightly, three OSes) - the module tests and examples against the live registry
+    desc: Deep tier (nightly, three OSes) - the module tests
     cmds:
       - task: ci:test
 

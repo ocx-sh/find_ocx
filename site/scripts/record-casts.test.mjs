@@ -64,7 +64,7 @@ test('leaks reports the recording machine home and scratch directory', () => {
   assert.deepEqual(leaks(`see ${homedir()}/x and /tmp/cast-1/run`, '/tmp/cast-1'), [homedir(), '/tmp/cast-1']);
 });
 
-// Every cast script is a ctest keyed by its "# doc:" line (tests/casts.cmake); the file name, the key and the headers must agree.
+// Every cast script is keyed by its "# doc:" line (the ctests return with package 9); the file name, the key and the headers must agree.
 test('every cast script declares a doc key that matches its file name', () => {
   const dir = fileURLToPath(new URL('../casts/', import.meta.url));
   const files = readdirSync(dir).filter((f) => f.endsWith('.sh'));

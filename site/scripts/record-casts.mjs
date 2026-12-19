@@ -1,5 +1,5 @@
 // Records site/casts/*.sh (`# cast: true`) into site/public/casts/<doc>.cast (asciicast v3, gitignored).
-// The ctests (tests/casts.cmake) are the correctness gate; a cast is a view on a script that passes there.
+// The cast ctests are the correctness gate (they return with package 9); a cast is a view on a script that passes there.
 // A failed recording still fails this command and so the site build (DOC-EX-11).
 // Every byte comes from a real cold run, only the typed command line is simulated (DOC-EX-12).
 //   ocx exec -g default -g casts -- node scripts/record-casts.mjs [--only <doc>] [--out <dir>] [--jobs <n>]

@@ -1,6 +1,6 @@
 # Cast scripts
 
-Each `*.sh` here is one docs terminal cast and, through `tests/casts.cmake`, the ctest `doc/<key>`.
+Each `*.sh` here is one docs terminal cast. Its ctest `doc/<key>` returns with package 9.
 Pages embed a cast with `<!-- cast: <key> -->`; `site/scripts/record-casts.mjs` records it at build.
 
 - The `cast` region is what the page shows and the recording types. `setup` and the verification
