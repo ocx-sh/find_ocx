@@ -1,87 +1,49 @@
+---
+title: When packages install
+description: What ocx installs and when, under its default and under a lazy choice, which command triggers an install, and who chooses the mode.
+---
 <!-- doc_type: explanation -->
-<!-- description: When a configure downloads package content, what PULL changes, how to prepare an offline build, and what a reconfigure costs. -->
-# Lazy versus eager
 
-This page explains when a configure downloads package content, what `PULL` changes, and what a reconfigure costs.
-It helps you tell whether a configure touched the network, and how to force a refresh.
+This page explains when a package reaches the ocx store, and who decides.
+It matters for CI cost, for offline builds and for the first build on a clean machine.
 
-## Lazy by default {#lazy}
+## Two modes of ocx {#modes}
 
-The exported `OCX_<NAME>_RUN` commands re-enter `ocx exec` or `ocx package exec`.
-Those launchers install missing content on first execution.
-So a configure downloads no package content, and the build downloads it when a target first runs the tool.
+Under its default, ocx installs the whole selected group the first time a tool of that group runs.
+Under a lazy choice, ocx installs only the package that runs, and the other packages stay deferred.
+The module forces neither mode, because the choice belongs to the caller.
 
-| Call | Content is downloaded | Why |
+## Who chooses {#who}
+
+Three places set the mode, and each gives ocx the same instruction.
+
+1. `LAZY_MODE <mode>` on one call, which the module passes as `--lazy-mode <mode>`.
+2. `OCX_LAZY_MODE` in the environment, which the module inherits and never sets.
+3. `lazy-mode` in `ocx.toml`, or ocx's own default.
+
+Without `LAZY_MODE`, the module passes nothing and ocx decides.
+[Build offline or frozen](../guides/offline-and-frozen.md#lazy) shows where to set it.
+
+## Which command installs when {#table}
+
+| Form | At configure | At build |
 |---|---|---|
-| `ocx_project` | On the first run of an `OCX_<NAME>_RUN` command | The lock check is offline and the launcher installs the rest. |
-| `ocx_package` | On the first run of an `OCX_<NAME>_RUN` command | The same launcher mechanism. |
-| Either with `PULL` | At configure | `ocx pull` or `ocx package install` runs before the call returns. |
-| Either with a foreign `PLATFORM` | At configure | The paths in `OCX_<NAME>_PATHS` must point at content that exists. |
+| `ocx_project`, `ocx_package` (run form) | Nothing installs. | The first use installs, the whole group or the one package. |
+| `TARGETS` | Installs, unless a lazy choice defers it. | Nothing, the file exists. |
+| `ROOT` | Installs, and a lazy choice is refused. | Nothing. |
+| `ocx_toolchain`, `ocx_dependency_provider` | Installs, unless a lazy choice defers it. | Nothing. |
 
-The bootstrap of the `ocx` binary is separate.
-It downloads once per machine and logs the download.
+A deferred package leaves a shim or a missing prefix, and the commands that need a real prefix refuse with `pass LAZY_MODE never on this call, or set the package's own lazy mode to never`.
 
-To find out whether a configure needs the network, configure a fresh build directory with `-DOCX_OFFLINE=1`.
-A call that needs content stops with exit 79 when the package is pinned and the store lacks it.
-A tag that a snapshot resolves stops with exit 81 when its manifest is not cached.
-The message names the command.
-A lazy call with a digest reference and `BINS` passes, and prints a status line instead of checking the names:
+## No reconfigure memo {#no-memo}
 
-```log
-find_ocx: ocx_package X (<ref>): BINS not validated (OCX_OFFLINE and the package is not in the local store)
-```
+The module keeps no resolution across configures.
+Every configure asks ocx for the status of each project file again, and that call is cheap.
+The lock is the only memory: it pins digests, and ocx writes it.
+To refresh a lock, run `ocx lock`.
 
-A configure that passes touched no network.
+## Next steps {#next}
 
-## Eager mode {#eager}
-
-`PULL` on a call, or `-DOCX_PULL=ON` for every call, materializes content at configure time.
-On `ocx_package`, `PULL` also exports `<name>_ROOT`, so a later `find_package` or `find_program` can search the content.
-CI jobs often set `OCX_PULL=ON`, so a missing package fails the configure and warms the cache.
-
-<!-- snippet: examples/package/CMakeLists.txt#eager -->
-
-The `OCX_ALLOW_FLOATING` lines are there because this example resolves a floating tag live.
-With a lock file, an index snapshot or an image index digest, the `ocx_package` line stands alone.
-A lazy call pins the reference and waits for the first execution:
-
-<!-- snippet: examples/package/CMakeLists.txt#pinned-lazy -->
-
-## Preparing an offline build {#offline}
-
-A lazy configure leaves the package store empty.
-A later offline run of the tool then fails with exit 79 for a pinned package, because nothing was downloaded while the network was reachable.
-The build step prints `error: failed to find package: <ref> — package not found`.
-A tag that a snapshot resolves fails with exit 81 instead.
-
-Fill the store first, with a configure that pulls. Then configure offline against the lock file or snapshot:
-
-<!-- doc-norun: workflow fragment, it needs a project with a lock file and network access -->
-
-```bash-norun
-cmake -S . -B build -DOCX_PULL=ON
-cmake -S . -B build-offline -DOCX_OFFLINE=1 -DOCX_FROZEN=1
-```
-
-<!-- /doc-norun -->
-
-The second command reuses the filled store and refuses any network use.
-It uses a new build directory because `OCX_OFFLINE` and `OCX_FROZEN` are site variables, and a build directory keeps the value of its first configure.
-
-## Reconfigures are memoized {#memoized}
-
-Each provisioning call fingerprints its inputs.
-They are the module version, the ocx version and path, the contents of `ocx.toml` and `ocx.lock`, and the call's arguments.
-When the fingerprint matches and the store paths still exist, no `ocx` process starts.
-The log says `up to date (memoized)` instead, and the module's own test asserts that line on the second configure:
-
-<!-- snippet: tests/reconfigure_check.cmake#memoized -->
-
-A change to any input, or a store that lost the content, runs `ocx` again.
-`-DOCX_REFRESH=ON` bypasses the memo once and then clears itself.
-
-## Related pages {#related}
-
-- [Reproduce the build in CI](../guides/ci.md) switches a CI job to eager mode.
-- [Reproducible first](reproducible-first.md#frozen-configure) explains the frozen configure.
-- [Environment and config](env-and-config.md#site) explains why a build directory keeps its first value.
+- [Run form and target form](run-form-and-targets.md) for what a deferred package means for a target.
+- [Run tools in a build step or as targets](../guides/run-tools.md) for `LAZY_MODE` on a call.
+- [How find_ocx works](how-it-works.md) for the configure and build steps.

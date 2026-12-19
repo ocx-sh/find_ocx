@@ -1,63 +1,52 @@
+---
+title: Three entry points
+description: The three ways to start find_ocx, the commands after include(ocx), find_package(ocx) and a top-level include file, and what each sets.
+---
 <!-- doc_type: explanation -->
-<!-- description: The two ways CMake reaches ocx, include(ocx) and find_package(ocx), which binary runs, and which ocx version to expect. -->
-# Two entry points
 
-This page explains the two ways a CMake project reaches ocx, `include(ocx)` and `find_package(ocx)`, and how find_ocx picks the binary that runs.
-Knowing the order lets you tell, before a configure, which `ocx` it will execute.
+This page explains the three entry points of find_ocx and when each one fits.
+The choice decides who owns the call: your `CMakeLists.txt`, a find module, or a preset.
 
-## include(ocx): the provisioner {#include-ocx}
+## The commands after include(ocx) {#commands}
 
-`include(ocx)` is passive.
-It defines commands and fetches nothing.
-The first `ocx_project` or `ocx_package` call resolves the CLI and provisions through it.
-Use this entry point when the build should fetch what it needs.
+`include(ocx)` defines the commands and sends no request.
+`ocx_bootstrap`, `ocx_project`, `ocx_package`, `ocx_policy` and `ocx_get_run` then work in any `CMakeLists.txt` that you own.
+Use this entry point when the project runs tools or finds packages and you can edit it.
+The commands resolve the ocx binary on first use, by the [order of the discovery](../guides/get-ocx.md#order).
 
-## find_package(ocx): the discoverer {#find-package-ocx}
+## find_package(ocx) {#find-package}
 
-`find_package(ocx REQUIRED)` is a classic find module.
-It honors `-DOCX_EXECUTABLE`, searches `PATH` and checks the version through `find_package_handle_standard_args`.
-It then defines the `ocx::ocx` imported target and `OCX_VERSION_STRING`.
-With `-DOCX_BOOTSTRAP=ON` it falls back to the bootstrap when it finds nothing.
+`find_package(ocx)` runs the same discovery through `Findocx.cmake`, which sits beside `ocx.cmake`.
+Use it when your own CMake code runs ocx, for example in a custom command.
+It sets `ocx_FOUND`, `ocx_EXECUTABLE`, `ocx_VERSION`, `ocx_VERSION_FULL` and `ocx_SOURCE`, and defines the imported target `ocx::ocx`.
+With nothing found and no permission to download, the package is not found: `REQUIRED` fails and a plain call does not.
+`OCX_BOOTSTRAP=ON` permits the download here as well, and a rejected explicit source is an error in every case.
 
-<!-- snippet: examples/find_package/CMakeLists.txt#find-package -->
+## The top-level include file {#include-file}
 
-Use this entry point when a system `ocx` should win, or when you only need the binary as a target.
+A file that `CMAKE_PROJECT_TOP_LEVEL_INCLUDES` lists runs inside the first `project()` call.
+`ocx_toolchain` and `ocx_dependency_provider` work only there, so an unedited `CMakeLists.txt` finds ocx tools and packages.
+No `ocx_bootstrap()` has run at that point, so ocx comes from discovery or `OCX_BOOTSTRAP=ON`.
+The module never sets the variable, because the choice of the file belongs to you.
 
-## Which binary runs {#which-binary}
+## Which one fits {#which}
 
-The first match wins, in both entry points.
+- Own the `CMakeLists.txt` and run tools: the commands.
+- Need the CLI itself in a custom command: `find_package(ocx)`.
+- Cannot or will not edit `CMakeLists.txt`: the include file.
 
-| Order | Source | Notes |
-|---|---|---|
-| 1 | The `OCX_EXECUTABLE` cache variable | You set it. Both entry points honor it and it must exist. A path the module chose itself is not sticky: it is chosen again on each configure. |
-| 2 | An `ocx` on `PATH` | The configure log prints `using ocx from PATH` and the path. |
-| 3 | The pinned bootstrap | A sha256-verified download of `OCX_INSTALL_VERSION`, which defaults to the pin embedded in `ocx.cmake`. |
+The three combine.
+An include file can call `ocx_toolchain`, and the project can still call `ocx_project`.
 
-The entry points differ only in the default for step 3:
+## Under cmake -P {#script-mode}
 
-| `OCX_BOOTSTRAP` | `include(ocx)` | `find_package(ocx)` |
-|---|---|---|
-| unset | Bootstraps when steps 1 and 2 find nothing. | Never bootstraps, so `REQUIRED` fails. |
-| `ON` | Same as unset. | Bootstraps when steps 1 and 2 find nothing. |
-| `ALWAYS` | Skips step 2, so every machine runs the identical pin. | Same. |
-| `OFF` | Fails the configure unless step 1 or 2 finds a binary. | Same as unset. |
+A script has no project, so no target can exist.
+`ocx_bootstrap`, `ocx_project` without `TARGETS` and `ocx_package` without `TARGETS` and `ROOT` work, and their prefixes run tools.
+`TARGETS` and `ROOT` are refused, and so are the include-file commands.
+`ocx_self_update` is the one command that runs only here.
 
-`OCX_EXECUTABLE` plus `-DOCX_BOOTSTRAP=OFF` is the fully explicit mode.
-It needs only `ocx.cmake` vendored, because `Findocx.cmake` is the optional front door.
+## Next steps {#next}
 
-To see which binary a configure used, read `OCX_EXECUTABLE` in `CMakeCache.txt`, then run that binary with `version`.
-The CLI rejects `ocx --version`.
-
-## Which ocx version to expect {#supported-range}
-
-Each find_ocx release is built and tested against one ocx release, the embedded pin.
-A bootstrap always runs that pin.
-
-A `PATH` ocx is used as it is, so its version may differ from the pin.
-find_ocx calls `ocx exec`, `ocx package exec` and `ocx inspect --closure`.
-Those commands exist since ocx 0.6.0, so an earlier binary fails with exit 64.
-A lock file in a format the binary does not know fails with exit 78.
-[Exit codes](../troubleshooting/exit-codes.md) maps both to a fix.
-
-Set `OCX_BOOTSTRAP=ALWAYS` when every developer and CI runner must run the tested binary.
-To use a system ocx on purpose, see [Use an ocx you already installed](../guides/use-system-ocx.md).
+- [Tell the module which ocx to use](../guides/get-ocx.md) for the discovery order.
+- [Provide tools and packages before project()](../guides/toolchain-include.md) for the include file.
+- [How find_ocx works](how-it-works.md) for what each call runs.
