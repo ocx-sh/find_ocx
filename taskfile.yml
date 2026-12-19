@@ -98,7 +98,7 @@ tasks:
       - ocx exec -g lint -- lychee README.md CONTRIBUTING.md SECURITY.md CHANGELOG.md 'site/pages/**/*.md'
 
   test:
-    desc: Harness - CTest once per CMake leg (3.25, 3.31, 4.4) against the ocx canary and the previous release
+    desc: Harness - the case driver tests/run.py under CTest, once per CMake leg (3.25, 3.31, 4.4), against the ocx canary and the previous release
     vars:
       # The variable contract is the comment block at the top of CMakeLists.txt.
       OCX_CANARY: { sh: '"{{.TASK_EXE}}" test:binary BINDING=ocx' }
@@ -106,14 +106,18 @@ tasks:
       CMAKE_3_25: { sh: '"{{.TASK_EXE}}" test:cmake-floor' }
       CMAKE_3_31: { sh: '"{{.TASK_EXE}}" test:binary BINDING=cmake EXE=cmake' }
       CMAKE_4_4: { sh: '"{{.TASK_EXE}}" test:binary BINDING=cmake-4-4 EXE=cmake' }
+      TEST_PYTHON: { sh: '"{{.TASK_EXE}}" test:python' }
+      TEST_NINJA: { sh: '"{{.TASK_EXE}}" test:ninja' }
     cmds:
       - >-
         {{.CMAKE}} -Werror=dev -DCMAKE_BUILD_TYPE={{.CONFIG}}
         "-DOCX_TEST_OCX_CANARY={{.OCX_CANARY}}" "-DOCX_TEST_OCX_PREVIOUS={{.OCX_PREVIOUS}}"
         "-DOCX_TEST_CMAKE_3_25={{.CMAKE_3_25}}" "-DOCX_TEST_CMAKE_3_31={{.CMAKE_3_31}}" "-DOCX_TEST_CMAKE_4_4={{.CMAKE_4_4}}"
+        "-DOCX_TEST_PYTHON={{.TEST_PYTHON}}" "-DOCX_TEST_NINJA={{.TEST_NINJA}}"
         -S . -B {{.BUILD}}
       - mkdir -p target/reports/junit
-      - "{{.CTEST}} --test-dir {{.BUILD}} {{.CTEST_ARGS}} --output-junit {{toSlash .ROOT_DIR}}/target/reports/junit/ctest.xml"
+      # Every case owns its directory, cache, server port and environment, so the cases run in parallel.
+      - "{{.CTEST}} --test-dir {{.BUILD}} {{.CTEST_ARGS}} --parallel 4 --output-junit {{toSlash .ROOT_DIR}}/target/reports/junit/ctest.xml"
 
   test:binary:
     desc: "Print the absolute path of a [group.test.tools] binding's executable (task test:binary BINDING=ocx [EXE=ocx])"
@@ -149,6 +153,19 @@ tasks:
                         sys.exit(0)
         sys.exit(f"test:binary: no {exe} binary on the PATH entries of the package")
         ' '{{.EXE}}'
+
+  test:python:
+    desc: Print the absolute path of the Python 3.11+ interpreter that runs tests/run.py
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -I -c "import sys; assert sys.version_info >= (3, 11), sys.version; print(sys.executable)"'
+
+  test:ninja:
+    desc: Print the absolute path of the ninja that the build group composes (the generator of every inner configure)
+    silent: true
+    cmds:
+      - |
+        ocx exec -g build -- {{.PYTHON}} -I -c "import os, shutil; print(os.path.realpath(shutil.which('ninja')))"
 
   test:cmake-floor:
     desc: Print the absolute path of the CMake 3.25.2 floor (the PyPI wheel, served by uvx; ocx.sh/kitware/cmake starts at 3.31)

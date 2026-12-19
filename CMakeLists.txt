@@ -13,6 +13,8 @@
 #   OCX_TEST_CMAKE_3_25     cmake 3.25.2, the declared floor (PyPI wheel)
 #   OCX_TEST_CMAKE_3_31     cmake 3.31 (ocx.sh/kitware/cmake)
 #   OCX_TEST_CMAKE_4_4      cmake 4.4 (ocx.sh/kitware/cmake)
+#   OCX_TEST_PYTHON         Python 3.11 or newer that runs tests/run.py (the case driver)
+#   OCX_TEST_NINJA          ninja, the generator of every inner configure
 # Every test calls a CMake binary by its explicit path, never ${CMAKE_COMMAND}.
 
 cmake_minimum_required(VERSION 3.25...4.4)
@@ -21,7 +23,7 @@ project(find_ocx LANGUAGES NONE)
 enable_testing()
 
 set(OCX_TEST_VERSIONS 3_25 3_31 4_4)
-set(_ocx_test_required OCX_TEST_OCX_CANARY OCX_TEST_OCX_PREVIOUS)
+set(_ocx_test_required OCX_TEST_OCX_CANARY OCX_TEST_OCX_PREVIOUS OCX_TEST_PYTHON OCX_TEST_NINJA)
 foreach(v IN LISTS OCX_TEST_VERSIONS)
   list(APPEND _ocx_test_required OCX_TEST_CMAKE_${v})
 endforeach()
@@ -39,3 +41,4 @@ include(tests/helpers.cmake)
 foreach(v IN LISTS OCX_TEST_VERSIONS)
   ocx_add_contract_tests(${v})
 endforeach()
+ocx_add_python_cases("${OCX_TEST_VERSIONS}")

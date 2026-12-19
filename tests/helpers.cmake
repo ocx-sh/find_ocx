@@ -85,6 +85,75 @@ function(ocx_add_contract_tests v)
   __ocx_test_props(${name})
 endfunction()
 
+# Registers every case of tests/run.py once per CMake leg (OCX_TEST_CMAKE_<v>), as
+# <case>/cmake-<version>; a case that does not depend on the CMake binary runs once, as <case>/once,
+# on the first leg. The driver runs one case in its own directory, with its own cache, server and
+# scrubbed environment, so ctest -j is safe. A case that cannot run on this OS is registered
+# anyway: the driver exits 77 (ctest: skipped) and the reason is the test property
+# OCX_SKIP_REASON, so a platform gap is listed, never a silent pass.
+#   run.py prints <case>|<once or per-cmake>|<skip reason on this OS>, one per line
+function(ocx_add_python_cases versions)
+  set(driver "${CMAKE_SOURCE_DIR}/tests/run.py")
+  execute_process(
+    COMMAND "${OCX_TEST_PYTHON}" -I "${driver}" list
+    RESULT_VARIABLE rc
+    OUTPUT_VARIABLE listing
+    ERROR_VARIABLE err
+    ENCODING UTF-8
+    TIMEOUT 120
+  )
+  if(NOT "${rc}" STREQUAL "0")
+    message(FATAL_ERROR "helpers: cannot list the cases of ${driver} (${rc}):\n${err}")
+  endif()
+  string(REPLACE "\r" "" listing "${listing}")
+  string(REPLACE "\n" ";" lines "${listing}")
+  list(GET versions 0 first)
+  foreach(line IN LISTS lines)
+    if("${line}" STREQUAL "")
+      continue()
+    endif()
+    string(REPLACE "|" ";" fields "|${line}")
+    list(GET fields 1 case_name)
+    list(GET fields 2 scope)
+    list(LENGTH fields field_count)
+    set(skip_reason "")
+    if(field_count GREATER 3)
+      list(GET fields 3 skip_reason)
+    endif()
+    if(scope STREQUAL "once")
+      set(legs "${first}")
+    else()
+      set(legs "${versions}")
+    endif()
+    foreach(v IN LISTS legs)
+      set(cmake_bin "${OCX_TEST_CMAKE_${v}}")
+      ocx_cmake_test_label(label "${cmake_bin}")
+      if(scope STREQUAL "once")
+        set(leaf once)
+      else()
+        set(leaf "${label}")
+      endif()
+      set(name "${case_name}/${leaf}")
+      add_test(
+        NAME ${name}
+        COMMAND
+          "${OCX_TEST_PYTHON}" -I "${driver}" run "${case_name}" --cmake "${cmake_bin}"
+          --cmake-version "${label_MAJOR_MINOR}" --canary "${OCX_TEST_OCX_CANARY}" --previous
+          "${OCX_TEST_OCX_PREVIOUS}" --ninja "${OCX_TEST_NINJA}" --workdir
+          "${CMAKE_BINARY_DIR}/work" --label "${label}"
+      )
+      __ocx_test_props(${name})
+      set_tests_properties(${name} PROPERTIES SKIP_RETURN_CODE 77)
+      if(NOT "${skip_reason}" STREQUAL "")
+        set_tests_properties(
+          ${name}
+          PROPERTIES OCX_SKIP_REASON "${skip_reason}" LABELS skipped-on-this-os
+        )
+      endif()
+    endforeach()
+  endforeach()
+endfunction()
+
 # Kept only because site/pages/troubleshooting/configure-errors.md embeds this
 # region (the 0.6 harness's nested opt-out). Delete both with the docs package.
 # region nested-opt-out
