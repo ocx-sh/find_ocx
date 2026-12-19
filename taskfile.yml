@@ -7,12 +7,17 @@ includes:
     flatten: true
 
 env:
+  # Windows Python decodes files and child output as cp1252 by default; every script here reads UTF-8.
+  PYTHONUTF8: '1'
   # ninja comes from the composed ocx environment (ocx.toml) — dogfooding.
   CMAKE_GENERATOR: Ninja
 
 vars:
-  CMAKE: ocx exec -g test -- cmake
-  CTEST: ocx exec -g test -- ctest
+  # `build` composes cmake, ninja and uv; the test group holds binaries to resolve, never to compose (see ocx.toml).
+  CMAKE: ocx exec -g build -- cmake
+  CTEST: ocx exec -g build -- ctest
+  # `python3` is absent on Windows runners; the interpreter is `python` there.
+  PYTHON: '{{if eq OS "windows"}}python{{else}}python3{{end}}'
   BUILD: build
   # Ninja is single-config: the configuration is chosen at configure time and
   # ctest -C repeats it, so a test restricted by CONFIGURATIONS runs.
@@ -40,10 +45,9 @@ tasks:
       - task: lint
 
   ci:test:
-    desc: Module tests and example projects (JUnit XML goes to target/reports/junit/)
+    desc: Harness tests (JUnit XML goes to target/reports/junit/); the example projects return with the new module
     cmds:
       - task: test
-      - task: test:examples
 
   ci:build:
     desc: Nothing to build - a CMake module ships as source (ocx.cmake, Findocx.cmake)
@@ -94,11 +98,63 @@ tasks:
       - ocx exec -g lint -- lychee README.md CONTRIBUTING.md SECURITY.md CHANGELOG.md 'site/pages/**/*.md'
 
   test:
-    desc: Harness — dogfooded CMake-version matrix via CTest
+    desc: Harness - CTest once per CMake leg (3.25, 3.31, 4.4) against the ocx canary and the previous release
+    vars:
+      # The variable contract is the comment block at the top of CMakeLists.txt.
+      OCX_CANARY: { sh: '"{{.TASK_EXE}}" test:binary BINDING=ocx' }
+      OCX_PREVIOUS: { sh: '"{{.TASK_EXE}}" test:binary BINDING=ocx-previous' }
+      CMAKE_3_25: { sh: '"{{.TASK_EXE}}" test:cmake-floor' }
+      CMAKE_3_31: { sh: '"{{.TASK_EXE}}" test:binary BINDING=cmake EXE=cmake' }
+      CMAKE_4_4: { sh: '"{{.TASK_EXE}}" test:binary BINDING=cmake-4-4 EXE=cmake' }
     cmds:
-      - "{{.CMAKE}} -Werror=dev -DCMAKE_BUILD_TYPE={{.CONFIG}} -S . -B {{.BUILD}}"
+      - >-
+        {{.CMAKE}} -Werror=dev -DCMAKE_BUILD_TYPE={{.CONFIG}}
+        "-DOCX_TEST_OCX_CANARY={{.OCX_CANARY}}" "-DOCX_TEST_OCX_PREVIOUS={{.OCX_PREVIOUS}}"
+        "-DOCX_TEST_CMAKE_3_25={{.CMAKE_3_25}}" "-DOCX_TEST_CMAKE_3_31={{.CMAKE_3_31}}" "-DOCX_TEST_CMAKE_4_4={{.CMAKE_4_4}}"
+        -S . -B {{.BUILD}}
       - mkdir -p target/reports/junit
       - "{{.CTEST}} --test-dir {{.BUILD}} {{.CTEST_ARGS}} --output-junit {{toSlash .ROOT_DIR}}/target/reports/junit/ctest.xml"
+
+  test:binary:
+    desc: "Print the absolute path of a [group.test.tools] binding's executable (task test:binary BINDING=ocx [EXE=ocx])"
+    requires:
+      vars: [BINDING]
+    silent: true
+    vars:
+      EXE: '{{.EXE | default "ocx"}}'
+    cmds:
+      - |
+        set -eu
+        ref=$({{.PYTHON}} - '{{.BINDING}}' <<'PY'
+        import sys, tomllib
+        name = sys.argv[1]
+        with open("ocx.toml", "rb") as handle:
+            tools = tomllib.load(handle)["group"]["test"]["tools"]
+        if name not in tools:
+            sys.exit(f"test:binary: no binding {name!r} in [group.test.tools]; known: {', '.join(sorted(tools))}")
+        print(tools[name], end="")  # a Windows line end would leave a carriage return in `ref`
+        PY
+        )
+        ocx pull -g test >&2
+        root=$(ocx --format json package which "$ref" | {{.PYTHON}} -c 'import json,sys; print(next(iter(json.load(sys.stdin)["paths"].values()))["path"], end="")')
+        for candidate in "$root/content/bin/{{.EXE}}" "$root/content/bin/{{.EXE}}.exe"; do
+          if [ -f "$candidate" ]; then echo "$candidate"; exit 0; fi
+        done
+        echo "test:binary: no {{.EXE}} binary below $root/content/bin" >&2
+        exit 1
+
+  test:cmake-floor:
+    desc: Print the absolute path of the CMake 3.25.2 floor (the PyPI wheel, served by uvx; ocx.sh/kitware/cmake starts at 3.31)
+    silent: true
+    cmds:
+      - |
+        set -eu
+        dir=$(ocx exec -g build -- uvx --from cmake==3.25.2 {{.PYTHON}} -c 'import cmake; print(cmake.CMAKE_BIN_DIR, end="")')
+        for candidate in "$dir/cmake" "$dir/cmake.exe"; do
+          if [ -f "$candidate" ]; then echo "$candidate"; exit 0; fi
+        done
+        echo "test:cmake-floor: no cmake binary in $dir" >&2
+        exit 1
 
   test:examples:
     desc: Example projects — configure, build, test
@@ -114,7 +170,7 @@ tasks:
       # Every examples/ directory but tutorial, whose project is assembled in an empty
       # directory and run by the doc/tutorial__first-configure cast test (POSIX only).
       # A new directory goes here and in the ci.yml example matrix.
-      EXAMPLES: project package frozen_index find_package cross_build policy
+      EXAMPLES: project package find_package cross_build policy
 
   site:install:
     desc: Install the site's dependencies from the committed lockfile
@@ -126,7 +182,7 @@ tasks:
     desc: Record the docs terminal casts from site/casts/*.sh (real runs, sanitized, gitignored; Linux and macOS)
     dir: site
     cmds:
-      - ocx exec -g test -g docs -- node scripts/record-casts.mjs
+      - ocx exec -g build -g docs -- node scripts/record-casts.mjs
 
   site:build:
     desc: Build the Starlight site (ocx.sh/integrations/cmake/) from site/pages, the module rst blocks and the casts
@@ -173,9 +229,3 @@ tasks:
     desc: Unit tests of the dist guards in scripts/update_dist.py
     cmds:
       - python3 -I -m unittest discover -s scripts -p update_dist_test.py
-
-  index:update:
-    desc: Refresh the committed index snapshots (review the diff, commit)
-    cmds:
-      - "{{.CMAKE}} -Werror=dev -S . -B {{.BUILD}}"
-      - "{{.CMAKE}} --build {{.BUILD}} --config {{.CONFIG}} --target ocx-index-update"
