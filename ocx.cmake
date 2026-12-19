@@ -107,6 +107,7 @@ An empty value counts as unset, except where an entry says otherwise.
 
   ``ON`` permits a download, ``OFF`` forbids it even when :command:`ocx_bootstrap` is called.
   Any other value is an error.
+  ``ALWAYS`` of 0.4 is refused, and the message names ``ocx_bootstrap(FORCE)`` and ``OCX_INSTALL_FORCE``.
   The default is unset, so the module downloads only when :command:`ocx_bootstrap` is called.
 
 .. variable:: OCX_BOOTSTRAP_CACHE
@@ -120,6 +121,7 @@ An empty value counts as unset, except where an entry says otherwise.
 
   Manifest to download from instead of the snapshot embedded in this module.
   ``https`` only, and no user name or password: the value is refused when it holds an ``@``.
+  A ``file://`` URL of 0.4 is refused, and the message names ``OCX_INSTALL_BINARY`` for a local ocx.
   Name the file ``<sha256>.json`` to pin its content.
   Any other name is checked by TLS alone and warns.
 
@@ -450,8 +452,20 @@ A keyword with no value is refused: ``FILE``, ``LAZY_MODE``, ``PLATFORM`` and ``
 A list that expands to nothing, as in ``GROUPS ${groups}`` with ``groups`` unset, is the same as no ``GROUPS``.
 The same holds for ``TOOLS`` and ``EXEC_OPTIONS``.
 
-The names of the 0.x releases of find_ocx are removed and refuse with their replacement.
-They are the command ``ocx_index`` and the variables ``OCX_ALLOW_FLOATING``, ``OCX_REFRESH`` and ``OCX_PULL``.
+The names of the 0.x releases of find_ocx are removed, and none passes silently.
+Every command of the module refuses them with the replacement, and the build stops at the first one.
+
+* A keyword of 0.4 in the arguments of :command:`ocx_project`, :command:`ocx_package` or :command:`ocx_policy`, such as ``NAME``, ``BINS``, ``PULL`` or ``SIGSTORE_TRUSTED_ROOT``.
+  The exact upper-case word is refused before any argument is read, so it is never taken for a tool, a group or a package.
+* A CMake variable of 0.4 that is defined, as a normal or a cache variable: ``OCX_FROZEN``, ``OCX_OFFLINE``, ``OCX_HOME``, ``OCX_INDEX`` and the others the migration page lists.
+  The environment variable of the same name is not refused, because the environment of the build reaches ocx unchanged.
+  ``cmake -U<name>`` clears an entry that a 0.4 configure left in the cache.
+* The command ``ocx_index`` and the variables ``OCX_ALLOW_FLOATING``, ``OCX_REFRESH`` and ``OCX_PULL``.
+* A read of ``OCX_<NAME>_RUN``, ``OCX_<NAME>_PATHS``, ``OCX_<NAME>_CONTENT``, ``OCX_<NAME>_ENV_KEYS`` or ``OCX_<NAME>_RUN_<BIN>``, with ``<NAME>`` and ``<BIN>`` upper-cased as 0.4 did.
+  A call of :command:`ocx_project` or :command:`ocx_package` removes these cache entries from the build tree.
+  It then watches the names: the ones it removed, and those of its ``TOOLS``.
+  A later ``${...}`` or ``if(DEFINED ...)`` of one, in any directory, function or deferred call, is refused.
+  The watch is silent for ``$CACHE{...}``, for a read before the call, and for ``OCX_<NAME>_ENV_<KEY>`` of a key that no cache entry named.
 
 Tools and dependencies before ``project()``
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -1376,10 +1390,14 @@ endfunction()
 function(__ocx_url_check url what)
   __ocx_url_display(shown "${url}")
   if(NOT url MATCHES "^https://")
-    __ocx_refuse(
-      "${what} ${shown} is not an https URL"
-      "use an https:// URL; plain http is never used"
-    )
+    set(fix "use an https:// URL; plain http is never used")
+    if(url MATCHES "^file:" AND what MATCHES "^OCX_INSTALL_")
+      set(
+        fix
+        "a file:// URL was removed: for a local ocx set OCX_INSTALL_BINARY to its absolute path and OCX_INSTALL_BINARY_SHA256 to its sha256, or serve the files over https"
+      )
+    endif()
+    __ocx_refuse("${what} ${shown} is not an https URL" "${fix}")
   endif()
   if(url MATCHES "[^A-Za-z0-9._~:/?#@!$&'()*+,=%-]")
     __ocx_refuse(
@@ -1949,10 +1967,15 @@ function(__ocx_resolve)
     elseif(bootstrap STREQUAL "OFF")
       set(download FALSE)
     else()
-      __ocx_refuse(
-        "OCX_BOOTSTRAP is '${bootstrap}', which is neither ON nor OFF"
-        "set OCX_BOOTSTRAP to ON or OFF, or unset it"
-      )
+      set(fix "set OCX_BOOTSTRAP to ON or OFF, or unset it")
+      string(TOUPPER "${bootstrap}" upper)
+      if(upper STREQUAL "ALWAYS")
+        set(
+          fix
+          "ALWAYS was removed: call ocx_bootstrap(FORCE) or set OCX_INSTALL_FORCE=1 to skip the pin, PATH and the cache, or set OCX_BOOTSTRAP to ON or OFF"
+        )
+      endif()
+      __ocx_refuse("OCX_BOOTSTRAP is '${bootstrap}', which is neither ON nor OFF" "${fix}")
     endif()
   endif()
 
@@ -2356,8 +2379,77 @@ set(__OCX_T_INSTALL_TIMEOUT 1800)
 
 # --- Removed names ----------------------------------------------------------
 
-# Each name the 0.6 module read refuses with the replacement the plan gives.
-function(__ocx_t_removed)
+# Keywords of the 0.4 commands that 1.0 dropped: "<commands>|<KEYWORD>|<fix>". A semicolon in a
+# row would split it, so none has one.
+set(
+  __OCX_T_SIGSTORE
+  "use the trusted_root key of a sigstore.<fulcio host> table in a config.toml tier, which --config <file> in OCX_ARGS or OCX_CONFIG adds, because ocx reads the root for an install from there"
+)
+set(
+  __OCX_T_GONE_KEYWORDS
+  "ocx_project,ocx_package|NAME|put the name first, as in ocx_project(<name> ...) and ocx_package(<name> PACKAGES <id>...)"
+  "ocx_project|TOML|use FILE <ocx.toml or its directory>"
+  "ocx_project|LOCK|drop it, the lock is the ocx.lock beside the project file"
+  "ocx_project|PLATFORM|use ocx_package(<name> PACKAGES <id>... ROOT PLATFORM <platform>), ocx_project has no platform"
+  "ocx_package|PACKAGE|use PACKAGES <id>..."
+  "ocx_project,ocx_package|BINS|use TOOLS <tool>..., with TARGETS the names are executables"
+  "ocx_project,ocx_package|PULL|use TARGETS to install at configure, otherwise ocx installs when the build first runs the tool"
+  "ocx_package|NO_ROOT|drop it, ROOT is opt-in now"
+  "ocx_package|INDEX|use --index <dir> in OCX_ARGS"
+  "ocx_package|NO_INDEX|drop it, or use --remote in OCX_ARGS for live lookups"
+  "ocx_project,ocx_package|CONFIG|use --config <file> in OCX_ARGS, or the environment variable OCX_CONFIG"
+  "ocx_project,ocx_package|NO_CONFIG|use the environment variable OCX_NO_CONFIG"
+  "ocx_project,ocx_package|PATCH_SNAPSHOT|use the environment variable OCX_PATCH_SNAPSHOT"
+  "ocx_policy|SIGSTORE_TRUSTED_ROOT|${__OCX_T_SIGSTORE}"
+)
+
+# CMake variables of the 0.4 module that 1.0 does not read: "<NAME>|<fix>". The environment of
+# the build reaches ocx unchanged, so most are the environment variable of the same name.
+set(
+  __OCX_T_GONE_VARIABLES
+  "OCX_INDEX|use --index <dir> in OCX_ARGS, or the environment variable OCX_INDEX"
+  "OCX_FROZEN|use --frozen in OCX_ARGS, or the environment variable OCX_FROZEN"
+  "OCX_OFFLINE|use --offline in OCX_ARGS, or the environment variable OCX_OFFLINE"
+  "OCX_REMOTE|use --remote in OCX_ARGS, or the environment variable OCX_REMOTE"
+  "OCX_JOBS|use --jobs <n> in OCX_ARGS, or the environment variable OCX_JOBS"
+  "OCX_CONFIG|use --config <file> in OCX_ARGS, or the environment variable OCX_CONFIG"
+  "OCX_HOME|use the environment variable OCX_HOME"
+  "OCX_NO_CONFIG|use the environment variable OCX_NO_CONFIG"
+  "OCX_MIRRORS|use the environment variable OCX_MIRRORS"
+  "OCX_INSECURE_REGISTRIES|use the environment variable OCX_INSECURE_REGISTRIES"
+  "OCX_DEFAULT_REGISTRY|use the environment variable OCX_DEFAULT_REGISTRY"
+  "OCX_MANAGED_CONFIG|use the environment variable OCX_MANAGED_CONFIG"
+  "OCX_PATCHES|use the environment variable OCX_PATCHES"
+  "OCX_PATCH_SNAPSHOT|use the environment variable OCX_PATCH_SNAPSHOT"
+  "OCX_PROJECT_FILE|use FILE <ocx.toml or its directory> of ocx_project"
+  "OCX_DEFAULT_PLATFORM|use PLATFORM <platform> of ocx_package, with ROOT"
+  "OCX_SIGSTORE_TRUSTED_ROOT|${__OCX_T_SIGSTORE}"
+)
+
+# Refuses every name of the 0.4 module that 1.0 dropped, with its replacement. <argv> is the
+# caller's "${ARGV}": a keyword is refused before any parsing takes it for a tool or a package.
+function(__ocx_t_removed command argv)
+  foreach(row IN LISTS __OCX_T_GONE_KEYWORDS)
+    string(REPLACE "|" ";" row "${row}")
+    list(GET row 0 commands)
+    list(GET row 1 keyword)
+    list(GET row 2 fix)
+    string(REPLACE "," ";" commands "${commands}")
+    if(command IN_LIST commands AND keyword IN_LIST argv)
+      __ocx_refuse("${command}: ${keyword} was removed in find_ocx 1.0" "${fix}")
+    endif()
+  endforeach()
+  foreach(row IN LISTS __OCX_T_GONE_VARIABLES)
+    string(REPLACE "|" ";" row "${row}")
+    list(GET row 0 name)
+    list(GET row 1 fix)
+    if(DEFINED ${name})
+      __ocx_refuse(
+        "the CMake variable ${name} is no longer read"
+        "${fix}, and remove -D${name} (cmake -U${name} clears an entry that a 0.x configure left in the cache)"
+      )
+    endif()
+  endforeach()
   if(DEFINED OCX_ALLOW_FLOATING OR DEFINED ENV{OCX_ALLOW_FLOATING})
     __ocx_refuse(
       "OCX_ALLOW_FLOATING was removed: the module no longer polices floating tags"
@@ -2376,6 +2468,45 @@ function(__ocx_t_removed)
       "add TARGETS to the call to install at configure, or run 'ocx pull' before the build, and remove OCX_PULL"
     )
   endif()
+endfunction()
+
+# A read of a result of the 0.4 module fails, with the form that replaces it.
+function(__ocx_t_gone_read var access)
+  if(access MATCHES "^UNKNOWN_(READ|DEFINED)_ACCESS$")
+    get_property(name GLOBAL PROPERTY "__OCX_T_GONE:${var}")
+    __ocx_refuse(
+      "${var} was removed in find_ocx 1.0"
+      "use \${${name}_RUN} as the command prefix, as in \${${name}_RUN} <tool>, or ocx_get_run(<out> ${name}) in another directory; TARGETS gives <name>::<tool> and ROOT gives a prefix"
+    )
+  endif()
+endfunction()
+
+# A 0.4 build tree still caches OCX_<NAME>_RUN and its kin, whose old command lines would run.
+# Drops them, and watches each name, built as 0.4 built it, so that a read fails. <tools> is a list.
+function(__ocx_t_retire name tools)
+  string(TOUPPER "${name}" id)
+  string(MAKE_C_IDENTIFIER "${id}" id)
+  set(gone OCX_${id}_RUN OCX_${id}_PATHS OCX_${id}_CONTENT OCX_${id}_ENV_KEYS)
+  foreach(tool IN LISTS tools)
+    string(TOUPPER "${tool}" tool_id)
+    string(MAKE_C_IDENTIFIER "${tool_id}" tool_id)
+    list(APPEND gone OCX_${id}_RUN_${tool_id})
+  endforeach()
+  get_cmake_property(cached CACHE_VARIABLES)
+  foreach(var IN LISTS cached)
+    if(var MATCHES "^OCX_${id}_(RUN(_.+)?|PATHS|CONTENT|ENV_.+)$")
+      list(APPEND gone ${var})
+      unset(${var} CACHE)
+    endif()
+  endforeach()
+  list(REMOVE_DUPLICATES gone)
+  foreach(var IN LISTS gone)
+    get_property(watched GLOBAL PROPERTY "__OCX_T_GONE:${var}" SET)
+    if(NOT watched)
+      variable_watch(${var} __ocx_t_gone_read)
+    endif()
+    set_property(GLOBAL PROPERTY "__OCX_T_GONE:${var}" "${name}")
+  endforeach()
 endfunction()
 
 function(ocx_index)
@@ -2453,6 +2584,7 @@ function(__ocx_t_env out with_project)
 endfunction()
 
 function(ocx_policy)
+  __ocx_t_removed(ocx_policy "${ARGV}")
   cmake_parse_arguments(PARSE_ARGV 0 arg "ALLOW_UNVERIFIED;ALLOW_YANKED" "" "")
   if(NOT "${arg_UNPARSED_ARGUMENTS}" STREQUAL "")
     __ocx_refuse(
@@ -2460,7 +2592,6 @@ function(ocx_policy)
       "use ocx_policy([ALLOW_UNVERIFIED] [ALLOW_YANKED])"
     )
   endif()
-  __ocx_t_removed()
   set_property(GLOBAL PROPERTY __OCX_POLICY_UNVERIFIED "${arg_ALLOW_UNVERIFIED}")
   set_property(GLOBAL PROPERTY __OCX_POLICY_YANKED "${arg_ALLOW_YANKED}")
 endfunction()
@@ -2933,7 +3064,7 @@ endfunction()
 # --- ocx_project ------------------------------------------------------------
 
 function(ocx_project)
-  __ocx_t_removed()
+  __ocx_t_removed(ocx_project "${ARGV}")
   # Whole arguments: the prefix is a list, so none may be empty or carry a semicolon.
   if(ARGC GREATER 0)
     math(EXPR last "${ARGC} - 1")
@@ -2969,6 +3100,7 @@ function(ocx_project)
       "use letters, digits and '_', and not 'ocx', which the bootstrap owns"
     )
   endif()
+  __ocx_t_retire("${name}" "${arg_TOOLS}")
   if(arg_TARGETS AND CMAKE_SCRIPT_MODE_FILE)
     __ocx_refuse(
       "ocx_project: TARGETS needs a project, there are no targets under cmake -P"
@@ -3033,7 +3165,7 @@ endfunction()
 # --- ocx_package ------------------------------------------------------------
 
 function(ocx_package)
-  __ocx_t_removed()
+  __ocx_t_removed(ocx_package "${ARGV}")
   if(ARGC GREATER 0)
     math(EXPR last "${ARGC} - 1")
     foreach(i RANGE ${last})
@@ -3074,6 +3206,7 @@ function(ocx_package)
       "use letters, digits and '_', and not 'ocx', which the bootstrap owns"
     )
   endif()
+  __ocx_t_retire("${name}" "${arg_TOOLS}")
   if(NOT arg_PACKAGES)
     __ocx_refuse(
       "ocx_package(${name}): PACKAGES is missing"
@@ -3250,7 +3383,7 @@ endfunction()
 # --- ocx_toolchain ----------------------------------------------------------
 
 function(ocx_toolchain)
-  __ocx_t_removed()
+  __ocx_t_removed(ocx_toolchain "${ARGV}")
   __ocx_s_context(ocx_toolchain)
   get_property(called GLOBAL PROPERTY __OCX_S_TOOLCHAIN_CALLED)
   if(called)
@@ -3419,7 +3552,7 @@ macro(__ocx_s_provider method name)
 endmacro()
 
 function(ocx_dependency_provider)
-  __ocx_t_removed()
+  __ocx_t_removed(ocx_dependency_provider "${ARGV}")
   __ocx_s_context(ocx_dependency_provider)
   get_property(called GLOBAL PROPERTY __OCX_S_PROVIDER_FILE SET)
   if(called)

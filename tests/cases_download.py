@@ -96,6 +96,20 @@ def dl_http_mirror(t):
     t.assert_no_reqs()
 
 
+@case()
+def dl_file_url_names_binary_pair(t):
+    # 0.4 took file:// for a local manifest or mirror; the refusal names the form that replaces it
+    for knob in ("OCX_INSTALL_DIST_URL", "OCX_INSTALL_MIRROR_URL"):
+        url = "file:///somewhere/else"
+        t.configure("-DOCX_BOOTSTRAP=ON", f"-D{knob}={url}")
+        t.assert_refused(f"{knob} {url} is not an https URL")
+        t.assert_out("a file:// URL was removed")
+        t.assert_out("OCX_INSTALL_BINARY to its absolute path and OCX_INSTALL_BINARY_SHA256 to its sha256")
+    # a plain http URL keeps its text
+    t.configure("-DOCX_BOOTSTRAP=ON", "-DOCX_INSTALL_DIST_URL=http://127.0.0.1:9/m.json")
+    t.assert_refused("use an https:// URL; plain http is never used")
+
+
 @case(server=True)
 def dl_http_row_url(t):
     t.configure(*t.dl("m-httprow"))

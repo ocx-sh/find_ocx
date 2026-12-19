@@ -1085,6 +1085,187 @@ def removed_pull(t):
     t.assert_refused("OCX_PULL was removed")
 
 
+# Every keyword of 0.4 that 1.0 dropped, in a call of its own: (call, keyword, text of the fix).
+GONE_KEYWORDS = [
+    ('ocx_project(NAME dev TOOLS ninja)', "NAME", "put the name first, as in ocx_project(<name> ...)"),
+    ('ocx_package(NAME a PACKAGE x)', "NAME", "ocx_package(<name> PACKAGES <id>...)"),
+    ('ocx_project(dev TOML "${PROJ}/ocx.toml")', "TOML", "use FILE <ocx.toml or its directory>"),
+    ('ocx_project(dev LOCK "${PROJ}/ocx.lock")', "LOCK", "the lock is the ocx.lock beside the project file"),
+    ('ocx_project(dev PLATFORM linux/arm64)', "PLATFORM", "ROOT PLATFORM <platform>"),
+    ('ocx_package(a PACKAGE x)', "PACKAGE", "use PACKAGES <id>..."),
+    ('ocx_project(dev FILE "${PROJ}" GROUPS extra BINS ninja)', "BINS", "use TOOLS <tool>..."),
+    ('ocx_package(a PACKAGES x BINS ninja)', "BINS", "use TOOLS <tool>..."),
+    ('ocx_project(dev FILE "${PROJ}" PULL)', "PULL", "use TARGETS to install at configure"),
+    ('ocx_package(a PACKAGES x PULL)', "PULL", "use TARGETS to install at configure"),
+    ('ocx_package(a PACKAGES x NO_ROOT)', "NO_ROOT", "ROOT is opt-in now"),
+    ('ocx_package(a PACKAGES x INDEX idx)', "INDEX", "use --index <dir> in OCX_ARGS"),
+    ('ocx_package(a PACKAGES x NO_INDEX)', "NO_INDEX", "use --remote in OCX_ARGS"),
+    ('ocx_project(dev FILE "${PROJ}" CONFIG c.toml)', "CONFIG", "use --config <file> in OCX_ARGS"),
+    ('ocx_package(a PACKAGES x CONFIG c.toml)', "CONFIG", "or the environment variable OCX_CONFIG"),
+    ('ocx_project(dev FILE "${PROJ}" NO_CONFIG)', "NO_CONFIG", "use the environment variable OCX_NO_CONFIG"),
+    ('ocx_package(a PACKAGES x NO_CONFIG)', "NO_CONFIG", "use the environment variable OCX_NO_CONFIG"),
+    ('ocx_project(dev FILE "${PROJ}" PATCH_SNAPSHOT s.json)', "PATCH_SNAPSHOT", "use the environment variable OCX_PATCH_SNAPSHOT"),
+    ('ocx_package(a PACKAGES x PATCH_SNAPSHOT s.json)', "PATCH_SNAPSHOT", "use the environment variable OCX_PATCH_SNAPSHOT"),
+    ('ocx_policy(SIGSTORE_TRUSTED_ROOT root.json)', "SIGSTORE_TRUSTED_ROOT", "the trusted_root key of a sigstore.<fulcio host> table"),
+]
+
+
+@case()
+def removed_keywords(t):
+    t.fixture("basic")
+    # no ocx exists: a refusal that names the keyword came before the binary was resolved, so before any call
+    t.ocx = posix(t.dir / "missing" / "ocx")
+    for call, keyword, fix in GONE_KEYWORDS:
+        t.mk(call + "\n")
+        t.conf()
+        command = call.split("(", 1)[0]
+        t.assert_refused(f"{command}: {keyword} was removed in find_ocx 1.0")
+        t.assert_out(fix)
+    # only the exact upper-case word is a keyword: a lower-case one is a value
+    t.mk('ocx_project(dev FILE "${PROJ}" GROUPS pull)\n')
+    t.conf()
+    t.assert_no_out("was removed")
+
+
+# One 0.4 variable per configure, as -D: the refusal names the form that replaces it.
+GONE_VARIABLES = [
+    ("OCX_INDEX", "--index <dir> in OCX_ARGS"),
+    ("OCX_FROZEN", "--frozen in OCX_ARGS"),
+    ("OCX_OFFLINE", "--offline in OCX_ARGS"),
+    ("OCX_REMOTE", "--remote in OCX_ARGS"),
+    ("OCX_JOBS", "--jobs <n> in OCX_ARGS"),
+    ("OCX_CONFIG", "--config <file> in OCX_ARGS"),
+    ("OCX_HOME", "the environment variable OCX_HOME"),
+    ("OCX_NO_CONFIG", "the environment variable OCX_NO_CONFIG"),
+    ("OCX_MIRRORS", "the environment variable OCX_MIRRORS"),
+    ("OCX_INSECURE_REGISTRIES", "the environment variable OCX_INSECURE_REGISTRIES"),
+    ("OCX_DEFAULT_REGISTRY", "the environment variable OCX_DEFAULT_REGISTRY"),
+    ("OCX_MANAGED_CONFIG", "the environment variable OCX_MANAGED_CONFIG"),
+    ("OCX_PATCHES", "the environment variable OCX_PATCHES"),
+    ("OCX_PATCH_SNAPSHOT", "the environment variable OCX_PATCH_SNAPSHOT"),
+    ("OCX_PROJECT_FILE", "use FILE <ocx.toml or its directory> of ocx_project"),
+    ("OCX_DEFAULT_PLATFORM", "use PLATFORM <platform> of ocx_package, with ROOT"),
+    ("OCX_SIGSTORE_TRUSTED_ROOT", "the trusted_root key of a sigstore.<fulcio host> table"),
+]
+
+
+@case()
+def removed_variables(t):
+    t.fixture("basic")
+    t.ocx = posix(t.dir / "missing" / "ocx")  # a refusal that names the variable came before the binary was resolved
+    for name, fix in GONE_VARIABLES:
+        for command in ('ocx_project(dev FILE "${PROJ}")', 'ocx_package(a PACKAGES x)', "ocx_policy()"):
+            t.mk(command + "\n")
+            t.conf(f"-D{name}=value")
+            t.assert_refused(f"the CMake variable {name} is no longer read")
+            t.assert_out(fix)
+            t.assert_out(f"cmake -U{name}")
+        # an empty -D, the opt-out of 0.4, is a definition too
+        t.conf(f"-D{name}=")
+        t.assert_refused(f"the CMake variable {name} is no longer read")
+        # the environment of the build is the 1.0 form and passes
+        t.env[name] = "from-the-environment"
+        t.conf()
+        t.assert_no_out("is no longer read")
+        del t.env[name]
+
+
+@case()
+def removed_variable_cache_entry(t):
+    # an entry that a 0.4 configure left in the build tree refuses until -U drops it
+    t.fixture("basic")
+    t.mk('ocx_project(dev FILE "${PROJ}")\n')
+    t.conf("-DOCX_FROZEN=ON")
+    t.assert_refused("the CMake variable OCX_FROZEN is no longer read")
+    t.conf(keep=True)
+    t.assert_refused("the CMake variable OCX_FROZEN is no longer read")
+    t.conf("-UOCX_FROZEN", keep=True)
+    t.assert_ok()
+
+
+# A 0.4 build tree holds the results of the old call as cache entries; SEED=ON writes them and stops.
+SEED = (
+    'if(SEED)\n  set(OCX_TOOLS_RUN "old cmd" CACHE INTERNAL "")\n  set(OCX_TOOLS_RUN_NINJA "old ninja" CACHE INTERNAL "")\n'
+    '  set(OCX_TOOLS_PATHS "old" CACHE INTERNAL "")\n  set(OCX_TOOLS_ENV_FOO "old" CACHE INTERNAL "")\n'
+    '  set(OCX_TOOLS_ENV_KEYS FOO CACHE INTERNAL "")\n  set(OCX_TOOLS_CONTENT "old" CACHE INTERNAL "")\n  return()\nendif()\n'
+)
+GONE_READS = [
+    ("direct", 'message(STATUS "${OCX_TOOLS_RUN} jq")', "OCX_TOOLS_RUN"),
+    ("per tool", 'message(STATUS "${OCX_TOOLS_RUN_NINJA}")', "OCX_TOOLS_RUN_NINJA"),
+    ("paths", 'message(STATUS "${OCX_TOOLS_PATHS}")', "OCX_TOOLS_PATHS"),
+    ("env key", 'message(STATUS "${OCX_TOOLS_ENV_FOO}")', "OCX_TOOLS_ENV_FOO"),
+    ("env keys", 'foreach(k IN LISTS OCX_TOOLS_ENV_KEYS)\nendforeach()', "OCX_TOOLS_ENV_KEYS"),
+    ("content", 'string(LENGTH "${OCX_TOOLS_CONTENT}" n)', "OCX_TOOLS_CONTENT"),
+    ("if", "if(OCX_TOOLS_RUN)\nendif()", "OCX_TOOLS_RUN"),
+    ("defined", "if(DEFINED OCX_TOOLS_RUN)\nendif()", "OCX_TOOLS_RUN"),
+    ("function", 'function(f)\n  message(STATUS "${OCX_TOOLS_RUN}")\nendfunction()\nf()', "OCX_TOOLS_RUN"),
+    ("macro", 'macro(m)\n  message(STATUS "${OCX_TOOLS_RUN}")\nendmacro()\nm()', "OCX_TOOLS_RUN"),
+    ("custom command", "add_custom_target(c COMMAND ${OCX_TOOLS_RUN} ninja --version)", "OCX_TOOLS_RUN"),
+    ("subdirectory", 'file(WRITE "${CMAKE_CURRENT_SOURCE_DIR}/sub/CMakeLists.txt" "message(STATUS \\"${OCX_TOOLS_RUN}\\")")\nadd_subdirectory(sub)', "OCX_TOOLS_RUN"),
+    ("deferred", 'cmake_language(DEFER CALL message STATUS "${OCX_TOOLS_RUN}")', "OCX_TOOLS_RUN"),
+]
+
+
+@case()
+def removed_results_cache_and_read(t):
+    t.fixture("basic")
+    for how, read, name in GONE_READS:
+        t.mk(SEED + 'ocx_project(tools FILE "${PROJ}" TOOLS ninja)\n' + read + "\n")
+        (t.dir / "src" / "sub").mkdir(exist_ok=True)
+        t.conf("-DSEED=ON")
+        t.assert_ok()
+        t.conf("-DSEED=OFF", keep=True)
+        t.assert_refused(f"{name} was removed in find_ocx 1.0")
+        t.assert_out("use ${tools_RUN} as the command prefix, as in ${tools_RUN} <tool>, or ocx_get_run(<out> tools) in another directory")
+        if how == "direct":
+            cache = (t.dir / "build" / "CMakeCache.txt").read_text(encoding="utf-8")
+            t.expect("OCX_TOOLS_" not in cache, "a 0.4 result stays in CMakeCache.txt")
+    # a fresh tree has no entry, and the read still fails; the new prefix is untouched
+    t.mk('ocx_package(tools PACKAGES x)\nmessage(STATUS "${OCX_TOOLS_RUN}")\n')
+    t.conf()
+    t.assert_refused("OCX_TOOLS_RUN was removed in find_ocx 1.0")
+    t.mk('ocx_project(tools FILE "${PROJ}" TOOLS ninja)\nmessage(STATUS "${OCX_TOOLS_RUN_NINJA}")\n')
+    t.conf()
+    t.assert_refused("OCX_TOOLS_RUN_NINJA was removed in find_ocx 1.0")
+    t.mk('ocx_project(tools FILE "${PROJ}")\nmessage(STATUS "NEW:${tools_RUN}")\n')
+    t.conf()
+    t.assert_ok()
+    t.assert_out("NEW:")
+    # the same watch in a cmake -P script
+    script = t.write("s.cmake", f'include("{t.module}")\nocx_project(tools FILE "${{PROJ}}")\nmessage(STATUS "${{OCX_TOOLS_RUN}}")\n')
+    t.run_script(script)
+    t.assert_refused("OCX_TOOLS_RUN was removed in find_ocx 1.0")
+
+
+@case()
+def removed_names_documented_stay(t):
+    # No name that 1.0 documents is in a list of removed names, and a call with every 1.0 keyword and variable passes.
+    text = Path(t.module).read_text(encoding="utf-8")
+    documented = set(re.findall(r"^\.\. variable:: (\w+)$", text, re.M))
+    signatures = " ".join(re.findall(r"^    (ocx_(?:project|package|policy|bootstrap)\(.*?\))\n    :target:", text, re.M | re.S))
+    keywords = set(re.findall(r"\b[A-Z][A-Z_]+\b", signatures))
+    gone_variables = set(re.findall(r'^  "(OCX_\w+)\|', text, re.M))
+    gone_keywords = set(re.findall(r'^  "[\w,]+\|([A-Z_]+)\|', text, re.M))
+    t.expect(len(gone_variables) >= 17 and len(gone_keywords) >= 13, "the lists of removed names were not found in ocx.cmake")
+    t.expect(len(documented) > 20 and "ROOT" in keywords, "the documented names were not found in ocx.cmake")
+    t.expect(not documented & gone_variables, f"a documented variable is refused: {sorted(documented & gone_variables)}")
+    kept = keywords - {"FILE", "GROUPS", "TOOLS", "TARGETS", "LAZY_MODE", "EXEC_OPTIONS", "PACKAGES", "ROOT", "PLATFORM", "ALLOW_UNVERIFIED", "ALLOW_YANKED", "VERSION", "TRIPLE", "FORCE"}
+    t.expect(not kept, f"a documented keyword is unknown to this test: {sorted(kept)}")
+    t.expect(not keywords & gone_keywords - {"PLATFORM"}, f"a documented keyword is refused: {sorted(keywords & gone_keywords)}")
+    t.expect("ocx_package|PLATFORM|" not in text and "ocx_project,ocx_package|PLATFORM|" not in text, "PLATFORM is refused for ocx_package")
+    t.fixture("basic")
+    t.mk(
+        'set(OCX_NO_CONSENT 1)\nset(OCX_NO_UPDATE_CHECK 1)\nset(OCX_SELF_UPDATE manual)\nset(OCX_NO_CONFIG_REFRESH 1)\n'
+        'set(OCX_ARGS --offline)\nset(OCX_EXTRA_CA_CERTS "")\nset(OCX_BOOTSTRAP OFF)\nset(OCX_INSTALL_VERSION 0.7.0)\n'
+        'ocx_policy(ALLOW_UNVERIFIED ALLOW_YANKED)\n'
+        'ocx_project(a FILE "${PROJ}" GROUPS extra TOOLS actionlint LAZY_MODE always EXEC_OPTIONS --clean)\n'
+        'ocx_package(b PACKAGES x LAZY_MODE never EXEC_OPTIONS --clean)\n'
+    )
+    t.conf()
+    t.assert_ok()
+    t.assert_no_out("was removed")
+
+
 # --- the cache --------------------------------------------------------------------------------------------
 
 

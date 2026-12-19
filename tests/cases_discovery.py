@@ -533,6 +533,13 @@ def bootstrap_invalid_value(t):
     t.link_ocx("bin")
     t.configure("-DOCX_BOOTSTRAP=ALWAYS")
     t.assert_refused("OCX_BOOTSTRAP is 'ALWAYS', which is neither ON nor OFF")
+    t.assert_out("ALWAYS was removed: call ocx_bootstrap(FORCE) or set OCX_INSTALL_FORCE=1")
+    t.configure("-DOCX_BOOTSTRAP=always")
+    t.assert_out("ALWAYS was removed")
+    t.configure("-DOCX_BOOTSTRAP=maybe")
+    t.assert_refused("OCX_BOOTSTRAP is 'maybe', which is neither ON nor OFF")
+    t.assert_out("set OCX_BOOTSTRAP to ON or OFF, or unset it")
+    t.assert_no_out("was removed")
 
 
 @case()
