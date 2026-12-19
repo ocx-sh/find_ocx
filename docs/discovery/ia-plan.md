@@ -301,3 +301,13 @@ These are read from `ocx.cmake`, not run.
 - **O3.** `examples/cross_build` needs a package from the registry that carries a library for a foreign platform. None is named in the repository; the writing agent checks the catalog and reports the choice.
 - **O4.** What replaces `ocx_policy(SIGSTORE_TRUSTED_ROOT)` in ocx 0.7.0 is ocx's own documentation, not this module's; the migration row says "refused" and links no replacement until confirmed.
 - **O5.** A `--frozen` root flag with `exec`, `status` and `env` is passed through by the module and validated by ocx; the offline page quotes only the combinations a cast or a case has run.
+
+## Deviations from this plan
+
+Recorded when the pages were written, so the plan and the pages agree.
+
+- `guides/use-system-ocx.md` is deleted and its content lives in `guides/get-ocx.md`. The recording key moved from `guides-use-system-ocx/find-package-ocx` to `guides-get-ocx/find-package-ocx`.
+- `troubleshooting/` pages hold at most four entries each (DOC-TYPE-09), so each entry is a family of messages with a table of the exact text, its cause and its fix. Anchors: `finding-ocx`, `lock-and-project`, `packages-and-targets`, `include-file` (which also holds the second-copy refusal) on the configure page, and `urls-and-manifests`, `below-floor`, `transfer`, `archive` on the download page.
+- The record-at-release scripts `guides-get-ocx/bootstrapped-lock` and `guides-download-ocx/mirror` exist with the header `# cast: at-release`. Their pages show hand-typed `-norun` blocks, and nothing records them until the default download works.
+- The site keeps no redirects for the deleted addresses, so they return 404.
+- The cast fixtures of the removed pages are deleted. Scripts that need a project copy it from `examples/`.
