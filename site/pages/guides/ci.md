@@ -6,7 +6,7 @@ description: Run the same ocx and the same locked tools on Linux, macOS and Wind
 <!-- doc_tier: integration -->
 
 A build passes on your laptop and fails on a CI runner because the two machines carry different tool versions.
-This page sets up a CI job that runs one ocx per runner and the tools that `ocx.lock` fixes, on Linux, macOS and Windows.
+This page sets up a CI job that runs one ocx per runner and the tools that the lock fixes, on Linux, macOS and Windows.
 The job fails at configure time when the lock is stale or missing.
 
 It assumes a project that already calls `ocx_project` or `ocx_package`, as in the [tutorial](../tutorial.md).
@@ -16,13 +16,13 @@ It assumes a project that already calls `ocx_project` or `ocx_package`, as in th
 Install ocx 0.7.0 or later on every runner before the configure, for example with the `ocx-sh/setup-ocx` action.
 The module adopts an ocx on `PATH`, so the build downloads no second copy.
 Without that step, call `ocx_bootstrap()` in the project and [let the module download ocx](download-ocx.md).
-The tool versions come from `ocx.lock`, not from the CLI, so all three runners get the same digests.
+The tool versions come from the lock, not from the CLI, so all three runners get the same digests.
 
 ## Cache the store, keyed by the lock {#cache}
 
 The ocx store holds installed packages.
 It is `~/.ocx` unless `OCX_HOME` names another directory.
-Point `OCX_HOME` into the workspace and restore that directory with your CI cache, keyed on `ocx.lock`.
+Point `OCX_HOME` into the workspace and restore that directory with your CI cache, keyed on the lock.
 A changed lock then produces a fresh store, and an unchanged lock skips every download.
 
 ## Let the build install the tools {#install}

@@ -16,7 +16,8 @@ The checks run in the order of the table.
 
 | Message (`<what>`) | Cause | Fix |
 |---|---|---|
-| `<name> <url> is not an https URL` | The URL uses another scheme, such as `http://` or `file://`. | `use an https:// URL; plain http is never used` |
+| `<name> <url> is not an https URL` | The URL uses another scheme, such as `http://`. | `use an https:// URL; plain http is never used` |
+| `<name> <url> is not an https URL` for a `file://` URL of 0.4 | `OCX_INSTALL_DIST_URL` or `OCX_INSTALL_MIRROR_URL` names a local file. | `a file:// URL was removed: for a local ocx set OCX_INSTALL_BINARY to its absolute path and OCX_INSTALL_BINARY_SHA256 to its sha256, or serve the files over https` |
 | `<name> <url> holds a character that a URL should not carry` | A space or a control character. | `percent-encode it` |
 | `<name> <url> carries credentials in the URL` | The URL holds `user:password@`. A mirror must allow anonymous read. | `remove the user and password; a mirror must allow anonymous read` |
 | `<name> has no host` | The URL is `https://` and a path only. | `give a URL such as https://host/path` |

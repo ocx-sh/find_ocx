@@ -67,7 +67,7 @@ The same text with `ocx_package` in place of `ocx_project` applies to a package 
 | `target <name>::<tool> is already bound to <a>, and this call found <b>` | A second call with the same `<name>` found another file. | `use a distinct <name> for each project or package set` |
 | `no command prefix named '<name>'` | `ocx_get_run` names a prefix that no call set. | `call ocx_project(<name> ...) or ocx_package(<name> ...) first` |
 | `ocx_project: TARGETS needs a project, there are no targets under cmake -P` or `ocx_package(<name>): TARGETS and ROOT need a project, they have no meaning under cmake -P` | `TARGETS` or `ROOT` in a script: the first message is for a project, the second for a package. | `drop them and run tools through <name>_RUN` |
-| `OCX_ALLOW_FLOATING was removed ...`, `OCX_REFRESH was removed ...`, `OCX_PULL was removed ...` or `ocx_index was removed in find_ocx 1.0` | A removed name of 0.4. | The fix of the message, and [the migration page](../guides/migrate-1-0.md). |
+| `... was removed ...` or `the CMake variable <name> is no longer read` | A keyword, a variable or a result of 0.4 that 1.0 dropped. | The fix of the message, quoted in [Removed names](removed-names.md). |
 
 ## Error: an include-file command or a second copy is refused {#include-file}
 

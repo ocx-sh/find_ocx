@@ -40,7 +40,7 @@ export const GROUPS = [
   },
   {
     label: 'Troubleshooting',
-    items: [['Configure errors', '/troubleshooting/configure-errors/'], ['Download errors', '/troubleshooting/download-errors/'], ['Exit codes', '/troubleshooting/exit-codes/']],
+    items: [['Configure errors', '/troubleshooting/configure-errors/'], ['Download errors', '/troubleshooting/download-errors/'], ['Removed names', '/troubleshooting/removed-names/'], ['Exit codes', '/troubleshooting/exit-codes/']],
   },
   {
     label: 'Reference',

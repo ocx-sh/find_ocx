@@ -29,4 +29,5 @@ Pick the task you came for, and each guide ends with the pages that come next.
 
 - [Configure errors](../troubleshooting/configure-errors.md)
 - [Download errors](../troubleshooting/download-errors.md)
+- [Removed names](../troubleshooting/removed-names.md)
 - [Exit codes](../troubleshooting/exit-codes.md)
