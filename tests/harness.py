@@ -719,6 +719,9 @@ class T:
     def assert_out(self, text):
         self.expect(text in self.flat, f"output lacks: {text}")
 
+    def assert_match(self, regex):
+        self.expect(re.search(regex, self.flat) is not None, f"output lacks a match for: {regex}")
+
     def assert_no_out(self, text):
         self.expect(text not in self.flat, f"output has: {text}")
 

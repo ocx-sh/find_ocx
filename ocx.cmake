@@ -2653,11 +2653,35 @@ function(__ocx_t_prefixes out name path_rows_var prefix_rows_var)
 endfunction()
 
 # Sets the cache entry <name>_ROOT, and drops <name>_DIR from the cache when the value changes.
+# A PATH entry stores '/', so a Windows row with '\' is converted before the comparison: else every
+# configure would drop <name>_DIR. KEY (the digests behind a root that is a project link) is compared
+# too: a link keeps its path when the package changes, and file(REAL_PATH) does not resolve a Windows
+# junction on CMake 3.25 and 3.31.
 function(__ocx_t_set_root name prefixes)
+  cmake_parse_arguments(PARSE_ARGV 2 arg "" "KEY" "")
+  if(CMAKE_HOST_WIN32)
+    string(REPLACE "\\" "/" prefixes "${prefixes}")
+  endif()
+  set(changed FALSE)
   if(NOT "$CACHE{${name}_ROOT}" STREQUAL "${prefixes}")
+    set(changed TRUE)
+  endif()
+  if(DEFINED arg_KEY AND NOT "$CACHE{__OCX_ROOT_KEY_${name}}" STREQUAL "${arg_KEY}")
+    set(changed TRUE)
+  endif()
+  if(changed)
     unset(${name}_DIR CACHE)
   endif()
   set(${name}_ROOT "${prefixes}" CACHE PATH "Prefixes of the ocx package ${name}" FORCE)
+  if(DEFINED arg_KEY)
+    set(
+      __OCX_ROOT_KEY_${name}
+      "${arg_KEY}"
+      CACHE INTERNAL
+      "Package digests behind ${name}_ROOT"
+      FORCE
+    )
+  endif()
 endfunction()
 
 # Sets the cache entry <name>_ROOT from the report <json>.
@@ -3132,15 +3156,16 @@ function(ocx_provide_dependency served method name)
       "give the package of ${name} such a row, or leave its group out of GROUPS so that CMake searches for ${name} itself"
     )
   endif()
-  # A project link keeps its path when the package behind the binding changes, so the root
-  # follows the link: <name>_DIR is then dropped when the package changes.
+  # A project link keeps its path when the package behind the binding changes: the root is
+  # resolved to the package, and the digests are compared as well (see __ocx_t_set_root).
   set(resolved_prefixes "")
   foreach(prefix IN LISTS prefixes)
     file(REAL_PATH "${prefix}" resolved)
     list(APPEND resolved_prefixes "${resolved}")
   endforeach()
   list(REMOVE_DUPLICATES resolved_prefixes)
-  __ocx_t_set_root("${name}" "${resolved_prefixes}")
+  list(SORT digests)
+  __ocx_t_set_root("${name}" "${resolved_prefixes}" KEY "${digests}")
   message(
     VERBOSE
     "find_ocx: find_package(${name}) is served from the binding ${name}: ${resolved_prefixes}"

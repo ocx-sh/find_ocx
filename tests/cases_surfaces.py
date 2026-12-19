@@ -19,7 +19,9 @@ from harness import MACOS, WINDOWS, case, posix
 NO_FAKE = "a shell script cannot stand in for ocx.exe, and no portable fake binary exists on Windows"
 HEAD = "cmake_minimum_required(VERSION 3.25)\nproject(t NONE)\n"
 OUTSIDE = "was called outside the first project() call"
-PY_EXE = "python.exe" if WINDOWS else "bin/python3"
+# The slim Python build keeps python.exe in a python/ directory on Windows and a bin/ directory elsewhere.
+PY_EXE = "python/python.exe" if WINDOWS else "bin/python3"
+PY_SUB = "/python" if WINDOWS else ""
 SURF_TAIL = '"binaries":[],"entrypoints":[],"integrations":[],"advisories":[]'
 # zig 0.15.2 cannot link against the macOS 26 SDK (undefined symbols such as _abort), so on macOS the compiler
 # cases compile a static library: CMake's own compiler check then stops before the link, and the program is not run.
@@ -29,6 +31,15 @@ HELLO_TARGET = "add_library(hello STATIC hello.c)\n" if MACOS else "add_executab
 
 def ninja(t):
     return t.pkg_id("basic", "ninja")
+
+
+def served_re(t, group, binding, sub=""):
+    """A prefix the module reports for a binding: the store path of the package, or on Windows (a junction that
+    file(REAL_PATH) does not resolve on CMake 3.25 and 3.31) the project link."""
+    store = f"{re.escape(str(t.ocx_home))}/packages/.*/content{sub}"
+    if not WINDOWS:
+        return store
+    return f"({store}|{re.escape(t.links())}/{group}/{binding}/content{sub})"
 
 
 def calls(t, pattern, want):
@@ -286,13 +297,13 @@ def surf_provider_python3(t):
     t.conf(t.top_level())
     t.assert_ok()
     t.assert_out("is served from the binding Python3")
-    t.assert_out(f"PY|TRUE|{t.ocx_home}/packages/")
+    t.assert_match(f"PY\\|TRUE\\|{served_re(t, 'deps', 'Python3', PY_SUB)}/")
     t.assert_out("Found Python3:")
     status_calls(t, 1)
     env_calls(t, 1)
     if t.wrapped:
         t.expect(f"--format json --project {t.src}/ocx.toml env -g deps" in t.log_lines(), "the env call is not the plain one")
-    cache_has(t, rf"^Python3_ROOT:PATH={re.escape(str(t.ocx_home))}/packages/.*/content$")
+    cache_has(t, rf"^Python3_ROOT:PATH={served_re(t, 'deps', 'Python3', PY_SUB)}$")
 
 
 @case(needs="warm")
@@ -300,7 +311,7 @@ def surf_provider_quiet(t):
     surf_python3(t, "3.8 QUIET COMPONENTS Interpreter")
     t.conf(t.top_level())
     t.assert_ok()
-    t.assert_out(f"PY|TRUE|{t.ocx_home}/packages/")
+    t.assert_match(f"PY\\|TRUE\\|{served_re(t, 'deps', 'Python3', PY_SUB)}/")
     t.assert_no_out("Found Python3:")
 
 
@@ -379,7 +390,7 @@ def surf_provider_dir_dropped(t):
     t.conf(t.top_level(), "-DFoo_DIR=/seeded-one")
     t.assert_ok()
     t.assert_out("DIR||")
-    cache_has(t, rf"^Foo_ROOT:PATH={re.escape(str(t.ocx_home))}/packages/.*/content$")
+    cache_has(t, rf"^Foo_ROOT:PATH={served_re(t, 'default', 'Foo')}$")
     first = re.search(r"(?m)^Foo_ROOT.*$", cache(t)).group(0)
     t.conf(t.top_level(), "-DFoo_DIR=/seeded-two", keep=True)
     t.assert_ok()
@@ -389,7 +400,8 @@ def surf_provider_dir_dropped(t):
     t.conf(t.top_level(), "-DFoo_DIR=/seeded-three", keep=True)
     t.assert_ok()
     t.assert_out("DIR||")
-    t.expect(re.search(r"(?m)^Foo_ROOT.*$", cache(t)).group(0) != first, "Foo_ROOT did not follow the package")
+    if not WINDOWS:  # a Windows link keeps its path where file(REAL_PATH) does not resolve it; the digests drop Foo_DIR
+        t.expect(re.search(r"(?m)^Foo_ROOT.*$", cache(t)).group(0) != first, "Foo_ROOT did not follow the package")
 
 
 # --- one env call for both commands ------------------------------------------------------------------------
@@ -404,7 +416,7 @@ def surf_both_share_env(t):
     t.preamble("ocx_toolchain(GROUPS deps)\nocx_dependency_provider(GROUPS deps)\n")
     t.conf(t.top_level())
     t.assert_ok()
-    t.assert_out(f"FOUND|{t.links()}/deps/Python3/content/{PY_EXE}|{t.ocx_home}/packages/")
+    t.assert_match(f"FOUND\\|{re.escape(t.links())}/deps/Python3/content/{PY_EXE}\\|{served_re(t, 'deps', 'Python3', PY_SUB)}/")
     status_calls(t, 1)
     env_calls(t, 1)
 
@@ -438,7 +450,7 @@ def surf_provider_chain(t):
     t.conf(t.top_level())
     t.assert_ok()
     t.assert_out("MINE|Special")
-    t.assert_out(f"|{t.ocx_home}/packages/")
+    t.assert_match(f"CHAIN\\|[^|]*\\|{served_re(t, 'deps', 'Python3', PY_SUB)}/")
     env_calls(t, 1)
 
 
@@ -648,8 +660,8 @@ def surf_cache_clean(t):
     cache_lacks(t, r"^CMAKE_PROGRAM_PATH")
     cache_lacks(t, r"^CMAKE_PREFIX_PATH")
     links = t.links()
-    t.assert_out(f"PG|{links}/toolchain/zig/content;{links}/deps/Python3/content{'' if WINDOWS else '/bin'}")
-    t.assert_out(f"PP|{links}/toolchain/zig/content;{links}/deps/Python3/content")
+    t.assert_out(f"PG|{links}/toolchain/zig/content;{links}/deps/Python3/content{'/python' if WINDOWS else '/bin'}")
+    t.assert_out(f"PP|{links}/toolchain/zig/content;{links}/deps/Python3/content{PY_SUB}")
 
 
 @case(needs="warm")
@@ -660,8 +672,8 @@ def surf_caller_entries_kept(t):
     t.conf(t.top_level(), "-DCMAKE_PROGRAM_PATH=/caller/bin", "-DCMAKE_PREFIX_PATH=/caller/one;/caller/two")
     t.assert_ok()
     links = t.links()
-    t.assert_out(f"PG|{links}/deps/Python3/content{'' if WINDOWS else '/bin'};/caller/bin")
-    t.assert_out(f"PP|{links}/deps/Python3/content;/caller/one;/caller/two")
+    t.assert_out(f"PG|{links}/deps/Python3/content{'/python' if WINDOWS else '/bin'};/caller/bin")
+    t.assert_out(f"PP|{links}/deps/Python3/content{PY_SUB};/caller/one;/caller/two")
     cache_has(t, r"^CMAKE_PROGRAM_PATH:[A-Z]*=/caller/bin$")
     cache_has(t, r"^CMAKE_PREFIX_PATH:[A-Z]*=/caller/one;/caller/two$")
     cache_lacks(t, r"\.ocx/toolchain.*(CMAKE_PROGRAM_PATH|CMAKE_PREFIX_PATH)|(CMAKE_PROGRAM_PATH|CMAKE_PREFIX_PATH).*\.ocx/toolchain")
@@ -754,7 +766,7 @@ def surf_provider_overrides_root(t):
     surf_python3(t, "3.8 REQUIRED COMPONENTS Interpreter")
     t.conf(t.top_level(), "-DPython3_ROOT=/my/own")
     t.assert_ok()
-    cache_has(t, rf"^Python3_ROOT:PATH={re.escape(str(t.ocx_home))}/packages/.*/content$")
+    cache_has(t, rf"^Python3_ROOT:PATH={served_re(t, 'deps', 'Python3', PY_SUB)}$")
     cache_lacks(t, "/my/own")
 
 
