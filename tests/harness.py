@@ -55,6 +55,9 @@ KEPT_WINDOWS = (
 
 CASES = []
 
+# A leftover .ocx (links into a store that is gone) in a fixture directory must not reach a copy.
+IGNORE_STRAY = shutil.ignore_patterns(".ocx")
+
 
 def system_path():
     """The directories every test PATH ends with: nothing there is an ocx."""
@@ -813,7 +816,7 @@ class T:
     def fixture(self, name):
         """Copies tests/fixtures/projects/<name> (ocx.toml and the lock the canary made) to <dir>/proj."""
         shutil.rmtree(self.dir / "proj", ignore_errors=True)
-        shutil.copytree(HERE / "fixtures" / "projects" / name, self.dir / "proj")
+        shutil.copytree(HERE / "fixtures" / "projects" / name, self.dir / "proj", ignore=IGNORE_STRAY)
 
     def fixture_path(self, name, leaf):
         return HERE / "fixtures" / "projects" / name / leaf
@@ -1033,7 +1036,7 @@ def build_warm_store(canary, store, workroot):
     work.mkdir(parents=True)
     env = scratch_env(work, store)
     for name, groups in WARM_PROJECTS:
-        shutil.copytree(HERE / "fixtures" / "projects" / name, work / name)
+        shutil.copytree(HERE / "fixtures" / "projects" / name, work / name, ignore=IGNORE_STRAY)
         cmd = [canary, "--project", str(work / name), "pull"]
         for group in groups:
             cmd += ["-g", group]
@@ -1059,7 +1062,7 @@ def build_fake(canary, store, workroot, out):
     if MACOS:
         cmd = ["cc", "-O1", "-o", str(out), source]
     else:
-        shutil.copytree(HERE / "fixtures" / "projects" / "surf", work / "surf")
+        shutil.copytree(HERE / "fixtures" / "projects" / "surf", work / "surf", ignore=IGNORE_STRAY)
         cmd = [canary, "--project", str(work / "surf" / "ocx.toml"), "exec", "-g", "toolchain", "--", "zig", "cc", "-O1", "-o", str(out), source]
         if WINDOWS:
             cmd.append("-lshell32")
