@@ -13,7 +13,7 @@ set -euo pipefail
 
 # region setup
 mkdir cmake
-cp "$FIND_OCX_ROOT/Findocx.cmake" "$FIND_OCX_ROOT/ocx.cmake" cmake/
+cp "$FIND_OCX_ROOT/site/legacy/Findocx.cmake" "$FIND_OCX_ROOT/site/legacy/ocx.cmake" cmake/
 cp "$FIND_OCX_ROOT/site/casts/fixtures/guides-find-package__find-program"/* .
 PATH="$(dirname "$CAST_OCX"):$PATH"
 ocx --index .ocx index update ocx.sh/lychee/lychee:latest

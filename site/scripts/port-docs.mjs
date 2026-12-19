@@ -17,11 +17,14 @@ const URLS = { command: commandUrl, variable: `${BASE}reference/variables/` };
 // Result variables written `OCX_<NAME>_RUN` in the prose are documented as part of ocx_project.
 const ALIASES = { 'OCX_<NAME>_RUN': commandUrl('ocx_project') };
 
+// The reference pages still describe the 0.6 module, kept as site/legacy/ until the docs package rewrites them
+// from the 1.0 module's own rst blocks (then LEGACY becomes '' and site/legacy/ is deleted).
+const LEGACY = 'site/legacy/';
 // Generated pages edit their source, not the page stub.
 const EDIT_URLS = {
-  'reference/commands.md': `${SOURCE}ocx.cmake`,
-  'reference/variables.md': `${SOURCE}ocx.cmake`,
-  'reference/findocx.md': `${SOURCE}Findocx.cmake`,
+  'reference/commands.md': `${SOURCE}${LEGACY}ocx.cmake`,
+  'reference/variables.md': `${SOURCE}${LEGACY}ocx.cmake`,
+  'reference/findocx.md': `${SOURCE}${LEGACY}Findocx.cmake`,
 };
 /** Pages whose body is generated from the modules: the docs gate ratchets these instead of failing on them. */
 export const GENERATED = Object.keys(EDIT_URLS);
@@ -35,7 +38,7 @@ const langOf = (path) => (basename(path) === 'CMakeLists.txt' ? 'cmake' : (LANGS
 
 export function load(root = ROOT) {
   const rd = (rel) => readFileSync(join(root, rel), 'utf8');
-  const modules = ['ocx.cmake', 'Findocx.cmake'].map((f) => ({ file: f, blocks: rstBlocks(rd(f)) }));
+  const modules = ['ocx.cmake', 'Findocx.cmake'].map((f) => ({ file: f, blocks: rstBlocks(rd(LEGACY + f)) }));
   const all = modules.flatMap((m) => m.blocks.flatMap((b) => entries(b)));
   return {
     rd,
@@ -215,7 +218,7 @@ function dropTitleH1(body, title) {
 }
 
 export function frontMatter(text, rel) {
-  const editUrl = EDIT_URLS[rel] ?? (isGenerated(rel) ? `${SOURCE}ocx.cmake` : `${SOURCE}site/pages/${rel}`);
+  const editUrl = EDIT_URLS[rel] ?? (isGenerated(rel) ? `${SOURCE}${LEGACY}ocx.cmake` : `${SOURCE}site/pages/${rel}`);
   if (text.startsWith('---\n')) {
     const end = text.indexOf('\n---\n', 3);
     if (end < 0) throw new Error(`${rel}: front matter is not closed`);

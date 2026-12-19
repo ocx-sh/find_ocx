@@ -9,101 +9,119 @@ Overview
 ^^^^^^^^
 
 CMake support for `OCX <https://ocx.sh>`_, the OCI-backed package manager.
-The module installs a pinned ``ocx`` CLI and provisions tools through it.
-It never re-implements OCX internals in CMake.
-All resolution goes through the ``ocx`` binary, so the durable contracts are the ``ocx.lock`` digests and the OCI manifests.
+The module finds or provisions the ``ocx`` binary and hands all package work to it.
+It needs ocx 0.7.0 or newer and holds no OCX logic of its own.
 
 Vendor ``ocx.cmake`` together with ``Findocx.cmake`` into your project, for example into ``cmake/``.
-Include the module after ``project()``.
-
-.. versionchanged:: 0.4
-  The module requires CMake 3.25 or later.
-  Release 0.3 accepted CMake 3.19.
+``include(ocx)`` defines commands and has no side effect.
+The binary is resolved by the first command that needs it.
 
 .. code-block:: cmake
 
-  cmake_minimum_required(VERSION 3.25...4.4)
-  project(hello_jq LANGUAGES NONE)
-
-  list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
   include(ocx)
-
-  ocx_project(NAME TOOLS BINS jq)
-
-  add_custom_target(show_jq ALL COMMAND ${OCX_TOOLS_RUN} jq --version VERBATIM)
-
-The project is ``examples/tutorial/CMakeLists.txt``, built by the ``tutorial/first-configure`` cast test.
-
-Synopsis
-^^^^^^^^
-
-.. parsed-literal::
-
-  Install the CLI
-    `ocx_bootstrap`_([VERSION <version>] [TRIPLE <target-triple>] [DIST_MANIFEST <dist.json>])
-    `ocx_self_update`_()
-
-  Provision tools
-    `ocx_project`_([NAME <name>] [TOML <ocx.toml>] [LOCK <ocx.lock>] [GROUPS <group>...] [BINS <tool>...] [...])
-    `ocx_package`_(NAME <name> PACKAGE <package> [BINS <tool>...] [...])
-
-  Freeze tag resolution
-    `ocx_index`_(`FIND`_ [REQUIRED])
-    `ocx_index`_(`UPDATE_COMMAND`_ <out-var> [INDEX <dir>] [PACKAGES <ref>...])
-
-  Set the verification policy
-    `ocx_policy`_([ALLOW_UNVERIFIED] [ALLOW_YANKED] [SIGSTORE_TRUSTED_ROOT <file>])
+  ocx_bootstrap()
+  message(STATUS "ocx ${ocx_VERSION} at ${ocx_EXECUTABLE} (${ocx_SOURCE})")
 
 Find the CLI
 ^^^^^^^^^^^^
 
-``include(ocx)`` is passive.
-It only defines the commands and snapshots the ``OCX_*`` variables from the environment.
-The first provisioning call resolves the CLI.
-That call is :command:`ocx_project`, :command:`ocx_package` or an explicit :command:`ocx_bootstrap`.
+Every candidate must pass a handshake: ``ocx --format json version`` exits 0, reports a version of 0.7.0 or newer, and reports the contract numbers this module was written against.
+The module takes the first source that passes.
+A source that is set but rejected is a configure error, except ``PATH`` and the cache, where a rejected candidate is skipped and listed in the final error.
 
-The module takes ``OCX_EXECUTABLE`` when it is set, else an ``ocx`` on ``PATH``, else the pinned CLI.
-It downloads the pinned CLI, verified by sha256, into the per-machine cache.
+1. :variable:`OCX_EXECUTABLE`
+2. :variable:`OCX_INSTALL_BINARY` with :variable:`OCX_INSTALL_BINARY_SHA256`
+3. ``OCX_BINARY_PIN`` from the environment, which every ocx process sets for its children
+4. the first ``ocx`` in an absolute ``PATH`` entry that passes
+5. the module's own cache, newest version first
+6. a download, only when permitted
 
-:variable:`OCX_BOOTSTRAP` changes this order.
-``ALWAYS`` skips the ``PATH`` search, so every machine runs the identical pinned binary.
-``OFF`` forbids the implicit download.
-An explicit :command:`ocx_bootstrap` call always provisions the pin.
+Row 5 ranks a release above its own prerelease.
+A ``.bat`` or ``.cmd`` file is refused in every row.
+A download checks the sha256 of the archive with ``file(SHA256)`` between download and use, not with ``EXPECTED_HASH``: ``EXPECTED_HASH`` marks the whole configure failed after a retried 5xx.
+The manifest row, or a ``<sha256>.json`` name, is the trust root.
+Resolved state lives in global properties and never in ``CMakeCache.txt``.
 
-Reproducible resolution
-^^^^^^^^^^^^^^^^^^^^^^^
+Variables
+^^^^^^^^^
 
-Resolution is reproducible first.
-A floating tag resolves through a committed index snapshot or through digest pins.
-The snapshot is the nearest ``.ocx/`` directory, discovered the way ``ocx.toml`` is.
-Create it with ``ocx --index .ocx index update <package>``.
-With neither a snapshot nor a pin, the configure fails.
+A CMake variable wins over the environment variable of the same name.
+An empty value counts as unset.
 
-:variable:`OCX_ALLOW_FLOATING` is the explicit escape hatch.
-:command:`ocx_index` finds and refreshes a snapshot.
+.. variable:: OCX_EXECUTABLE
 
-Trust and mirrors
-^^^^^^^^^^^^^^^^^
+  Absolute path of the ocx binary to use.
+  A rejected value is an error with no fallback.
+  A stale cached value from an older build tree is cleared with ``cmake -UOCX_EXECUTABLE``.
 
-The ``sha256`` column of the dist.json snapshot embedded in ``ocx.cmake`` makes a downloaded ocx CLI trustworthy.
-The module checks every archive against its row before extraction, whichever URL served the bytes.
-The script ``scripts/update_dist.py`` only ever adds rows to the embedded snapshot.
+.. variable:: OCX_INSTALL_BINARY
+.. variable:: OCX_INSTALL_BINARY_SHA256
 
-:variable:`OCX_INSTALL_DIST_URL` and the ``DIST_MANIFEST`` keyword of :command:`ocx_bootstrap` replace the snapshot.
-The ``sha256`` column of that manifest is then the trust root, trusted as far as its transport.
-A manifest file named ``<sha256>.json`` is the exception.
-Its name carries its own digest, and the fetch is verified against it.
+  An absolute path and the lowercase sha256 of an ocx binary.
+  Set both or neither.
+  The module copies the file into its cache, checks the copy against the hash, and runs the copy.
 
-The ``SHA256SUMS`` file of a find_ocx release is the trust root of :command:`ocx_self_update`.
-The GitHub releases API only names the latest tag.
-Every download verifies TLS and is bounded by a timeout.
+.. variable:: OCX_INSTALL_VERSION
 
-Anonymous read
-^^^^^^^^^^^^^^
+  A requirement on every row.
+  ``X.Y.Z`` must equal the version of the binary without its prerelease suffix.
+  ``latest`` and ``latest_next`` can only be met by a download.
 
-The variables :variable:`OCX_INSTALL_DIST_URL`, :variable:`OCX_INSTALL_MIRROR_URL` and :variable:`OCX_SELF_UPDATE_URL` name hosts that find_ocx reads without credentials.
-A mirror must therefore allow anonymous read.
-A mirror locked down later fails the download, and the failure looks like a network error.
+.. variable:: OCX_BOOTSTRAP
+
+  ``ON`` permits a download, ``OFF`` forbids it even when :command:`ocx_bootstrap` is called.
+  Any other value is an error.
+
+.. variable:: OCX_BOOTSTRAP_CACHE
+
+  Cache root.
+  The default is ``%LOCALAPPDATA%`` on Windows, ``~/Library/Caches`` on macOS, else ``$XDG_CACHE_HOME`` or ``~/.cache``.
+  The module keeps its files in ``find_ocx/v1`` below the root.
+  It must be an absolute path without a semicolon.
+
+.. variable:: OCX_INSTALL_DIST_URL
+
+  Manifest to download from instead of the snapshot embedded in this module.
+  ``https`` only, and no user name or password: the value is refused when it holds an ``@``.
+  Name the file ``<sha256>.json`` to pin its content; any other name is checked by TLS alone and warns.
+
+.. variable:: OCX_INSTALL_MIRROR_URL
+
+  Base URL that serves ``<tag>/<filename>`` of every release, in place of the URL in the manifest row.
+  The sha256 of the manifest row still decides what is accepted, so a mirror can move the bytes and never alter them.
+  ``https`` only, no ``@``.
+  The mirror must allow anonymous read: the module sends no credentials, and a mirror locked down later fails like a network error.
+
+.. variable:: OCX_INSTALL_CA_BUNDLE
+
+  PEM file of CA certificates for the TLS checks of a download.
+  Unless ``OCX_EXTRA_CA_CERTS`` is set, every ocx call gets it as ``OCX_EXTRA_CA_CERTS``.
+
+.. variable:: OCX_INSTALL_FORCE
+
+  ``1``, ``true`` or ``yes`` replaces a cache entry instead of reusing it.
+
+.. command:: ocx_bootstrap
+
+  Resolves ocx now and permits a download.
+
+  .. signature::
+    ocx_bootstrap([VERSION <version>] [TRIPLE <target-triple>] [FORCE])
+    :target: ocx_bootstrap
+    :break: verbatim
+
+  ``VERSION``
+    Same as :variable:`OCX_INSTALL_VERSION`, and it wins over it.
+
+  ``TRIPLE``
+    Target of a download instead of the host's.
+
+  ``FORCE``
+    Skip rows 3 to 5.
+
+  Sets ``ocx_EXECUTABLE``, ``ocx_VERSION`` (``X.Y.Z``), ``ocx_VERSION_FULL`` and ``ocx_SOURCE`` (``explicit``, ``binary``, ``pin``, ``path``, ``cache`` or ``download``) in the caller's scope.
+  In a project it also creates the imported target ``ocx::ocx``.
+  Under ``cmake -P`` it creates no target.
 #]=]
 
 if(CMAKE_VERSION VERSION_LESS 3.25)
@@ -118,12 +136,6 @@ include_guard(GLOBAL)
 # behavior. Balanced by cmake_policy(POP) after the last definition.
 cmake_policy(PUSH)
 cmake_policy(VERSION 3.25...4.4)
-# cmake_parse_arguments() defines an empty single-value keyword (NEW) instead
-# of dropping it (OLD): the empty-argument checks below depend on seeing it.
-# CMP0174 exists from 3.31; the version range above already selects NEW there.
-if(POLICY CMP0174)
-  cmake_policy(SET CMP0174 NEW)
-endif()
 
 set(__OCX_MODULE_VERSION "0.4.0")
 
@@ -156,9 +168,8 @@ unset(__ocx_loaded)
 unset(__ocx_loaded_file)
 unset(__ocx_loaded_version)
 
-# The ocx CLI declares no stability for its command-line surface across
-# versions; find_ocx therefore pins an exact version and is tested against
-# exactly that version. Bump deliberately, together with the dist snapshot.
+# Version the download step picks from the snapshot below. Bumped only by
+# scripts/update_dist.py, together with the snapshot and the CI pins.
 set(__OCX_PIN_VERSION "0.6.6")
 
 # gersemi: off
@@ -469,3121 +480,1265 @@ set(__OCX_DIST_JSON [=[
 set_property(GLOBAL PROPERTY __OCX_PIN_VERSION "${__OCX_PIN_VERSION}")
 set_property(GLOBAL PROPERTY __OCX_DIST_JSON "${__OCX_DIST_JSON}")
 
-# ---------------------------------------------------------------------------
-# Environment classes
-# ---------------------------------------------------------------------------
-
-#[=[.rst:
-Variables
----------
-
-Setting a variable
-^^^^^^^^^^^^^^^^^^
-
-The plain ``OCX_*`` variables below configure mirrors and behavior.
-Each one follows the snapshot pattern.
-A variable that is unset in CMake but set in the environment at the first configure is copied into the cache.
-The cached value then stays for the build directory.
-Override it with ``-DVAR=...`` and clear it with ``-DVAR=``.
-
-.. variable:: OCX_EXECUTABLE
-
-  Path of the ocx CLI that runs every command.
-  The environment value is snapshotted like every other variable, so CI needs no ``-D``.
-  ``export OCX_EXECUTABLE=$(which ocx)`` is enough.
-  A path that does not exist is a configure error, and it never falls back to ``PATH``.
-  An empty value, as in ``-DOCX_EXECUTABLE=``, counts as unset.
-
-  When the variable is unset, the first provisioning call looks on ``PATH`` and then bootstraps the pinned CLI.
-  The module remembers a path that it chose itself and chooses again on every configure.
-  A changed :variable:`OCX_INSTALL_VERSION`, a changed pin or ``OCX_BOOTSTRAP=ALWAYS`` therefore reaches an existing build directory.
-  A path that you set stays as it is.
-
-  The value must not contain ``;``, which a CMake list cannot carry.
-
-.. variable:: OCX_INSTALL_DIST_URL
-
-  URL of an ocx release manifest (dist.json) that replaces the snapshot embedded in ``ocx.cmake``.
-  A manifest not named ``<sha256>.json`` is fetched unverified.
-  The ``DIST_MANIFEST`` keyword of :command:`ocx_bootstrap` takes precedence over this variable.
-
-  .. versionchanged:: 0.4
-    A manifest named ``<sha256>.json`` is verified against that digest.
-
-.. variable:: OCX_INSTALL_MIRROR_URL
-
-  Base URL that rewrites the ocx binary download to ``<mirror>/<tag>/<filename>``.
-  The manifest sha256 is still enforced, so a mirror can move bytes but cannot change them.
-
-.. variable:: OCX_INSTALL_CA_BUNDLE
-
-  Path of a PEM CA bundle that the CLI download trusts instead of the system store.
-  Use it for a mirror behind a TLS-intercepting proxy.
-  A relative path resolves against the top-level source directory.
-  A path that is not a file is a configure error, checked on every configure that provisions or runs the CLI.
-
-  The module passes the bundle as ``TLS_CAINFO`` to the manifest and archive downloads of :command:`ocx_bootstrap` and to :command:`ocx_self_update`.
-  Every ocx call also receives it as ``OCX_EXTRA_CA_CERTS``, unless ``OCX_EXTRA_CA_CERTS`` is set.
-  An empty ``-DOCX_EXTRA_CA_CERTS=`` counts as set and removes the variable.
-  The setup.ocx.sh installer has the same variable.
-
-  .. versionadded:: 0.4
-
-.. variable:: OCX_INSTALL_VERSION
-
-  ocx CLI version to bootstrap.
-  The default is the version pinned by this find_ocx release.
-  The setup.ocx.sh installer has the same variable.
-
-.. variable:: OCX_BOOTSTRAP
-
-  Policy for the implicit bootstrap of the first provisioning call when ``OCX_EXECUTABLE`` is not set.
-  The values are the following, in any case.
-  The CMake booleans count as ``ON`` and ``OFF``, and any other value is a configure error.
-
-  ``ON``
-    The default, also when the variable is unset or empty.
-    Use an ``ocx`` found on ``PATH`` and bootstrap the pinned CLI when there is none.
-
-  ``ALWAYS``
-    Skip the ``PATH`` search, so every machine runs the identical pinned binary.
-    Pair it with :variable:`OCX_INSTALL_VERSION`.
-
-  ``OFF``
-    Never download.
-    ``OCX_EXECUTABLE`` or an ``ocx`` on ``PATH`` is required, and anything else is a configure error.
-    Use it where configure-time downloads are forbidden.
-
-  Inside ``Findocx.cmake`` the same variable opts in to the bootstrap fallback, because find modules discover by default.
-  An empty value counts as unset there too, which means ``OFF``.
-
-.. variable:: OCX_DEFAULT_PLATFORM
-
-  Default ``PLATFORM`` for :command:`ocx_project` and :command:`ocx_package`.
-  The value is one ocx platform such as ``linux/arm64``, and the empty default means the host.
-  A ``;``-list is a configure error.
-  Call the command once per platform under its own ``NAME`` instead.
-
-.. variable:: OCX_INDEX
-
-  Directory of the committed index snapshot that freezes tag resolution for every :command:`ocx_package` without an explicit ``INDEX``.
-  When the variable is unset, each call discovers the nearest ``.ocx/`` directory between its calling directory and the last ``project()`` source directory.
-  :command:`ocx_index` ``FIND`` runs that discovery once and locks the result into this variable.
-
-  Clearing the variable with ``-DOCX_INDEX=`` neutralizes a value inherited from an outer ocx launcher.
-  The project's own committed snapshot is still discovered.
-
-.. variable:: OCX_ALLOW_FLOATING
-
-  Reproducibility escape hatch.
-  A floating tag with no index snapshot in effect and no digest pin is a configure error by default.
-  ``ON`` downgrades the error to live resolution with a drift warning.
-  Use it transiently, then pin the tag with an index snapshot or an ``@sha256:`` image index digest.
-
-.. variable:: OCX_BOOTSTRAP_CACHE
-
-  Cache directory for bootstrapped ocx binaries, where a relative path resolves against the top-level source directory.
-  The default is per machine: ``%LOCALAPPDATA%/find_ocx`` on Windows, else ``$XDG_CACHE_HOME/find_ocx``, else ``~/.cache/find_ocx``, else ``<build>/_ocx/cache``.
-  Point the variable into the workspace on CI runners where the home directory is unreliable, and restore it with the CI cache.
-  The module copies a binary in atomically and runs a cached one once per configure.
-  It downloads again a binary that does not run or reports another version.
-
-.. variable:: OCX_PROJECT_FILE
-
-  Default ``ocx.toml`` for :command:`ocx_project` when the call has no ``TOML`` argument.
-
-.. variable:: OCX_PULL
-
-  Forces eager materialization, as the ``PULL`` keyword does, for every :command:`ocx_project` and :command:`ocx_package` call.
-  Use it in CI to fail fast and to warm caches.
-
-.. variable:: OCX_REFRESH
-
-  One-shot switch that bypasses the reconfigure memoization and runs ocx again.
-  The module clears it at the end of the configure.
-
-.. variable:: OCX_SELF_UPDATE_VERSION
-
-  find_ocx release tag that :command:`ocx_self_update` installs, written ``vX.Y.Z``.
-  The leading ``v`` is optional.
-  The default is the latest release, found through the GitHub releases API.
-
-.. variable:: OCX_SELF_UPDATE_URL
-
-  Base URL that serves the find_ocx release files as ``<url>/<tag>/<filename>`` instead of GitHub.
-  It has the same rewrite shape as :variable:`OCX_INSTALL_MIRROR_URL`.
-  It requires an explicit ``OCX_SELF_UPDATE_VERSION``, because mirrors do not serve the releases API.
-  The mirrored ``SHA256SUMS`` file stays the trust root.
-
-Environment classes
-^^^^^^^^^^^^^^^^^^^
-
-.. versionadded:: 0.4
-
-Every ocx call gets its environment from four classes of ``OCX_*`` variable.
-The class decides what an ambient value does, so a variable exported in the shell or by an outer launcher cannot change a build silently.
-
-===========  ================================  =========================================
-Class        Variables                         Behavior
-===========  ================================  =========================================
-site         ``OCX_HOME`` ``OCX_MIRRORS``      Snapshotted from the environment
-             ``OCX_INSECURE_REGISTRIES``       at the first configure and
-             ``OCX_OFFLINE`` ``OCX_FROZEN``    forwarded to every call.
-             ``OCX_REMOTE`` ``OCX_JOBS``       ``-DVAR=`` removes the variable
-             ``OCX_INDEX``                     from every call.
-             ``OCX_DEFAULT_REGISTRY``
-             ``OCX_MANAGED_CONFIG``
-             ``OCX_PATCHES``
-             ``OCX_EXTRA_CA_CERTS``
-translucent  ``OCX_CONFIG``                    The ambient value passes through
-             ``OCX_PATCH_SNAPSHOT``            unchanged. A keyword overrides it:
-             ``OCX_NO_CONFIG``                 ``CONFIG``, ``PATCH_SNAPSHOT`` and
-             ``OCX_SIGSTORE_TRUSTED_ROOT``     ``NO_CONFIG`` of :command:`ocx_project`
-                                               and :command:`ocx_package` (per command),
-                                               ``SIGSTORE_TRUSTED_ROOT`` of
-                                               :command:`ocx_policy`.
-explicit     ``OCX_NO_VERIFY``                 Removed from every call. Only
-             ``OCX_ALLOW_YANKED``              :command:`ocx_policy` sets them.
-pinned       ``OCX_PROJECT`` ``OCX_GLOBAL``    Forced to a fixed value on every
-             ``OCX_QUIET`` ``OCX_NO_PROJECT``  call (``OCX_PROJECT`` and ``OCX_GLOBAL``
-             ``OCX_NO_CONFIG_REFRESH``         unset, ``OCX_QUIET=0``,
-             ``OCX_NO_CONSENT``                ``OCX_SELF_UPDATE=manual``), so find_ocx
-             ``OCX_SELF_UPDATE``               can parse what ocx prints.
-===========  ================================  =========================================
-
-The configure-time calls and the exported ``OCX_<NAME>_RUN`` command lists carry the same environment.
-A value, a path or a site variable must not contain ``;``, and the module stops the configure when one does.
-Changing ``OCX_CONFIG`` or a config file runs ocx again, because their content is part of the reconfigure fingerprint.
-
-A find_ocx configure nested in an ocx launcher does not inherit its ``--frozen``, ``--offline`` or ``--index`` under ocx 0.6.6.
-Set ``OCX_FROZEN``, ``OCX_OFFLINE`` or ``OCX_INDEX`` in the environment, or pass it with ``-D``.
-A launcher of ocx 0.6.5 or earlier exports ``OCX_FROZEN`` and ``OCX_INDEX``, and the nested configure inherits them.
-``-DOCX_FROZEN=`` and ``-DOCX_INDEX=`` opt out.
-
-``OCX_AUTH_<REGISTRY>_{TYPE,USER,TOKEN}`` credentials are never snapshotted into the cache.
-Export them in the environment, and reconfigure after changing them.
-#]=]
-function(__ocx_snapshot_env var)
-  if(NOT DEFINED ${var} AND DEFINED ENV{${var}})
-    set(
-      ${var}
-      "$ENV{${var}}"
-      CACHE STRING
-      "find_ocx: snapshotted from the environment at first configure"
-    )
-  endif()
-endfunction()
-
-# The OCX_* variables this module controls, one "<class>|<entry>" row each.
-# OCX_AUTH_* is in no class: credentials must never reach CMakeCache.txt.
+# The frozen ocx 0.7.0 contract: the lowest ocx this module drives, and the
+# numbers the handshake must find in `ocx --format json version`. Each entry
+# is <path in the contract object, joined by "/">=<number>. Extra numbers in
+# the report are tolerated; a different number refuses the binary.
+set(__OCX_CONTRACT_FLOOR "0.7.0")
 set(
-  __ocx_rows
-  # site: snapshotted env -> cache at the first configure and forwarded to
-  # every call; -DVAR= removes it from every call.
-  "site|OCX_HOME"
-  "site|OCX_MIRRORS"
-  "site|OCX_INSECURE_REGISTRIES"
-  "site|OCX_OFFLINE"
-  "site|OCX_FROZEN"
-  "site|OCX_REMOTE"
-  "site|OCX_JOBS"
-  "site|OCX_INDEX"
-  "site|OCX_DEFAULT_REGISTRY"
-  "site|OCX_MANAGED_CONFIG"
-  "site|OCX_PATCHES"
-  "site|OCX_EXTRA_CA_CERTS"
-  # translucent: a command keyword overrides it, else the ambient value is
-  # inherited unchanged (__ocx_translucent_env).
-  "translucent|OCX_CONFIG"
-  "translucent|OCX_PATCH_SNAPSHOT"
-  "translucent|OCX_SIGSTORE_TRUSTED_ROOT"
-  "translucent|OCX_NO_CONFIG"
-  # explicit: set only by ocx_policy; an ambient value is removed.
-  "explicit|OCX_NO_VERIFY"
-  "explicit|OCX_ALLOW_YANKED"
-  # pinned: "VAR=value" forced on every call (empty value = unset).
-  "pinned|OCX_PROJECT="
-  # Removed: ocx >= 0.6.6 carries a parent launcher's root-flag policy (offline,
-  # frozen, index, config) in __OCX_ENV_STATE, which -DOCX_FROZEN= cannot override, and warns when
-  # OCX_GLOBAL is set (it is no longer read; ocx <= 0.6.5 rejects it with --project).
-  "pinned|--unset=OCX_GLOBAL"
-  "pinned|--unset=__OCX_ENV_STATE"
-  "pinned|OCX_QUIET=0"
-  "pinned|OCX_NO_PROJECT=1"
-  "pinned|OCX_NO_CONFIG_REFRESH=1"
-  "pinned|OCX_NO_CONSENT=1"
-  "pinned|OCX_SELF_UPDATE=manual"
+  __OCX_CONTRACT
+  "errors=2"
+  "commands/version=1"
+  "commands/status=1"
+  "commands/env=2"
+  "commands/exec=2"
+  "commands/package env=2"
+  "commands/package exec=2"
+  "reports/VersionData=2"
+  "reports/StatusReport=2"
+  "reports/EnvVars=2"
 )
-foreach(__ocx_row IN LISTS __ocx_rows)
-  if(NOT __ocx_row MATCHES "^([a-z]+)\\|(.+)$")
-    message(FATAL_ERROR "find_ocx: malformed env class row '${__ocx_row}'")
-  endif()
-  string(TOUPPER "${CMAKE_MATCH_1}" __ocx_class)
-  set_property(GLOBAL APPEND PROPERTY __OCX_ENV_${__ocx_class} "${CMAKE_MATCH_2}")
-endforeach()
-unset(__ocx_rows)
-unset(__ocx_row)
-unset(__ocx_class)
+set_property(GLOBAL PROPERTY __OCX_CONTRACT_FLOOR "${__OCX_CONTRACT_FLOOR}")
+set_property(GLOBAL PROPERTY __OCX_CONTRACT "${__OCX_CONTRACT}")
 
-get_property(__ocx_site GLOBAL PROPERTY __OCX_ENV_SITE)
-foreach(
-  __ocx_var
-  IN
-  ITEMS
-    OCX_EXECUTABLE
-    OCX_INSTALL_DIST_URL
-    OCX_INSTALL_MIRROR_URL
-    OCX_INSTALL_VERSION
-    OCX_INSTALL_CA_BUNDLE
-    OCX_DEFAULT_PLATFORM
-    OCX_BOOTSTRAP
-    OCX_BOOTSTRAP_CACHE
-    OCX_PROJECT_FILE
-    OCX_ALLOW_FLOATING
-    ${__ocx_site}
-)
-  __ocx_snapshot_env(${__ocx_var})
-endforeach()
-unset(__ocx_var)
-unset(__ocx_site)
+# --- Refusals ---------------------------------------------------------------
 
-# The config.toml tiers that ocx reads, as paths (they may not exist), plus
-# the files OCX_CONFIG, OCX_PATCH_SNAPSHOT and OCX_SIGSTORE_TRUSTED_ROOT name.
-# Not listed: Windows /etc/ocx (drive-relative) and the Windows user tier
-# (location undocumented).
-function(__ocx_config_files out_var)
-  set(files "")
-  if(NOT CMAKE_HOST_WIN32)
-    list(APPEND files "/etc/ocx/config.toml")
-  endif()
-  if(CMAKE_HOST_APPLE)
-    list(APPEND files "$ENV{HOME}/Library/Application Support/ocx/config.toml")
-  elseif(NOT CMAKE_HOST_WIN32)
-    if(IS_ABSOLUTE "$ENV{XDG_CONFIG_HOME}")
-      list(APPEND files "$ENV{XDG_CONFIG_HOME}/ocx/config.toml")
-    else()
-      list(APPEND files "$ENV{HOME}/.config/ocx/config.toml")
-    endif()
-  endif()
-  if(DEFINED OCX_HOME AND NOT "${OCX_HOME}" STREQUAL "")
-    set(home "${OCX_HOME}")
-  elseif(CMAKE_HOST_WIN32)
-    set(home "$ENV{USERPROFILE}/.ocx")
-  else()
-    set(home "$ENV{HOME}/.ocx")
-  endif()
-  list(
-    APPEND files
-    "${home}/config.toml"
-    "${home}/state/managed-config/snapshot.json"
-    "${home}/state/managed-config/config.toml"
-    "$ENV{OCX_CONFIG}"
-    "$ENV{OCX_PATCH_SNAPSHOT}"
-    "$ENV{OCX_SIGSTORE_TRUSTED_ROOT}"
-  )
-  set(${out_var} "${files}" PARENT_SCOPE)
+# Every refusal reads `find_ocx: <what>. Fix: <one action>.`
+function(__ocx_refuse what fix)
+  message(FATAL_ERROR "find_ocx: ${what}. Fix: ${fix}.")
 endfunction()
 
-# Registers the config.toml tiers that exist right now, so editing one
-# re-runs the configure; a file created later needs a manual reconfigure.
-function(__ocx_watch_config)
-  if(CMAKE_SCRIPT_MODE_FILE)
+# A rejected candidate that discovery may step over; the final refusal lists it.
+function(__ocx_skip text)
+  set_property(GLOBAL APPEND_STRING PROPERTY __OCX_REJECTED "\n  - ${text}")
+endfunction()
+
+# --- Knobs and host ---------------------------------------------------------
+
+# <out> = value of the CMake variable <name>, else of the environment variable,
+# else unset. A defined variable wins even when empty; empty means unset.
+function(__ocx_knob out name)
+  unset(${out} PARENT_SCOPE)
+  if(DEFINED ${name})
+    set(value "${${name}}")
+  elseif(DEFINED ENV{${name}})
+    set(value "$ENV{${name}}")
+  else()
     return()
   endif()
-  __ocx_config_files(files)
-  foreach(file IN LISTS files)
-    if(IS_ABSOLUTE "${file}" AND EXISTS "${file}" AND NOT IS_DIRECTORY "${file}")
-      set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${file}")
-    endif()
-  endforeach()
-endfunction()
-__ocx_watch_config()
-
-# Fingerprint of what the ambient configuration contributes to an ocx call:
-# the translucent variables as the environment holds them, the content of the
-# config files the tiers name, and the ocx_policy trust root. A change to any
-# of them must not hit the memo.
-function(__ocx_ambient_fingerprint out_var)
-  set(fingerprint "")
-  get_property(translucent GLOBAL PROPERTY __OCX_ENV_TRANSLUCENT)
-  foreach(var IN LISTS translucent)
-    string(APPEND fingerprint "${var}=$ENV{${var}};")
-  endforeach()
-  __ocx_config_files(files)
-  get_property(root GLOBAL PROPERTY __OCX_POLICY_ROOT)
-  list(APPEND files "${root}")
-  foreach(file IN LISTS files)
-    if(IS_ABSOLUTE "${file}" AND EXISTS "${file}" AND NOT IS_DIRECTORY "${file}")
-      file(SHA256 "${file}" sha)
-      string(APPEND fingerprint "${file}:${sha};")
-    endif()
-  endforeach()
-  set(${out_var} "${fingerprint}" PARENT_SCOPE)
-endfunction()
-
-# ---------------------------------------------------------------------------
-# Internal helpers
-# ---------------------------------------------------------------------------
-
-# A ';' in a path or in a site value would split the command lists this module
-# builds (env entries, the exported OCX_<NAME>_RUN) into extra arguments, and
-# the break would show up at build time as an unrelated ocx usage error.
-function(__ocx_reject_semicolon what value)
-  if("${value}" MATCHES ";")
-    message(
-      FATAL_ERROR
-      "find_ocx: ${what} contains ';' ('${value}'), which a CMake list cannot carry\n"
-      "hint: use a path without a semicolon, or a symlink to it"
-    )
+  if(NOT value STREQUAL "")
+    set(${out} "${value}" PARENT_SCOPE)
   endif()
 endfunction()
 
-# Appends env entries ("VAR=value" or "--unset=VAR") to the list named
-# <list_var>; a later entry for a VAR replaces the earlier one.
-function(__ocx_env_merge list_var)
-  set(merged ${${list_var}})
-  foreach(entry IN LISTS ARGN)
-    if(NOT entry MATCHES "^(--unset=)?([A-Za-z_][A-Za-z0-9_]*)(=|$)")
-      message(FATAL_ERROR "find_ocx: malformed env entry '${entry}'")
-    endif()
-    set(name "${CMAKE_MATCH_2}")
-    list(FILTER merged EXCLUDE REGEX "^(--unset=)?${name}(=|$)")
-    list(APPEND merged "${entry}")
-  endforeach()
-  set(${list_var} "${merged}" PARENT_SCOPE)
-endfunction()
-
-# The env assignments ocx_policy requested ("OCX_NO_VERIFY=1",
-# "OCX_ALLOW_YANKED=1", "OCX_SIGSTORE_TRUSTED_ROOT=<path>"); empty when no
-# policy was set. __ocx_env_prefix folds them into every call.
-function(__ocx_policy_env out_var)
-  set(env "")
-  get_property(unverified GLOBAL PROPERTY __OCX_POLICY_UNVERIFIED)
-  get_property(yanked GLOBAL PROPERTY __OCX_POLICY_YANKED)
-  get_property(root GLOBAL PROPERTY __OCX_POLICY_ROOT)
-  if(unverified)
-    list(APPEND env "OCX_NO_VERIFY=1")
-  endif()
-  if(yanked)
-    list(APPEND env "OCX_ALLOW_YANKED=1")
-  endif()
-  if(root)
-    list(APPEND env "OCX_SIGSTORE_TRUSTED_ROOT=${root}")
-  endif()
-  set(${out_var} "${env}" PARENT_SCOPE)
-endfunction()
-
-# __ocx_translucent_env(<out> [CONFIG <file>] [NO_CONFIG <bool>]
-#                       [PATCH_SNAPSHOT <file>])
-# Env assignments for the translucent keywords, to pass as ENV to __ocx_run
-# or as extra arguments to __ocx_env_prefix. Paths must be absolute; NO_CONFIG
-# blanks the ambient config, patch snapshot and OCX_PATCHES unless named.
-function(__ocx_translucent_env out_var)
-  cmake_parse_arguments(PARSE_ARGV 1 arg "" "CONFIG;NO_CONFIG;PATCH_SNAPSHOT" "")
-  if(NOT "${arg_UNPARSED_ARGUMENTS}${arg_KEYWORDS_MISSING_VALUES}" STREQUAL "")
-    message(
-      FATAL_ERROR
-      "find_ocx: __ocx_translucent_env: bad arguments "
-      "'${arg_UNPARSED_ARGUMENTS}${arg_KEYWORDS_MISSING_VALUES}'"
-    )
-  endif()
-  set(env "")
-  if(arg_NO_CONFIG)
-    list(APPEND env "OCX_NO_CONFIG=1" "OCX_PATCHES=")
-    if(NOT arg_CONFIG)
-      list(APPEND env "OCX_CONFIG=")
-    endif()
-    if(NOT arg_PATCH_SNAPSHOT)
-      list(APPEND env "OCX_PATCH_SNAPSHOT=")
-    endif()
-  endif()
-  foreach(keyword IN ITEMS CONFIG PATCH_SNAPSHOT)
-    if(NOT arg_${keyword})
-      continue()
-    endif()
-    if(NOT IS_ABSOLUTE "${arg_${keyword}}")
-      message(FATAL_ERROR "find_ocx: ${keyword} must be an absolute path, got '${arg_${keyword}}'")
-    endif()
-    list(APPEND env "OCX_${keyword}=${arg_${keyword}}")
-    if(NOT CMAKE_SCRIPT_MODE_FILE AND EXISTS "${arg_${keyword}}")
-      set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${arg_${keyword}}")
-    endif()
-  endforeach()
-  set(${out_var} "${env}" PARENT_SCOPE)
-endfunction()
-
-# __ocx_env_prefix(<out> [<extra env entries>...])
-# Command prefix of every ocx call (also the exported *_RUN lists): pinned
-# set, site knobs, ocx_policy, then the extra entries, which win. A site
-# knob cleared with -DVAR= is removed with --unset, never set empty (an
-# empty OCX_INDEX makes ocx write to the current directory). Freezes policy.
-function(__ocx_env_prefix out_var)
-  set_property(GLOBAL PROPERTY __OCX_POLICY_FROZEN TRUE)
-  __ocx_env_entries(entries ${ARGN})
-  set(${out_var} "${CMAKE_COMMAND}" -E env ${entries} PARENT_SCOPE)
-endfunction()
-
-# __ocx_env_entries(<out> [<extra env entries>...])
-# The env assignments behind __ocx_env_prefix, without freezing policy: for
-# calls that ocx_policy cannot affect (ocx version).
-function(__ocx_env_entries out_var)
-  get_property(pinned GLOBAL PROPERTY __OCX_ENV_PINNED)
-  get_property(site GLOBAL PROPERTY __OCX_ENV_SITE)
-  get_property(explicit GLOBAL PROPERTY __OCX_ENV_EXPLICIT)
-  set(entries ${pinned})
-  foreach(var IN LISTS site)
-    if(NOT DEFINED ${var})
-      continue()
-    endif()
-    __ocx_reject_semicolon("${var}" "${${var}}")
-    if("${${var}}" STREQUAL "")
-      list(APPEND entries "--unset=${var}")
-    else()
-      list(APPEND entries "${var}=${${var}}")
-    endif()
-  endforeach()
-  # www-setup hands OCX_INSTALL_CA_BUNDLE to ocx the same way: one corporate CA
-  # covers the bootstrap download and every ocx call, unless the operator set
-  # OCX_EXTRA_CA_CERTS (also empty, which removes it) themselves.
-  __ocx_tls_cainfo(ca_unused ca_bundle)
-  if(NOT DEFINED OCX_EXTRA_CA_CERTS AND NOT "${ca_bundle}" STREQUAL "")
-    list(APPEND entries "OCX_EXTRA_CA_CERTS=${ca_bundle}")
-  endif()
-  foreach(var IN LISTS explicit)
-    list(APPEND entries "--unset=${var}")
-  endforeach()
-  __ocx_policy_env(policy)
-  __ocx_env_merge(entries ${policy} ${ARGN})
-  set(${out_var} "${entries}" PARENT_SCOPE)
-endfunction()
-
-# Default hint per ocx exit code (sysexits plus the ocx-specific 79-87).
-# A call site overrides it with HINTS "<code>=<text>".
-function(__ocx_default_hint code out_var)
-  set(hint "")
-  if(code EQUAL 64)
-    set(
-      hint
-      "usage error - ocx rejected the command line: run the tested binary with OCX_BOOTSTRAP=ALWAYS (a PATH ocx older than 0.6.0 or an old OCX_INSTALL_VERSION does not match this find_ocx), or pass one valid PLATFORM such as linux/arm64"
-    )
-  elseif(code EQUAL 65)
-    set(
-      hint
-      "data error - run 'ocx lock' and commit the result if ocx.lock is stale against ocx.toml, correct a malformed reference or digest, check BINS and GROUPS, or report a layer that ocx refused to extract to the publisher"
-    )
-  elseif(code EQUAL 69)
-    set(
-      hint
-      "service unavailable - the registry or index answered but not usefully, and a rerun will not help: check the name, the network, OCX_MIRRORS and OCX_AUTH_*; behind an intercepting proxy set OCX_EXTRA_CA_CERTS to its CA file"
-    )
-  elseif(code EQUAL 74)
-    set(
-      hint
-      "I/O error - a local read or write failed: free disk space, fix the permissions on OCX_HOME, and check that the CA file is readable"
-    )
-  elseif(code EQUAL 75)
-    set(
-      hint
-      "transient failure, retried twice where a retry is safe: rerun later, or route the registry through OCX_MIRRORS"
-    )
-  elseif(code EQUAL 77)
-    set(
-      hint
-      "permission denied - make OCX_HOME writable for the current user, or point OCX_HOME at a directory that is"
-    )
-  elseif(code EQUAL 78)
-    set(
-      hint
-      "configuration error - read the message: run 'ocx lock' and commit it for a missing or version 2 ocx.lock, run 'ocx config update' for a managed config that was never synced (or set OCX_NO_CONFIG=1 to skip the managed tier), fix the TOML at the printed path, add a refused registry host to trusted_hosts, or narrow GROUPS"
-    )
-  elseif(code EQUAL 79)
-    set(
-      hint
-      "not found - check the name and tag, fix the CONFIG path, run 'ocx patch sync' when a required patch companion is missing, or fill the store online first under OCX_OFFLINE"
-    )
-  elseif(code EQUAL 80)
-    set(
-      hint
-      "authentication required - export OCX_AUTH_<REGISTRY>_TYPE, _USER and _TOKEN or run 'ocx login <registry>', then reconfigure"
-    )
-  elseif(code EQUAL 81)
-    set(
-      hint
-      "blocked by policy - OCX_FROZEN or OCX_OFFLINE refused an unpinned tag or a download: add the tag to the snapshot with ocx_index(UPDATE_COMMAND), pin a digest, or drop the flag; OCX_OFFLINE with nothing cached needs one online configure with -DOCX_PULL=ON first; a nested configure passes -DOCX_FROZEN= -DOCX_INDEX="
-    )
-  elseif(code EQUAL 83)
-    set(
-      hint
-      "the Rekor transparency log was unreachable while a required signature was verified: rerun later and check access to the log; ocx_policy(ALLOW_UNVERIFIED) accepts unverified content, which weakens the build"
-    )
-  elseif(code EQUAL 84)
-    set(
-      hint
-      "the registry has no OCI referrers API, so signatures and attestations cannot be attached or copied (only publishing commands raise this): use a registry or mirror that implements referrers; a rerun never helps"
-    )
-  elseif(code EQUAL 85)
-    set(
-      hint
-      "the trust policy names a key backend such as awskms:// that ocx recognizes but has not implemented: point the trust configuration at a file key; a rerun never helps"
-    )
-  elseif(code EQUAL 86)
-    set(
-      hint
-      "a forge lacks a capability the transport needs (only publishing commands raise this): ask an administrator of the index project to enable it"
-    )
-  elseif(code EQUAL 87)
-    set(
-      hint
-      "the registry does not delete tags (only 'ocx package prune' raises this): use a registry that supports tag deletion; a rerun never helps"
-    )
-  endif()
-  set(${out_var} "${hint}" PARENT_SCOPE)
-endfunction()
-
-# Reduces ocx's stderr to its message: the error lines only (progress lines
-# drop out), each with the chain segments ocx repeats ("A: A") listed once.
-# ocx writes an error as `error: <text>` or, under a launcher, as
-# `<ISO timestamp> ERROR <text>`. Falls back to the whole stderr when
-# neither form occurs.
-function(__ocx_error_message out_var stderr)
-  set(marker "(error:|[0-9][-0-9T:.Z+]* ERROR)")
-  string(REPLACE "\r" "" text "${stderr}")
-  # ';' and unbalanced '[' / ']' (TOML errors) would corrupt the list below.
-  string(REPLACE ";" "@OCX_SEMI@" text "${text}")
-  string(REPLACE "[" "@OCX_LB@" text "${text}")
-  string(REPLACE "]" "@OCX_RB@" text "${text}")
-  string(REGEX MATCHALL "(^|\n)${marker} [^\n]*" lines "${text}")
-  if(NOT lines)
-    string(STRIP "${text}" reason)
+function(__ocx_exe_name out)
+  if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
+    set(${out} "ocx.exe" PARENT_SCOPE)
   else()
-    set(messages "")
-    foreach(line IN LISTS lines)
-      string(REGEX REPLACE "^\n?${marker} " "" line "${line}")
-      string(STRIP "${line}" line)
-      string(REPLACE ": " ";" segments "${line}")
-      list(REMOVE_DUPLICATES segments)
-      list(JOIN segments ": " line)
-      list(APPEND messages "${line}")
-    endforeach()
-    list(REMOVE_DUPLICATES messages)
-    list(JOIN messages "\n" reason)
+    set(${out} "ocx" PARENT_SCOPE)
   endif()
-  string(REPLACE "@OCX_SEMI@" ";" reason "${reason}")
-  string(REPLACE "@OCX_LB@" "[" reason "${reason}")
-  string(REPLACE "@OCX_RB@" "]" reason "${reason}")
-  set(${out_var} "${reason}" PARENT_SCOPE)
 endfunction()
 
-# __ocx_run(WHAT <description> COMMAND <ocx args...> [OUTPUT_VARIABLE <var>]
-#           [RETRIES <n>] [ENV <entries...>] [HINTS "<code>=<hint>" ...])
-# Runs ocx through the env prefix (ENV: __ocx_translucent_env entries). Only
-# exit 75, ocx's retry-safe code, is retried (<n> times, growing pause);
-# any other failure ends the configure with ocx's message and a hint.
-function(__ocx_run)
-  cmake_parse_arguments(PARSE_ARGV 0 arg "" "WHAT;OUTPUT_VARIABLE;RETRIES" "COMMAND;ENV;HINTS")
-  if(NOT "${arg_UNPARSED_ARGUMENTS}" STREQUAL "")
-    message(FATAL_ERROR "find_ocx: __ocx_run: unexpected arguments '${arg_UNPARSED_ARGUMENTS}'")
-  endif()
-  __ocx_env_prefix(prefix ${arg_ENV})
-  set(attempts 1)
-  if(arg_RETRIES)
-    math(EXPR attempts "${arg_RETRIES} + 1")
-  endif()
-  foreach(attempt RANGE 1 ${attempts})
-    execute_process(
-      COMMAND ${prefix} "${OCX_EXECUTABLE}" ${arg_COMMAND}
-      RESULT_VARIABLE rc
-      OUTPUT_VARIABLE stdout
-      ERROR_VARIABLE stderr
-      ENCODING UTF-8
-    )
-    if(rc EQUAL 0)
-      if(arg_OUTPUT_VARIABLE)
-        set(${arg_OUTPUT_VARIABLE} "${stdout}" PARENT_SCOPE)
-      endif()
-      return()
-    endif()
-    if(NOT rc EQUAL 75 OR attempt EQUAL attempts)
-      break()
-    endif()
-    message(
-      STATUS
-      "find_ocx: ${arg_WHAT}: transient failure (exit 75), retry ${attempt}/${arg_RETRIES}"
-    )
-    execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep ${attempt} COMMAND_ERROR_IS_FATAL ANY)
-  endforeach()
-  set(hint "")
-  foreach(entry IN LISTS arg_HINTS)
-    if(entry MATCHES "^([0-9]+)=(.*)$" AND CMAKE_MATCH_1 EQUAL rc)
-      set(hint "${CMAKE_MATCH_2}")
-      break()
-    endif()
-  endforeach()
-  if(hint STREQUAL "")
-    __ocx_default_hint("${rc}" hint)
-  endif()
-  if(NOT hint STREQUAL "")
-    set(hint "\nhint: ${hint}")
-  endif()
-  __ocx_error_message(reason "${stderr}")
-  list(JOIN arg_COMMAND " " pretty)
-  message(FATAL_ERROR "find_ocx: ${arg_WHAT} failed (exit ${rc}): ocx ${pretty}\n${reason}${hint}")
-endfunction()
-
-# TLS_CAINFO arguments for a file(DOWNLOAD) when OCX_INSTALL_CA_BUNDLE names a
-# CA bundle; empty otherwise. <out_path> (optional) receives the bundle as an
-# absolute path: a relative one resolves against the top-level source
-# directory, because the ocx calls run from another directory. A path that is
-# not a file fails here, not as an opaque TLS error from the download or from
-# an ocx call.
-function(__ocx_tls_cainfo out_var)
-  set(${out_var} "" PARENT_SCOPE)
-  if(ARGC GREATER 1)
-    set(${ARGV1} "" PARENT_SCOPE)
-  endif()
-  if("${OCX_INSTALL_CA_BUNDLE}" STREQUAL "")
+# <out> = the host's release target, empty on an unsupported host. Uses the
+# host variables, not CMAKE_SYSTEM_*: a cross build would fetch a tool that cannot run here.
+function(__ocx_host_target out)
+  cmake_host_system_information(RESULT cpu QUERY OS_PLATFORM)
+  if(cpu MATCHES "^(x86_64|AMD64|amd64)$")
+    set(arch x86_64)
+  elseif(cpu MATCHES "^(aarch64|arm64|ARM64)$")
+    set(arch aarch64)
+  else()
+    set(${out} "" PARENT_SCOPE)
     return()
-  endif()
-  set(bundle "${OCX_INSTALL_CA_BUNDLE}")
-  cmake_path(ABSOLUTE_PATH bundle BASE_DIRECTORY "${CMAKE_SOURCE_DIR}" NORMALIZE)
-  if(NOT EXISTS "${bundle}" OR IS_DIRECTORY "${bundle}")
-    message(
-      FATAL_ERROR
-      "find_ocx: OCX_INSTALL_CA_BUNDLE='${OCX_INSTALL_CA_BUNDLE}' is not a readable file\n"
-      "hint: point it at a PEM bundle, or clear it with -DOCX_INSTALL_CA_BUNDLE="
-    )
-  endif()
-  __ocx_reject_semicolon("OCX_INSTALL_CA_BUNDLE" "${bundle}")
-  set(${out_var} TLS_CAINFO "${bundle}" PARENT_SCOPE)
-  if(ARGC GREATER 1)
-    set(${ARGV1} "${bundle}" PARENT_SCOPE)
-  endif()
-endfunction()
-
-# Host detection -> cargo-dist release triple, ocx platform key, exe suffix.
-# Linux maps to musl, same as rules_ocx.
-function(__ocx_host_info out_triple out_platform out_ext)
-  cmake_host_system_information(RESULT raw_arch QUERY OS_PLATFORM)
-  string(TOLOWER "${raw_arch}" raw_arch)
-  if(raw_arch MATCHES "^(x86_64|amd64|x64)$")
-    set(arch "x86_64")
-    set(parch "amd64")
-  elseif(raw_arch MATCHES "^(aarch64|arm64)$")
-    set(arch "aarch64")
-    set(parch "arm64")
-  else()
-    message(FATAL_ERROR "find_ocx: unsupported host architecture '${raw_arch}'")
   endif()
   if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
-    set(${out_triple} "${arch}-unknown-linux-musl" PARENT_SCOPE)
-    set(${out_platform} "linux/${parch}" PARENT_SCOPE)
-    set(${out_ext} "" PARENT_SCOPE)
+    set(${out} "${arch}-unknown-linux-musl" PARENT_SCOPE)
   elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
-    set(${out_triple} "${arch}-apple-darwin" PARENT_SCOPE)
-    set(${out_platform} "darwin/${parch}" PARENT_SCOPE)
-    set(${out_ext} "" PARENT_SCOPE)
+    set(${out} "${arch}-apple-darwin" PARENT_SCOPE)
   elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
-    set(${out_triple} "${arch}-pc-windows-gnullvm" PARENT_SCOPE)
-    set(${out_platform} "windows/${parch}" PARENT_SCOPE)
-    set(${out_ext} ".exe" PARENT_SCOPE)
+    set(${out} "${arch}-pc-windows-gnullvm" PARENT_SCOPE)
   else()
-    message(FATAL_ERROR "find_ocx: unsupported host OS '${CMAKE_HOST_SYSTEM_NAME}'")
+    set(${out} "" PARENT_SCOPE)
   endif()
 endfunction()
 
-# Target triples to try, in order: an explicit override alone, else the host
-# triple, plus msvc after gnullvm on Windows (releases before the gnullvm
-# rename ship msvc archives only).
-function(__ocx_target_candidates out override)
-  if(NOT "${override}" STREQUAL "")
-    set(${out} "${override}" PARENT_SCOPE)
-    return()
+# <out> = <cache root>/find_ocx/v1, empty when the host has no cache directory.
+function(__ocx_cache_root out)
+  __ocx_knob(root OCX_BOOTSTRAP_CACHE)
+  if(NOT DEFINED root)
+    if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
+      set(root "$ENV{LOCALAPPDATA}")
+    elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND NOT "$ENV{HOME}" STREQUAL "")
+      set(root "$ENV{HOME}/Library/Caches")
+    elseif(NOT "$ENV{XDG_CACHE_HOME}" STREQUAL "" AND IS_ABSOLUTE "$ENV{XDG_CACHE_HOME}")
+      set(root "$ENV{XDG_CACHE_HOME}")
+    elseif(NOT "$ENV{HOME}" STREQUAL "")
+      set(root "$ENV{HOME}/.cache")
+    endif()
   endif()
-  __ocx_host_info(host_triple host_platform exe_ext)
-  set(list "${host_triple}")
-  if(host_triple MATCHES "-pc-windows-gnullvm$")
-    string(REGEX REPLACE "gnullvm$" "msvc" msvc "${host_triple}")
-    list(APPEND list "${msvc}")
+  if(DEFINED root AND NOT root STREQUAL "")
+    file(TO_CMAKE_PATH "${root}" root)
+    if(NOT IS_ABSOLUTE "${root}" OR root MATCHES ";")
+      __ocx_refuse(
+        "the ocx cache root '${root}' is not an absolute path without a semicolon"
+        "set OCX_BOOTSTRAP_CACHE to an absolute directory"
+      )
+    endif()
+    set(${out} "${root}/find_ocx/v1" PARENT_SCOPE)
+  else()
+    set(${out} "" PARENT_SCOPE)
   endif()
-  set(${out} "${list}" PARENT_SCOPE)
 endfunction()
 
-# Finds the manifest row for an exact version and the first of the target
-# triples (a list, in preference order) that has one; out_target is the triple
-# of the row taken. The manifest is the setup.ocx.sh dist.json (schema 1, flat rows).
-function(
-  __ocx_select_release
-  manifest
-  version
-  targets
-  out_url
-  out_sha
-  out_tag
-  out_filename
-  out_target
-)
-  string(JSON schema ERROR_VARIABLE err GET "${manifest}" schema)
-  if(err OR NOT schema EQUAL 1)
-    message(FATAL_ERROR "find_ocx: unsupported dist.json schema '${schema}' ${err}")
-  endif()
-  string(JSON count LENGTH "${manifest}" releases)
-  if(count GREATER 0)
-    math(EXPR last "${count} - 1")
-    foreach(target IN LISTS targets)
-      foreach(i RANGE 0 ${last})
-        string(JSON row_version GET "${manifest}" releases ${i} version)
-        if(NOT row_version STREQUAL version)
-          continue()
-        endif()
-        string(JSON row_target GET "${manifest}" releases ${i} target)
-        if(NOT row_target STREQUAL target)
-          continue()
-        endif()
-        string(JSON url GET "${manifest}" releases ${i} url)
-        string(JSON sha GET "${manifest}" releases ${i} sha256)
-        string(JSON tag GET "${manifest}" releases ${i} tag)
-        string(JSON filename GET "${manifest}" releases ${i} filename)
-        set(${out_url} "${url}" PARENT_SCOPE)
-        set(${out_sha} "${sha}" PARENT_SCOPE)
-        set(${out_tag} "${tag}" PARENT_SCOPE)
-        set(${out_filename} "${filename}" PARENT_SCOPE)
-        set(${out_target} "${target}" PARENT_SCOPE)
-        return()
-      endforeach()
-    endforeach()
-  endif()
-  string(REPLACE ";" " or " target "${targets}")
-  message(
-    FATAL_ERROR
-    "find_ocx: ocx ${version} for ${target} not found in the dist manifest - "
-    "refresh the vendored snapshot (task dist:update) or point "
-    "OCX_INSTALL_DIST_URL at a manifest that contains it"
-  )
-endfunction()
+# --- Handshake --------------------------------------------------------------
 
-# Version of the ocx CLI at OCX_EXECUTABLE ('ocx version' prints a bare
-# semver). Memoized per configure run in a GLOBAL property.
-function(__ocx_cli_version out_var)
-  get_property(cached GLOBAL PROPERTY __OCX_CLI_VERSION)
-  get_property(cached_path GLOBAL PROPERTY __OCX_CLI_VERSION_PATH)
-  if(cached AND cached_path STREQUAL "${OCX_EXECUTABLE}")
-    set(${out_var} "${cached}" PARENT_SCOPE)
-    return()
+# <out> = a reason, or `OK|<core>|<full>`. Never memoised: the module writes
+# the staged and installed paths, so a path can hold another binary next time.
+function(__ocx_handshake out path)
+  get_property(floor GLOBAL PROPERTY __OCX_CONTRACT_FLOOR)
+  get_property(table GLOBAL PROPERTY __OCX_CONTRACT)
+
+  # OCX_QUIET=1 empties every success report, so the child runs with it off.
+  set(had_quiet FALSE)
+  if(DEFINED ENV{OCX_QUIET})
+    set(had_quiet TRUE)
+    set(saved_quiet "$ENV{OCX_QUIET}")
   endif()
-  # Through the pinned env: an ambient OCX_QUIET=1 would blank the output.
-  # Not __ocx_env_prefix: 'ocx version' ignores policy, so it must not freeze it.
-  __ocx_env_entries(entries)
+  set(ENV{OCX_QUIET} 0)
   execute_process(
-    COMMAND "${CMAKE_COMMAND}" -E env ${entries} "${OCX_EXECUTABLE}" version
+    COMMAND "${path}" --format json version
     RESULT_VARIABLE rc
-    OUTPUT_VARIABLE out
-    ERROR_VARIABLE err
-    ENCODING UTF-8
-  )
-  if(NOT rc EQUAL 0)
-    __ocx_error_message(reason "${err}")
-    message(FATAL_ERROR "find_ocx: '${OCX_EXECUTABLE} version' failed (exit ${rc})\n${reason}")
-  endif()
-  string(STRIP "${out}" out)
-  if(NOT out MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+")
-    message(FATAL_ERROR "find_ocx: unexpected 'ocx version' output '${out}' from ${OCX_EXECUTABLE}")
-  endif()
-  set_property(GLOBAL PROPERTY __OCX_CLI_VERSION "${out}")
-  set_property(GLOBAL PROPERTY __OCX_CLI_VERSION_PATH "${OCX_EXECUTABLE}")
-  set(${out_var} "${out}" PARENT_SCOPE)
-endfunction()
-
-# OCX_BOOTSTRAP as ON, OFF or ALWAYS. Empty or unset is <default> (the entry
-# points differ in it); the CMake boolean spellings map to ON and OFF, in any
-# case. Any other value is an error: a typo such as 'always' would otherwise
-# mean ON silently.
-function(__ocx_bootstrap_mode out_var default)
-  set(mode "${default}")
-  if(DEFINED OCX_BOOTSTRAP AND NOT "${OCX_BOOTSTRAP}" STREQUAL "")
-    string(TOUPPER "${OCX_BOOTSTRAP}" value)
-    if(value STREQUAL "ALWAYS")
-      set(mode ALWAYS)
-    elseif(value MATCHES "^(ON|TRUE|YES|Y|1)$")
-      set(mode ON)
-    elseif(value MATCHES "^(OFF|FALSE|NO|N|0)$")
-      set(mode OFF)
-    else()
-      message(
-        FATAL_ERROR
-        "find_ocx: OCX_BOOTSTRAP='${OCX_BOOTSTRAP}' is not ON, OFF or ALWAYS\n"
-        "hint: ON bootstraps when no ocx is found, ALWAYS skips the PATH search, "
-        "OFF forbids the download"
-      )
-    endif()
-  endif()
-  set(${out_var} "${mode}" PARENT_SCOPE)
-endfunction()
-
-# Ensures OCX_EXECUTABLE is usable: explicit setting, else PATH, else the
-# pinned bootstrap (OCX_BOOTSTRAP: ALWAYS skips PATH, OFF forbids the
-# download).
-# A path this module chose itself (PATH hit or bootstrap) is remembered in
-# __OCX_AUTO_EXECUTABLE and chosen again on every configure, so a changed
-# OCX_INSTALL_VERSION, a new pin or OCX_BOOTSTRAP=ALWAYS reaches an existing
-# build directory. Anything else in OCX_EXECUTABLE is the user's: it must
-# exist, and it is never replaced. An empty value, a mistyped path of an
-# earlier find_program and find_program's own NOTFOUND are not settings,
-# and find_program skips a variable that is already set, so they are unset first.
-function(__ocx_require_cli)
-  __ocx_bootstrap_mode(mode ON)
-  set(given "${OCX_EXECUTABLE}")
-  if(given MATCHES "-NOTFOUND$" OR given STREQUAL "$CACHE{__OCX_AUTO_EXECUTABLE}")
-    set(given "")
-  endif()
-  if(NOT given STREQUAL "")
-    if(NOT EXISTS "${given}")
-      message(
-        FATAL_ERROR
-        "find_ocx: OCX_EXECUTABLE='${given}' does not exist\n"
-        "hint: fix the path, or clear it with -DOCX_EXECUTABLE= to search PATH"
-      )
-    endif()
-  else()
-    unset(OCX_EXECUTABLE CACHE)
-    unset(OCX_EXECUTABLE)
-    if(NOT mode STREQUAL "ALWAYS")
-      find_program(OCX_EXECUTABLE NAMES ocx DOC "Path to the ocx CLI")
-    endif()
-    if(OCX_EXECUTABLE)
-      message(
-        STATUS
-        "find_ocx: using ocx from PATH (${OCX_EXECUTABLE}) - "
-        "OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead"
-      )
-    elseif(mode STREQUAL "OFF")
-      message(
-        FATAL_ERROR
-        "find_ocx: no ocx on PATH, OCX_EXECUTABLE is not set, and implicit "
-        "bootstrap is disabled (OCX_BOOTSTRAP=OFF)\n"
-        "hint: install ocx on PATH or set OCX_EXECUTABLE to an ocx binary"
-      )
-    else()
-      ocx_bootstrap()
-    endif()
-    set(OCX_EXECUTABLE "${OCX_EXECUTABLE}" PARENT_SCOPE)
-    set(
-      __OCX_AUTO_EXECUTABLE
-      "${OCX_EXECUTABLE}"
-      CACHE INTERNAL
-      "find_ocx: ocx chosen by the module"
-    )
-  endif()
-  __ocx_reject_semicolon("OCX_EXECUTABLE" "${OCX_EXECUTABLE}")
-endfunction()
-
-# Registers a provisioning NAME; duplicate names across the whole configure
-# are an error (GLOBAL property, so add_subdirectory cannot shadow).
-function(__ocx_register_name name caller)
-  get_property(names GLOBAL PROPERTY __OCX_NAMES)
-  if(name IN_LIST names)
-    message(FATAL_ERROR "find_ocx: duplicate ${caller} NAME '${name}'")
-  endif()
-  set_property(GLOBAL APPEND PROPERTY __OCX_NAMES "${name}")
-endfunction()
-
-function(__ocx_set_result var)
-  set(${var} "${ARGN}" CACHE INTERNAL "find_ocx result (recomputed each configure)")
-endfunction()
-
-# Drops every result variable of NAME before a call recomputes them: a BINS
-# entry or a PLATFORM that a later configure drops would otherwise survive in
-# the cache, and add_test(COMMAND ${OCX_<NAME>_RUN_<BIN>}) would keep working.
-# ponytail: a NAME that extends another with _RUN or _ENV_ shares its prefix; the
-# result-variable scheme cannot tell them apart.
-function(__ocx_clear_results name)
-  get_cmake_property(cached CACHE_VARIABLES)
-  foreach(var IN LISTS cached)
-    if(var MATCHES "^OCX_${name}_(RUN|RUN_.+|PATHS|CONTENT|ENV_.+)$")
-      unset(${var} CACHE)
-    endif()
-  endforeach()
-endfunction()
-
-# Reconfigure memoization: returns TRUE in out_var when the stored
-# fingerprint for <name> matches AND every guard path still exists (store
-# GC protection). OCX_REFRESH bypasses (one-shot: cleared at the end of the
-# top-level directory via cmake_language(DEFER)).
-function(__ocx_memo_hit name fingerprint out_var)
-  set(${out_var} FALSE PARENT_SCOPE)
-  if(OCX_REFRESH)
-    return()
-  endif()
-  if(NOT "$CACHE{__OCX_R_${name}_FP}" STREQUAL "${fingerprint}")
-    return()
-  endif()
-  foreach(path IN LISTS __OCX_R_${name}_GUARD)
-    if(NOT EXISTS "${path}")
-      return()
-    endif()
-  endforeach()
-  set(${out_var} TRUE PARENT_SCOPE)
-endfunction()
-
-function(__ocx_memo_store name fingerprint)
-  __ocx_set_result(__OCX_R_${name}_FP "${fingerprint}")
-  __ocx_set_result(__OCX_R_${name}_GUARD "${ARGN}")
-endfunction()
-
-function(__ocx_clear_refresh)
-  unset(OCX_REFRESH CACHE)
-endfunction()
-if(OCX_REFRESH AND NOT CMAKE_SCRIPT_MODE_FILE)
-  cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL __ocx_clear_refresh)
-endif()
-
-# Reads the package root out of `ocx --format json package which`:
-#   ocx >= 0.6.6: {"schema_version": 1, "paths": {"<ref>": {"path": "<package root>", ...}}}
-#   ocx <= 0.6.5: {"<ref>": {"path": "<package root>", "kind": "package"}}
-function(__ocx_which_root out json)
-  string(JSON paths ERROR_VARIABLE err TYPE "${json}" paths)
-  if(NOT err AND paths STREQUAL "OBJECT")
-    string(JSON json GET "${json}" paths)
-  endif()
-  string(JSON member MEMBER "${json}" 0)
-  string(JSON root GET "${json}" "${member}" path)
-  set(${out} "${root}" PARENT_SCOPE)
-endfunction()
-
-# Parses `ocx --format json env` output into OCX_<name>_PATHS and
-# OCX_<name>_ENV_<KEY> result variables. The rows are ordered; kind "path" =
-# prepend directory, "constant" = replace. ocx >= 0.6.6 names the array
-# "items" and the row field "kind"; ocx <= 0.6.5 named them "entries" and "type".
-function(__ocx_export_env name json)
-  set(rows items)
-  string(JSON rows_type ERROR_VARIABLE err TYPE "${json}" items)
-  if(err OR NOT rows_type STREQUAL "ARRAY")
-    set(rows entries)
-    string(JSON rows_type ERROR_VARIABLE err TYPE "${json}" entries)
-    if(err OR NOT rows_type STREQUAL "ARRAY")
-      message(
-        FATAL_ERROR
-        "find_ocx: the ocx env document has neither an 'items' nor an 'entries' array"
-      )
-    endif()
-  endif()
-  string(JSON count LENGTH "${json}" ${rows})
-  set(paths "")
-  set(keys "")
-  if(count GREATER 0)
-    math(EXPR last "${count} - 1")
-    foreach(i RANGE 0 ${last})
-      string(JSON key GET "${json}" ${rows} ${i} key)
-      string(JSON value GET "${json}" ${rows} ${i} value)
-      string(JSON type ERROR_VARIABLE err GET "${json}" ${rows} ${i} kind)
-      if(err)
-        string(JSON type GET "${json}" ${rows} ${i} type)
-      endif()
-      if(type STREQUAL "path")
-        list(APPEND paths "${value}")
-      else()
-        __ocx_set_result(OCX_${name}_ENV_${key} "${value}")
-        list(APPEND keys "${key}")
-      endif()
-    endforeach()
-  endif()
-  __ocx_set_result(OCX_${name}_PATHS "${paths}")
-  __ocx_set_result(OCX_${name}_ENV_KEYS "${keys}")
-endfunction()
-
-# ---------------------------------------------------------------------------
-# ocx_policy
-# ---------------------------------------------------------------------------
-
-#[=[.rst:
-.. command:: ocx_policy
-
-  Weakens the verification posture of every later ocx call in this configure, explicitly.
-
-  .. signature::
-    ocx_policy([ALLOW_UNVERIFIED] [ALLOW_YANKED]
-               [SIGSTORE_TRUSTED_ROOT <file>])
-    :target: ocx_policy
-    :break: verbatim
-
-    .. versionadded:: 0.4
-
-    The policy is explicit-only.
-    An ``OCX_NO_VERIFY`` or ``OCX_ALLOW_YANKED`` in the environment is removed from every ocx call.
-    An inherited variable can therefore never weaken a build silently.
-    Nothing is cached, so state the policy in the project listfile on every configure.
-    An empty argument value is an error, because it usually means that a variable is unset.
-
-    Call the command before the first :command:`ocx_project` or :command:`ocx_package`.
-    A repeated call with identical arguments is a no-op.
-    A call that differs from an earlier one is a fatal error.
-    So is a call that weakens the posture after ocx has already run.
-
-  Options
-  ^^^^^^^
-
-  ``ALLOW_UNVERIFIED``
-    Accept packages that fail or lack Sigstore verification.
-    The module sets ``OCX_NO_VERIFY=1`` for the ocx calls.
-
-  ``ALLOW_YANKED``
-    Resolve yanked versions.
-    The module sets ``OCX_ALLOW_YANKED=1`` for the ocx calls.
-
-  ``SIGSTORE_TRUSTED_ROOT <file>``
-    Absolute path of the Sigstore trusted root to verify against.
-    The module sets ``OCX_SIGSTORE_TRUSTED_ROOT`` for the ocx calls.
-    A relative path is an error.
-
-  Example
-  ^^^^^^^
-
-  The test fixture ``tests/fixtures/runtime_core/case.cmake`` runs this call.
-
-  .. code-block:: cmake
-
-    ocx_policy(ALLOW_YANKED)
-#]=]
-function(ocx_policy)
-  __ocx_reject_empty_args("ocx_policy" ${ARGC} "${ARGV}")
-  cmake_parse_arguments(PARSE_ARGV 0 arg "ALLOW_UNVERIFIED;ALLOW_YANKED" "SIGSTORE_TRUSTED_ROOT" "")
-  if(NOT "${arg_UNPARSED_ARGUMENTS}${arg_KEYWORDS_MISSING_VALUES}" STREQUAL "")
-    message(
-      FATAL_ERROR
-      "find_ocx: ocx_policy: bad arguments "
-      "'${arg_UNPARSED_ARGUMENTS}${arg_KEYWORDS_MISSING_VALUES}'"
-    )
-  endif()
-  if(
-    NOT "${arg_SIGSTORE_TRUSTED_ROOT}" STREQUAL ""
-    AND NOT IS_ABSOLUTE "${arg_SIGSTORE_TRUSTED_ROOT}"
-  )
-    message(
-      FATAL_ERROR
-      "find_ocx: ocx_policy: SIGSTORE_TRUSTED_ROOT must be an absolute path, "
-      "got '${arg_SIGSTORE_TRUSTED_ROOT}'"
-    )
-  endif()
-  __ocx_reject_semicolon("ocx_policy SIGSTORE_TRUSTED_ROOT" "${arg_SIGSTORE_TRUSTED_ROOT}")
-  set(unverified 0)
-  set(yanked 0)
-  if(arg_ALLOW_UNVERIFIED)
-    set(unverified 1)
-  endif()
-  if(arg_ALLOW_YANKED)
-    set(yanked 1)
-  endif()
-  set(signature "${unverified}|${yanked}|${arg_SIGSTORE_TRUSTED_ROOT}")
-
-  get_property(known GLOBAL PROPERTY __OCX_POLICY_SIGNATURE SET)
-  if(known)
-    get_property(current GLOBAL PROPERTY __OCX_POLICY_SIGNATURE)
-    if(NOT signature STREQUAL current)
-      message(
-        FATAL_ERROR
-        "find_ocx: ocx_policy: conflicting second call - the policy is "
-        "'${signature}' but an earlier call set '${current}' "
-        "(allow_unverified|allow_yanked|sigstore_trusted_root)"
-      )
-    endif()
-    return()
-  endif()
-  get_property(frozen GLOBAL PROPERTY __OCX_POLICY_FROZEN)
-  if(frozen AND NOT signature STREQUAL "0|0|")
-    message(
-      FATAL_ERROR
-      "find_ocx: ocx_policy must be called before the first ocx_project or "
-      "ocx_package - ocx has already run without it"
-    )
-  endif()
-  set_property(GLOBAL PROPERTY __OCX_POLICY_SIGNATURE "${signature}")
-  set_property(GLOBAL PROPERTY __OCX_POLICY_UNVERIFIED "${unverified}")
-  set_property(GLOBAL PROPERTY __OCX_POLICY_YANKED "${yanked}")
-  set_property(GLOBAL PROPERTY __OCX_POLICY_ROOT "${arg_SIGSTORE_TRUSTED_ROOT}")
-endfunction()
-
-# ---------------------------------------------------------------------------
-# ocx_bootstrap
-# ---------------------------------------------------------------------------
-
-# Digest named by a dist manifest URL whose last path segment is
-# <sha256>.json (the form the setup.ocx.sh installers write), else "". The
-# name is the manifest's own digest, so the fetch can enforce it.
-function(__ocx_manifest_sha256 url out_var)
-  set(${out_var} "" PARENT_SCOPE)
-  string(REGEX REPLACE "[#?].*$" "" clean "${url}")
-  # CMake regexes have no {64}: match the hex run, then count it.
-  if(clean MATCHES "(^|/)([0-9a-f]+)\\.json$")
-    set(digest "${CMAKE_MATCH_2}")
-    string(LENGTH "${digest}" len)
-    if(len EQUAL 64)
-      set(${out_var} "${digest}" PARENT_SCOPE)
-    endif()
-  endif()
-endfunction()
-
-#[=[.rst:
-.. command:: ocx_bootstrap
-
-  Downloads a pinned ocx CLI release for the host and sets ``OCX_EXECUTABLE``.
-
-  .. signature::
-    ocx_bootstrap([VERSION <version>] [TRIPLE <target-triple>]
-                  [DIST_MANIFEST <dist.json>])
-    :target: ocx_bootstrap
-    :break: verbatim
-
-    The call does nothing when ``OCX_EXECUTABLE`` already points at a binary of the requested version.
-    The release row (URL and sha256) comes from the dist.json snapshot embedded in ``ocx.cmake``.
-    :variable:`OCX_INSTALL_DIST_URL` fetches a mirrored manifest instead, and ``DIST_MANIFEST`` names a local file that wins over both.
-    :variable:`OCX_INSTALL_MIRROR_URL` rewrites the artifact download to ``<mirror>/<tag>/<filename>``.
-
-    The module verifies the archive against the sha256 of its manifest row before extraction, whichever manifest or URL served it.
-    The extracted binary must report the requested version, else it is removed and the configure fails.
-
-    Binaries land in the per-machine :variable:`OCX_BOOTSTRAP_CACHE`.
-    They are downloaded once per machine and shared by all build trees.
-    A warm cache needs no network access, so an air-gapped reconfigure stays offline.
-
-    .. versionchanged:: 0.4
-      Downloads verify TLS and are bounded by a timeout.
-      The module probes the version of a fresh binary.
-
-  Options
-  ^^^^^^^
-
-  An empty argument value is an error, because it usually means that a variable is unset.
-
-  ``VERSION <version>``
-    ocx CLI version to download.
-    The default is :variable:`OCX_INSTALL_VERSION`, else the version pinned by this find_ocx release.
-
-  ``TRIPLE <target-triple>``
-    Release target triple.
-    The default is the host triple.
-    The module does not probe the version of a foreign triple, because its binary cannot run here.
-
-  ``DIST_MANIFEST <dist.json>``
-    Local release manifest that wins over the embedded snapshot and over :variable:`OCX_INSTALL_DIST_URL`.
-    A relative path resolves against the directory of the calling file.
-    A project configure watches the file, so editing it reconfigures.
-    Script mode reads it once.
-
-    .. versionadded:: 0.4
-
-  Result variables
-  ^^^^^^^^^^^^^^^^
-
-  ``OCX_EXECUTABLE``
-    Cache variable that holds the path of the bootstrapped binary.
-
-  Example
-  ^^^^^^^
-
-  The fixture ``tests/fixtures/bootstrap/CMakeLists.txt`` runs these calls.
-
-  .. code-block:: cmake
-
-    include(ocx)
-
-    ocx_bootstrap()
-    find_package(ocx REQUIRED)
-#]=]
-function(ocx_bootstrap)
-  __ocx_reject_empty_args("ocx_bootstrap" ${ARGC} "${ARGV}")
-  cmake_parse_arguments(PARSE_ARGV 0 arg "" "VERSION;TRIPLE;DIST_MANIFEST" "")
-  if(NOT "${arg_UNPARSED_ARGUMENTS}" STREQUAL "")
-    message(FATAL_ERROR "find_ocx: ocx_bootstrap: unexpected arguments: ${arg_UNPARSED_ARGUMENTS}")
-  endif()
-  if(arg_KEYWORDS_MISSING_VALUES)
-    message(FATAL_ERROR "find_ocx: ocx_bootstrap: missing value for ${arg_KEYWORDS_MISSING_VALUES}")
-  endif()
-
-  get_property(version GLOBAL PROPERTY __OCX_PIN_VERSION)
-  if(DEFINED OCX_INSTALL_VERSION AND NOT "${OCX_INSTALL_VERSION}" STREQUAL "")
-    set(version "${OCX_INSTALL_VERSION}")
-  endif()
-  if(NOT "${arg_VERSION}" STREQUAL "")
-    set(version "${arg_VERSION}")
-  endif()
-
-  if(DEFINED OCX_EXECUTABLE AND EXISTS "${OCX_EXECUTABLE}")
-    __ocx_cli_version(have)
-    if(have VERSION_EQUAL version)
-      return()
-    endif()
-    message(STATUS "find_ocx: OCX_EXECUTABLE is ocx ${have}, want ${version} - bootstrapping")
-    set_property(GLOBAL PROPERTY __OCX_CLI_VERSION "")
-  endif()
-
-  __ocx_host_info(host_triple host_platform exe_ext)
-  __ocx_target_candidates(candidates "${arg_TRIPLE}")
-  __ocx_target_candidates(host_candidates "")
-  list(GET candidates 0 triple)
-
-  if(DEFINED OCX_BOOTSTRAP_CACHE AND NOT "${OCX_BOOTSTRAP_CACHE}" STREQUAL "")
-    set(cache_root "${OCX_BOOTSTRAP_CACHE}")
-  elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows" AND NOT "$ENV{LOCALAPPDATA}" STREQUAL "")
-    set(cache_root "$ENV{LOCALAPPDATA}/find_ocx")
-  elseif(NOT "$ENV{XDG_CACHE_HOME}" STREQUAL "")
-    set(cache_root "$ENV{XDG_CACHE_HOME}/find_ocx")
-  elseif(NOT "$ENV{HOME}" STREQUAL "")
-    set(cache_root "$ENV{HOME}/.cache/find_ocx")
-  else()
-    # No usable home (some CI containers): fall back to the build tree -
-    # correctness over sharing.
-    set(cache_root "${CMAKE_BINARY_DIR}/_ocx/cache")
-  endif()
-  # A relative root would split the binary between the build directory (where
-  # file(COPY) writes) and the directory the ocx calls run in.
-  cmake_path(ABSOLUTE_PATH cache_root BASE_DIRECTORY "${CMAKE_SOURCE_DIR}" NORMALIZE)
-  # A warm cache under a fallback triple (an old release) is taken as found.
-  foreach(candidate IN LISTS candidates)
-    if(EXISTS "${cache_root}/${version}/${candidate}/ocx${exe_ext}")
-      set(triple "${candidate}")
-      break()
-    endif()
-  endforeach()
-  set(binary "${cache_root}/${version}/${triple}/ocx${exe_ext}")
-
-  # Warm machine cache: no manifest work, no network - not even the
-  # OCX_INSTALL_DIST_URL fetch (air-gapped reconfigures stay offline).
-  # The bundle path is validated on every configure, not only on a cold download.
-  __ocx_tls_cainfo(ca_args)
-  # A cached binary must still run and report the version it is filed under: an
-  # interrupted copy or a full disk leaves a file that exists and cannot run.
-  # A foreign TRIPLE cannot run here, so it is trusted as it is.
-  if(EXISTS "${binary}" AND triple IN_LIST host_candidates)
-    __ocx_env_entries(probe_env)
-    execute_process(
-      COMMAND "${CMAKE_COMMAND}" -E env ${probe_env} "${binary}" version
-      RESULT_VARIABLE probe_rc
-      OUTPUT_VARIABLE probe_out
-      ERROR_QUIET
-      ENCODING UTF-8
-    )
-    string(STRIP "${probe_out}" probe_out)
-    if(NOT probe_rc EQUAL 0 OR NOT probe_out VERSION_EQUAL version)
-      message(
-        STATUS
-        "find_ocx: the cached ${binary} does not report ocx ${version} "
-        "(exit ${probe_rc}) - downloading it again"
-      )
-      file(REMOVE "${binary}")
-    endif()
-  endif()
-  set(fresh FALSE)
-  if(NOT EXISTS "${binary}")
-    set(fresh TRUE)
-    if(NOT "${arg_DIST_MANIFEST}" STREQUAL "")
-      cmake_path(
-        ABSOLUTE_PATH arg_DIST_MANIFEST
-        BASE_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}"
-        NORMALIZE
-        OUTPUT_VARIABLE dist_manifest
-      )
-      if(NOT EXISTS "${dist_manifest}")
-        message(
-          FATAL_ERROR
-          "find_ocx: ocx_bootstrap: DIST_MANIFEST '${arg_DIST_MANIFEST}' does not exist "
-          "(looked for ${dist_manifest})"
-        )
-      endif()
-      if(NOT CMAKE_SCRIPT_MODE_FILE)
-        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${dist_manifest}")
-      endif()
-      file(READ "${dist_manifest}" manifest)
-    elseif(DEFINED OCX_INSTALL_DIST_URL AND NOT "${OCX_INSTALL_DIST_URL}" STREQUAL "")
-      set(dist_file "${CMAKE_BINARY_DIR}/_ocx/dist.json")
-      # A <sha256>.json name is the manifest's own digest: enforce it.
-      # Any other name is fetched unverified (documented trust boundary).
-      __ocx_manifest_sha256("${OCX_INSTALL_DIST_URL}" manifest_sha)
-      set(manifest_hash "")
-      if(NOT manifest_sha STREQUAL "")
-        set(manifest_hash EXPECTED_HASH "SHA256=${manifest_sha}")
-      else()
-        message(
-          STATUS
-          "find_ocx: OCX_INSTALL_DIST_URL is not named <sha256>.json - its manifest is "
-          "fetched unverified, so that host decides which archive hashes are trusted"
-        )
-      endif()
-      file(
-        DOWNLOAD "${OCX_INSTALL_DIST_URL}"
-        "${dist_file}"
-        ${manifest_hash}
-        ${ca_args}
-        TLS_VERIFY ON
-        TIMEOUT 120
-        INACTIVITY_TIMEOUT 30
-        STATUS status
-      )
-      list(GET status 0 status_code)
-      if(NOT status_code EQUAL 0)
-        list(GET status 1 status_msg)
-        message(
-          FATAL_ERROR
-          "find_ocx: failed to fetch the dist manifest from "
-          "OCX_INSTALL_DIST_URL='${OCX_INSTALL_DIST_URL}': ${status_msg}\n"
-          "hint: the mirror must allow anonymous read; a manifest named "
-          "<sha256>.json must match that digest"
-        )
-      endif()
-      file(READ "${dist_file}" manifest)
-    else()
-      get_property(manifest GLOBAL PROPERTY __OCX_DIST_JSON)
-    endif()
-
-    __ocx_select_release("${manifest}" "${version}" "${candidates}" url sha tag filename triple)
-    set(binary "${cache_root}/${version}/${triple}/ocx${exe_ext}")
-
-    # tag and filename become path segments (the mirror url, the scratch
-    # archive): a custom manifest must not walk out of either directory.
-    foreach(field IN ITEMS tag filename)
-      if(NOT "${${field}}" MATCHES "^[A-Za-z0-9._+-]+$" OR "${${field}}" MATCHES "^\\.\\.?$")
-        message(
-          FATAL_ERROR
-          "find_ocx: dist manifest row for ocx ${version} (${triple}) has an unusable "
-          "${field} '${${field}}' - not a single path segment"
-        )
-      endif()
-    endforeach()
-
-    if(DEFINED OCX_INSTALL_MIRROR_URL AND NOT "${OCX_INSTALL_MIRROR_URL}" STREQUAL "")
-      string(REGEX REPLACE "/+$" "" mirror "${OCX_INSTALL_MIRROR_URL}")
-      set(url "${mirror}/${tag}/${filename}")
-    endif()
-
-    set(scratch "${CMAKE_BINARY_DIR}/_ocx")
-    set(archive "${scratch}/${filename}")
-    message(STATUS "find_ocx: downloading ocx ${version} (${triple}) from ${url}")
-    get_property(pin GLOBAL PROPERTY __OCX_PIN_VERSION)
-    message(
-      STATUS
-      "find_ocx:   version knob: OCX_INSTALL_VERSION (pin: "
-      "${pin}); cache: ${cache_root}; opt out: "
-      "OCX_BOOTSTRAP=OFF + OCX_EXECUTABLE"
-    )
-    file(
-      DOWNLOAD "${url}"
-      "${archive}"
-      EXPECTED_HASH SHA256=${sha}
-      ${ca_args}
-      TLS_VERIFY ON
-      TIMEOUT 900
-      INACTIVITY_TIMEOUT 60
-      STATUS status
-    )
-    list(GET status 0 status_code)
-    if(NOT status_code EQUAL 0)
-      list(GET status 1 status_msg)
-      message(
-        FATAL_ERROR
-        "find_ocx: download of ${url} failed: ${status_msg}\n"
-        "hint: corporate networks - set OCX_INSTALL_MIRROR_URL (artifacts) "
-        "and/or OCX_INSTALL_DIST_URL (manifest); mirrors must allow anonymous read"
-      )
-    endif()
-    set(extract_dir "${scratch}/extract-${version}-${triple}")
-    file(REMOVE_RECURSE "${extract_dir}")
-    file(ARCHIVE_EXTRACT INPUT "${archive}" DESTINATION "${extract_dir}")
-    # The .tar.gz holds ocx-<triple>/ocx and the .zip a flat ocx.exe: accept
-    # either layout.
-    set(nested "${extract_dir}/ocx-${triple}/ocx${exe_ext}")
-    set(flat "${extract_dir}/ocx${exe_ext}")
-    if(EXISTS "${nested}")
-      set(source "${nested}")
-    elseif(EXISTS "${flat}")
-      set(source "${flat}")
-    else()
-      message(
-        FATAL_ERROR
-        "find_ocx: 'ocx${exe_ext}' not found in the extracted archive from ${url}"
-      )
-    endif()
-    # Copy beside the target and rename into place: the cache is shared by all
-    # build trees, and a copy that stops half way must never be taken for the
-    # binary. The rename is atomic on one file system.
-    string(RANDOM LENGTH 8 ALPHABET 0123456789abcdef stage_id)
-    set(stage "${cache_root}/${version}/${triple}/.stage-${stage_id}")
-    file(COPY "${source}" DESTINATION "${stage}")
-    file(RENAME "${stage}/ocx${exe_ext}" "${binary}")
-    file(REMOVE_RECURSE "${stage}")
-    file(REMOVE_RECURSE "${extract_dir}")
-    file(REMOVE "${archive}")
-  endif()
-
-  # ocx_bootstrap is the one writer of OCX_EXECUTABLE besides the user: a
-  # binary that does not match the requested version was replaced above, and
-  # this call is the sanctioned exception to "never FORCE a user knob". The
-  # plain copies keep a normal variable of the same name from shadowing the
-  # cache entry here and in the caller. A direct call is user intent, so it
-  # also withdraws the module's own mark (see __ocx_require_cli).
-  set(OCX_EXECUTABLE "${binary}" CACHE FILEPATH "Path to the ocx CLI" FORCE)
-  set(OCX_EXECUTABLE "${binary}")
-  set(OCX_EXECUTABLE "${binary}" PARENT_SCOPE)
-  unset(__OCX_AUTO_EXECUTABLE CACHE)
-  set_property(GLOBAL PROPERTY __OCX_CLI_VERSION "")
-  set(reported "${version}")
-  # A fresh binary must report the version the manifest row promised: a
-  # mirrored manifest can pair a valid hash with the wrong release. A foreign
-  # TRIPLE cannot run here, so it is not probed.
-  if(fresh AND triple IN_LIST host_candidates)
-    __ocx_cli_version(reported)
-    if(NOT reported VERSION_EQUAL version)
-      file(REMOVE "${binary}")
-      message(
-        FATAL_ERROR
-        "find_ocx: the bootstrapped ocx reports version ${reported}, expected ${version} "
-        "(removed ${binary}) - check OCX_INSTALL_DIST_URL / DIST_MANIFEST"
-      )
-    endif()
-  endif()
-  message(STATUS "find_ocx: using bootstrapped ocx ${reported} (${binary})")
-endfunction()
-
-# ---------------------------------------------------------------------------
-# Command helpers (shared by ocx_project and ocx_package)
-# ---------------------------------------------------------------------------
-
-# An empty argument (`INDEX "${unset_var}"`) is an error, not a missing
-# optional: cmake_parse_arguments under policy 3.19 drops it silently. Pass
-# the caller's ARGC and "${ARGV}".
-function(__ocx_reject_empty_args caller argc argv)
-  if(argc GREATER 0 AND ";${argv};" MATCHES ";;")
-    message(FATAL_ERROR "find_ocx: ${caller}: empty argument in '${argv}' - is a variable unset?")
-  endif()
-endfunction()
-
-# Claims NAME for one command. A repeat call with the identical command and
-# arguments (CMake includes a toolchain file twice) sets <out_var> TRUE and
-# changes nothing; a different one is the duplicate-NAME error.
-function(__ocx_claim out_var name caller signature)
-  set(${out_var} FALSE PARENT_SCOPE)
-  get_property(known GLOBAL PROPERTY __OCX_SIG_${name} SET)
-  if(known)
-    get_property(previous GLOBAL PROPERTY __OCX_SIG_${name})
-    if("${previous}" STREQUAL "${caller}|${signature}")
-      set(${out_var} TRUE PARENT_SCOPE)
-      return()
-    endif()
-  endif()
-  __ocx_register_name("${name}" "${caller}")
-  set_property(GLOBAL PROPERTY __OCX_SIG_${name} "${caller}|${signature}")
-endfunction()
-
-# PLATFORM (keyword, else OCX_DEFAULT_PLATFORM) is at most one ocx platform:
-# `ocx -p` takes a single value, and a comma starts a +feature list, not a
-# second platform.
-function(__ocx_single_platform out_var caller keyword_value)
-  set(platform "${keyword_value}")
-  set(source "PLATFORM")
-  if("${platform}" STREQUAL "" AND DEFINED OCX_DEFAULT_PLATFORM)
-    set(platform "${OCX_DEFAULT_PLATFORM}")
-    set(source "OCX_DEFAULT_PLATFORM")
-  endif()
-  list(LENGTH platform count)
-  if(count GREATER 1)
-    message(
-      FATAL_ERROR
-      "find_ocx: ${caller}: ${source} takes a single ocx platform, got "
-      "'${platform}'\n"
-      "hint: call ${caller} once per platform, each under its own NAME"
-    )
-  endif()
-  set(${out_var} "${platform}" PARENT_SCOPE)
-endfunction()
-
-# CONFIG / NO_CONFIG / PATCH_SNAPSHOT -> the env assignments (<out_env>) and a
-# fingerprint of the files behind them (<out_fingerprint>). Relative paths
-# resolve against the calling directory; existing files retrigger the configure.
-# Only given keywords reach __ocx_translucent_env: a keyword overrides its env
-# var, an absent one leaves the environment alone.
-function(
-  __ocx_config_env
-  out_env
-  out_fingerprint
-  config
-  no_config
-  patch_snapshot
-)
-  set(fingerprint "")
-  set(translucent_args "")
-  foreach(keyword IN ITEMS CONFIG PATCH_SNAPSHOT)
-    string(TOLOWER "${keyword}" var)
-    if(NOT "${${var}}" STREQUAL "")
-      get_filename_component(path "${${var}}" ABSOLUTE)
-      __ocx_reject_semicolon("${keyword}" "${path}")
-      list(APPEND translucent_args ${keyword} "${path}")
-      if(EXISTS "${path}" AND NOT IS_DIRECTORY "${path}")
-        file(SHA256 "${path}" sha)
-        string(APPEND fingerprint "${keyword}=${path}:${sha};")
-        if(NOT CMAKE_SCRIPT_MODE_FILE)
-          set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${path}")
-        endif()
-      else()
-        string(APPEND fingerprint "${keyword}=${path};")
-      endif()
-    endif()
-  endforeach()
-  if(no_config)
-    list(APPEND translucent_args NO_CONFIG TRUE)
-  endif()
-  __ocx_translucent_env(env ${translucent_args})
-  __ocx_ambient_fingerprint(ambient)
-  string(APPEND fingerprint "NO_CONFIG=${no_config};ENV=${env};AMBIENT=${ambient}")
-  set(${out_env} "${env}" PARENT_SCOPE)
-  set(${out_fingerprint} "${fingerprint}" PARENT_SCOPE)
-endfunction()
-
-# Non-fatal ocx call for the one probe whose refusal is a valid answer
-# (exit 79 while offline); every other caller goes through __ocx_run.
-function(__ocx_probe out_rc out_stdout)
-  # gersemi: hints { COMMAND: command_line }
-  cmake_parse_arguments(PARSE_ARGV 2 arg "" "" "COMMAND;ENV")
-  if(NOT "${arg_UNPARSED_ARGUMENTS}" STREQUAL "")
-    message(FATAL_ERROR "find_ocx: unknown arguments '${arg_UNPARSED_ARGUMENTS}'")
-  endif()
-  __ocx_env_prefix(prefix ${arg_ENV})
-  execute_process(
-    COMMAND ${prefix} "${OCX_EXECUTABLE}" ${arg_COMMAND}
-    RESULT_VARIABLE rc
-    OUTPUT_VARIABLE stdout
+    OUTPUT_VARIABLE report
     ERROR_QUIET
     ENCODING UTF-8
+    TIMEOUT 20
   )
-  set(${out_rc} "${rc}" PARENT_SCOPE)
-  set(${out_stdout} "${stdout}" PARENT_SCOPE)
-endfunction()
-
-# Names a closure inspection declares: packages[].closure.surface.interface
-# binaries[].name and entrypoints[].name. <out_complete> is FALSE when any
-# node left its binaries undeclared (the list is then a lower bound).
-function(__ocx_closure_names json out_names out_complete)
-  set(names "")
-  set(complete TRUE)
-  string(JSON count ERROR_VARIABLE err LENGTH "${json}" packages)
-  if(err)
-    set(count 0)
-    set(complete FALSE)
+  if(had_quiet)
+    set(ENV{OCX_QUIET} "${saved_quiet}")
+  else()
+    unset(ENV{OCX_QUIET})
   endif()
-  if(count GREATER 0)
-    math(EXPR last "${count} - 1")
-    foreach(i RANGE 0 ${last})
-      set(
-        surface
-        packages
-        ${i}
-        closure
-        surface
-        interface
-      )
-      string(JSON flag ERROR_VARIABLE err GET "${json}" ${surface} binaries_complete)
-      if(err OR NOT flag)
-        set(complete FALSE)
+
+  # A timeout sets rc to text, not a number.
+  if(NOT rc MATCHES "^[0-9]+$")
+    if(rc MATCHES "[Tt]imeout")
+      set(result "timed out")
+    else()
+      set(result "did not run")
+    endif()
+  elseif(NOT rc EQUAL 0)
+    set(result "exit ${rc}")
+  else()
+    string(JSON full ERROR_VARIABLE err GET "${report}" version)
+    string(REGEX REPLACE "[-+].*$" "" core "${full}")
+    if(
+      err
+      OR NOT full MATCHES "^[0-9][0-9A-Za-z.+-]*$"
+      OR NOT core MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    )
+      set(result "not ocx JSON")
+    elseif(core VERSION_LESS floor)
+      set(result "ocx ${full} is below ${floor}")
+    else()
+      string(JSON contract ERROR_VARIABLE err TYPE "${report}" contract)
+      if(err OR NOT contract STREQUAL "OBJECT")
+        set(result "ocx ${full} reports no contract")
+      else()
+        set(result "OK|${core}|${full}")
       endif()
-      foreach(kind IN ITEMS binaries entrypoints)
-        string(JSON n ERROR_VARIABLE err LENGTH "${json}" ${surface} ${kind})
-        if(NOT err AND n GREATER 0)
-          math(EXPR n_last "${n} - 1")
-          foreach(j RANGE 0 ${n_last})
-            string(JSON entry GET "${json}" ${surface} ${kind} ${j} name)
-            list(APPEND names "${entry}")
-          endforeach()
+      foreach(entry IN LISTS table)
+        if(NOT result MATCHES "^OK")
+          break()
+        endif()
+        string(REGEX MATCH "^(.*)=([0-9]+)$" unused "${entry}")
+        set(key "${CMAKE_MATCH_1}")
+        set(want "${CMAKE_MATCH_2}")
+        string(REPLACE "/" ";" parts "${key}")
+        string(JSON got ERROR_VARIABLE err GET "${report}" contract ${parts})
+        if(err OR NOT got MATCHES "^[0-9]+$")
+          set(got "missing")
+        endif()
+        if(NOT got STREQUAL want)
+          string(REPLACE "/" " " key "${key}")
+          set(result "contract ${key} is ${got}, find_ocx needs ${want}")
         endif()
       endforeach()
-    endforeach()
+    endif()
   endif()
-  list(REMOVE_DUPLICATES names)
-  list(SORT names)
-  set(${out_names} "${names}" PARENT_SCOPE)
-  set(${out_complete} "${complete}" PARENT_SCOPE)
+  set(${out} "${result}" PARENT_SCOPE)
 endfunction()
 
-# Fails the configure when a BINS name is not declared by the inspected
-# closure. Runs for lazy and eager provisioning alike: the inspection fetches
-# manifests only, never layers. With WIDER_COMMAND a name that exists there
-# but not in COMMAND's scope is reported as a missing GROUPS entry. While
-# OCX_OFFLINE, exit 79 (package not in the local store) skips the check.
-function(__ocx_validate_bins)
-  # gersemi: hints { COMMAND: command_line, WIDER_COMMAND: command_line }
-  cmake_parse_arguments(
-    PARSE_ARGV 0
-    arg
-    ""
-    "WHAT;WIDER_HINT"
-    "BINS;COMMAND;WIDER_COMMAND;ENV;HINTS"
+# <reason_var> = empty when <path> is usable, else why not; <core_var> and
+# <full_var> then hold its versions. Includes the OCX_INSTALL_VERSION requirement.
+function(__ocx_check reason_var core_var full_var path)
+  set(reason "")
+  get_filename_component(ext "${path}" LAST_EXT)
+  string(TOLOWER "${ext}" ext)
+  if(ext STREQUAL ".bat" OR ext STREQUAL ".cmd")
+    set(reason "is a ${ext} script, not a binary")
+  elseif(NOT IS_ABSOLUTE "${path}")
+    set(reason "is not an absolute path")
+  elseif(path MATCHES ";")
+    set(reason "contains a semicolon")
+  elseif(NOT EXISTS "${path}" OR IS_DIRECTORY "${path}")
+    set(reason "does not exist")
+  else()
+    __ocx_handshake(result "${path}")
+    if(result MATCHES "^OK\\|([^|]*)\\|(.*)$")
+      set(core "${CMAKE_MATCH_1}")
+      set(full "${CMAKE_MATCH_2}")
+      get_property(req GLOBAL PROPERTY __OCX_REQUIRE)
+      if("${req}" STREQUAL "latest" OR "${req}" STREQUAL "latest_next")
+        set(reason "OCX_INSTALL_VERSION=${req} can only be met by a download")
+      elseif(
+        NOT "${req}" STREQUAL ""
+        AND NOT "${req}" STREQUAL "${core}"
+        AND NOT "${req}" STREQUAL "${full}"
+      )
+        set(reason "ocx ${full} is not the requested ${req}")
+      endif()
+    else()
+      set(reason "${result}")
+    endif()
+  endif()
+  set(${reason_var} "${reason}" PARENT_SCOPE)
+  set(${core_var} "${core}" PARENT_SCOPE)
+  set(${full_var} "${full}" PARENT_SCOPE)
+endfunction()
+
+# find_program validator: signature fixed by CMake, `fn(<result-var-name> <path>)`.
+function(__ocx_validate result path)
+  __ocx_check(reason core full "${path}")
+  if(NOT reason STREQUAL "")
+    __ocx_skip("${path}: ${reason}")
+    set(${result} FALSE PARENT_SCOPE)
+  endif()
+endfunction()
+
+# --- Cache: staging, source record, install ---------------------------------
+
+# <out> = a fresh, empty staging directory for <key> (a version and target, or
+# a label). It sits inside the cache root so the install rename stays on one
+# filesystem.
+function(__ocx_stage out cache_root key)
+  set(dir "${cache_root}/.staging/${key}")
+  file(REMOVE_RECURSE "${dir}")
+  file(MAKE_DIRECTORY "${dir}")
+  set(${out} "${dir}" PARENT_SCOPE)
+endfunction()
+
+# Records where the staged binary came from. Row 5 re-hashes against it.
+# The optional last argument is a JSON fragment of more members, already
+# starting with a comma. The caller guarantees it holds no secret.
+function(
+  __ocx_write_source
+  staging
+  source
+  version
+  target
+  sha256
+)
+  file(
+    WRITE "${staging}/source.json"
+    "{\"source\": \"${source}\", \"version\": \"${version}\", \"target\": \"${target}\", \"binary_sha256\": \"${sha256}\"${ARGN}}\n"
   )
+endfunction()
+
+# Moves <staging> (the binary plus source.json) to <cache>/<version>/<target>
+# and sets <out> to the installed binary. An identical entry stays as it is
+# unless <force> is true; a different one is replaced. Plain file(RENAME): NO_REPLACE of a directory
+# onto a missing destination fails on Linux (measured).
+function(
+  __ocx_install
+  out
+  staging
+  cache_root
+  version
+  target
+)
+  set(force ${ARGV5})
+  __ocx_exe_name(exe)
+  set(dest "${cache_root}/${version}/${target}")
+  file(LOCK "${cache_root}/.lock" GUARD FUNCTION TIMEOUT 120 RESULT_VARIABLE locked)
+  if(NOT locked EQUAL 0)
+    __ocx_refuse(
+      "could not lock the ocx cache ${cache_root} (${locked})"
+      "remove ${cache_root}/.lock if no other configure runs"
+    )
+  endif()
+  file(SHA256 "${staging}/${exe}" staged_hash)
+  if(EXISTS "${dest}/${exe}")
+    file(SHA256 "${dest}/${exe}" cached_hash)
+  endif()
+  if(force OR NOT DEFINED cached_hash OR NOT cached_hash STREQUAL staged_hash)
+    file(REMOVE_RECURSE "${dest}")
+    file(MAKE_DIRECTORY "${cache_root}/${version}")
+    file(RENAME "${staging}" "${dest}" RESULT moved)
+    if(NOT moved STREQUAL "0")
+      __ocx_refuse(
+        "could not install ocx into ${dest} (${moved})"
+        "check that ${cache_root} is writable"
+      )
+    endif()
+  else()
+    file(REMOVE_RECURSE "${staging}")
+  endif()
+  set(${out} "${dest}/${exe}" PARENT_SCOPE)
+endfunction()
+
+# --- Download ---------------------------------------------------------------
+
+# <out> = scheme, host and path of <url>: no query or fragment, and nothing at all when it holds an '@'. The
+# only form of a URL that a message or source.json may carry.
+function(__ocx_url_display out url)
+  # An '@' anywhere may belong to userinfo whose password holds '/', '?' or '#': print nothing of it.
+  if(url MATCHES "@")
+    set(${out} "(a URL with an @ sign, not shown)" PARENT_SCOPE)
+  elseif(url MATCHES "^([A-Za-z][A-Za-z0-9+.-]*)://([^/?#]*)([^?#]*)")
+    set(scheme "${CMAKE_MATCH_1}")
+    set(authority "${CMAKE_MATCH_2}")
+    set(path "${CMAKE_MATCH_3}")
+    set(${out} "${scheme}://${authority}${path}" PARENT_SCOPE)
+  else()
+    set(${out} "(not an URL)" PARENT_SCOPE)
+  endif()
+endfunction()
+
+# Refuses a URL that is not https, has no host, carries userinfo or holds a
+# character outside the plain URL set. Never echoes the URL, only its display form.
+function(__ocx_url_check url what)
+  __ocx_url_display(shown "${url}")
+  if(NOT url MATCHES "^https://")
+    __ocx_refuse(
+      "${what} ${shown} is not an https URL"
+      "use an https:// URL; plain http is never used"
+    )
+  endif()
+  if(url MATCHES "[^A-Za-z0-9._~:/?#@!$&'()*+,=%-]")
+    __ocx_refuse(
+      "${what} ${shown} holds a character that a URL should not carry"
+      "percent-encode it"
+    )
+  endif()
+  if(url MATCHES "@")
+    __ocx_refuse(
+      "${what} ${shown} carries credentials in the URL"
+      "remove the user and password; a mirror must allow anonymous read (see .claude/rules/mirror-auth.md)"
+    )
+  endif()
+  string(REGEX MATCH "^https://([^/?#]*)" unused "${url}")
+  set(authority "${CMAKE_MATCH_1}")
+  if(authority STREQUAL "")
+    __ocx_refuse("${what} has no host" "give a URL such as https://host/path")
+  endif()
+endfunction()
+
+# Downloads <url> to <dest> over verified TLS, up to three attempts. Retries
+# curl 7 (refused), 28 (timeout) and HTTP 408, 429, 5xx after 1 s, then 2 s.
+# STATUS holds curl's code only; the HTTP code is read from LOG, whose text
+# also holds query tokens and Authorization headers: LOG is never printed or
+# stored, and is unset before this function returns. A hop to plain http
+# (LOG: "Issue another request to this URL: 'http:") refuses the transfer.
+# A failed attempt leaves no file.
+#
+# The hash is checked here with file(SHA256), not with EXPECTED_HASH (measured
+# on CMake 3.25, 3.31 and 4.4): EXPECTED_HASH raises a non-fatal CMake error
+# that marks the whole configure failed, also after an HTTP error that a
+# retry then cures. Checking it ourselves keeps a retried transfer clean and
+# gives a refusal that names the cause.
+function(__ocx_fetch url dest what)
+  cmake_parse_arguments(PARSE_ARGV 3 arg "" "SHA256" "")
   if(NOT "${arg_UNPARSED_ARGUMENTS}" STREQUAL "")
-    message(FATAL_ERROR "find_ocx: unknown arguments '${arg_UNPARSED_ARGUMENTS}'")
+    __ocx_refuse(
+      "__ocx_fetch: unexpected arguments: ${arg_UNPARSED_ARGUMENTS}"
+      "report this as a find_ocx bug"
+    )
+  endif()
+  __ocx_url_display(shown "${url}")
+  # __OCX_DOWNLOAD_TIMEOUT is a test seam, not a documented knob. Digits only:
+  # a ';' would add file(DOWNLOAD) options, a later TLS_VERIFY OFF among them.
+  __ocx_knob(seconds __OCX_DOWNLOAD_TIMEOUT)
+  if(NOT DEFINED seconds)
+    set(seconds 120)
+  elseif(NOT seconds MATCHES "^[0-9]+$")
+    __ocx_refuse("__OCX_DOWNLOAD_TIMEOUT '${seconds}' is not a number of seconds" "unset it")
+  endif()
+  set(
+    options
+    TLS_VERIFY
+    ON
+    TIMEOUT
+    "${seconds}"
+    INACTIVITY_TIMEOUT
+    "${seconds}"
+  )
+  __ocx_knob(ca OCX_INSTALL_CA_BUNDLE)
+  if(DEFINED ca)
+    list(APPEND options TLS_CAINFO "${ca}")
   endif()
 
-  set(json "")
-  set(have_json FALSE)
-  if(OCX_OFFLINE)
-    __ocx_probe(rc json ENV ${arg_ENV} COMMAND ${arg_COMMAND})
-    if(rc EQUAL 79)
-      message(
-        STATUS
-        "find_ocx: ${arg_WHAT}: BINS not validated (OCX_OFFLINE and the "
-        "package is not in the local store)"
+  set(delay 1)
+  set(tries 0)
+  foreach(attempt RANGE 1 3)
+    set(tries ${attempt})
+    file(DOWNLOAD "${url}" "${dest}" ${options} STATUS status LOG log)
+    list(GET status 0 code)
+    list(GET status 1 reason)
+    # A hop to plain http is refused whatever its outcome: the request has gone out.
+    if(log MATCHES "Issue another request to this URL: 'http:")
+      unset(log)
+      file(REMOVE "${dest}")
+      __ocx_refuse(
+        "the download of ${what} ${shown} was redirected to plain http"
+        "fix the server or mirror so that it redirects to https only"
       )
+    endif()
+    if(code EQUAL 0)
+      unset(log)
+      if(DEFINED arg_SHA256)
+        file(SHA256 "${dest}" actual)
+        if(NOT actual STREQUAL arg_SHA256)
+          file(REMOVE "${dest}")
+          __ocx_refuse(
+            "${what} ${shown} has sha256 ${actual}, not the ${arg_SHA256} that was expected"
+            "use the original file; a mirror must serve the exact bytes of the release, and a changed byte is refused"
+          )
+        endif()
+      endif()
       return()
     endif()
-    if(rc EQUAL 0)
-      set(have_json TRUE)
+    file(REMOVE "${dest}")
+    set(http "")
+    if(log MATCHES "The requested URL returned error: ([0-9]+)")
+      set(http "${CMAKE_MATCH_1}")
     endif()
+    unset(log)
+    if(code EQUAL 7 OR code EQUAL 28 OR http MATCHES "^(408|429|5[0-9][0-9])$")
+      if(attempt LESS 3)
+        # Probe: a failed sleep only shortens the wait between attempts.
+        execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep ${delay} RESULT_VARIABLE slept)
+        math(EXPR delay "${delay} * 2")
+        continue()
+      endif()
+    endif()
+    break()
+  endforeach()
+
+  if(NOT http STREQUAL "")
+    set(why "HTTP ${http}")
+  else()
+    set(why "curl error ${code}, ${reason}")
   endif()
-  if(NOT have_json)
-    __ocx_run(
-      WHAT "inspecting ${arg_WHAT}"
-      COMMAND ${arg_COMMAND}
-      ENV ${arg_ENV}
-      OUTPUT_VARIABLE json
-      RETRIES 2
-      HINTS ${arg_HINTS}
+  if(code EQUAL 60)
+    set(fix "set OCX_INSTALL_CA_BUNDLE to the CA bundle that signed the server certificate")
+  else()
+    set(fix "check the URL and the network, or set OCX_EXECUTABLE to an ocx you already have")
+  endif()
+  __ocx_refuse("could not download ${what} ${shown} (${why}, ${tries} attempt(s))" "${fix}")
+endfunction()
+
+# <row> = the JSON object of the first release in <manifest> for <version> and
+# <target>, empty when none. Rows of other versions are never looked at.
+function(__ocx_find_row row manifest version target)
+  set(${row} "" PARENT_SCOPE)
+  string(JSON count ERROR_VARIABLE err LENGTH "${manifest}" releases)
+  if(err OR count EQUAL 0)
+    return()
+  endif()
+  math(EXPR last "${count} - 1")
+  foreach(i RANGE ${last})
+    string(JSON v ERROR_VARIABLE err GET "${manifest}" releases ${i} version)
+    if(err OR NOT v STREQUAL version)
+      continue()
+    endif()
+    string(JSON t ERROR_VARIABLE err GET "${manifest}" releases ${i} target)
+    if(err OR NOT t STREQUAL target)
+      continue()
+    endif()
+    string(JSON found GET "${manifest}" releases ${i})
+    set(${row} "${found}" PARENT_SCOPE)
+    return()
+  endforeach()
+endfunction()
+
+# <out> = string member <key> of the JSON object <row>, empty when absent.
+function(__ocx_field out row key)
+  string(JSON value ERROR_VARIABLE err GET "${row}" ${key})
+  if(err)
+    set(value "")
+  endif()
+  set(${out} "${value}" PARENT_SCOPE)
+endfunction()
+
+# Contract for the download step. Inputs:
+#   TARGET      release target triple (host's, or the TRIPLE argument)
+#   CACHE_ROOT  <cache>/find_ocx/v1, never empty here
+#   VERSION     requirement: empty, X.Y.Z, latest or latest_next (already validated)
+#   FORCE       replace a cache entry instead of reusing it
+# Result: <out> = absolute path of the installed binary. The caller publishes it.
+function(__ocx_ensure out)
+  cmake_parse_arguments(PARSE_ARGV 1 arg "FORCE" "TARGET;CACHE_ROOT;VERSION" "")
+  if(NOT "${arg_UNPARSED_ARGUMENTS}" STREQUAL "")
+    __ocx_refuse(
+      "__ocx_ensure: unexpected arguments: ${arg_UNPARSED_ARGUMENTS}"
+      "report this as a find_ocx bug"
+    )
+  endif()
+  set(target "${arg_TARGET}")
+  set(cache_root "${arg_CACHE_ROOT}")
+  __ocx_exe_name(exe)
+  get_property(floor GLOBAL PROPERTY __OCX_CONTRACT_FLOOR)
+
+  # Knobs and every URL, before the first request.
+  __ocx_knob(dist_url OCX_INSTALL_DIST_URL)
+  __ocx_knob(mirror OCX_INSTALL_MIRROR_URL)
+  if(DEFINED dist_url)
+    __ocx_url_check("${dist_url}" "OCX_INSTALL_DIST_URL")
+  endif()
+  if(DEFINED mirror)
+    __ocx_url_check("${mirror}" "OCX_INSTALL_MIRROR_URL")
+  endif()
+
+  # 1. The manifest.
+  if(DEFINED dist_url)
+    __ocx_url_display(manifest_shown "${dist_url}")
+    string(REGEX REPLACE "^.*/" "" last_segment "${manifest_shown}")
+    set(manifest_hash "")
+    string(LENGTH "${last_segment}" segment_length)
+    if(last_segment MATCHES "^([0-9a-f]+)\\.json$" AND segment_length EQUAL 69)
+      set(manifest_hash "${CMAKE_MATCH_1}")
+    else()
+      message(
+        WARNING
+        "find_ocx: the manifest ${manifest_shown} is checked by TLS alone. "
+        "Name it <sha256>.json to pin its content."
+      )
+    endif()
+    string(RANDOM LENGTH 8 ALPHABET "0123456789abcdef" token)
+    __ocx_stage(mstage "${cache_root}" "manifest-${token}")
+    set(fetch_args "${dist_url}" "${mstage}/dist.json" "the manifest")
+    if(NOT manifest_hash STREQUAL "")
+      list(APPEND fetch_args SHA256 "${manifest_hash}")
+    endif()
+    __ocx_fetch(${fetch_args})
+    file(SIZE "${mstage}/dist.json" manifest_size)
+    if(manifest_size GREATER 1048576)
+      file(REMOVE_RECURSE "${mstage}")
+      __ocx_refuse(
+        "the manifest ${manifest_shown} is larger than 1 MiB"
+        "serve a manifest that lists releases only"
+      )
+    endif()
+    file(READ "${mstage}/dist.json" manifest)
+    file(REMOVE_RECURSE "${mstage}")
+    set(manifest_label "${manifest_shown}")
+    set(custom TRUE)
+  else()
+    get_property(manifest GLOBAL PROPERTY __OCX_DIST_JSON)
+    set(manifest_label "embedded")
+    set(custom FALSE)
+  endif()
+  string(JSON schema ERROR_VARIABLE err GET "${manifest}" schema)
+  if(err OR NOT schema STREQUAL "1")
+    __ocx_refuse(
+      "the manifest (${manifest_label}) is not valid JSON of schema 1"
+      "use a dist.json as setup.ocx.sh serves it"
     )
   endif()
 
-  __ocx_closure_names("${json}" declared complete)
-  set(missing "")
-  foreach(bin IN LISTS arg_BINS)
-    if(NOT bin IN_LIST declared)
-      list(APPEND missing "${bin}")
+  # 2. The version.
+  set(version "${arg_VERSION}")
+  if(version STREQUAL "")
+    if(custom)
+      set(version latest)
+    else()
+      get_property(version GLOBAL PROPERTY __OCX_PIN_VERSION)
+    endif()
+  endif()
+  if(version STREQUAL "latest" OR version STREQUAL "latest_next")
+    set(pointer "${version}")
+    string(JSON kind ERROR_VARIABLE err TYPE "${manifest}" ${pointer})
+    if(err OR NOT kind STREQUAL "OBJECT")
+      __ocx_refuse(
+        "the manifest (${manifest_label}) has no ${pointer} release"
+        "ask for an exact X.Y.Z, or use a manifest that sets ${pointer}"
+      )
+    endif()
+    string(JSON version ERROR_VARIABLE err GET "${manifest}" ${pointer} version)
+    if(err)
+      __ocx_refuse(
+        "the ${pointer} entry of the manifest (${manifest_label}) has no version"
+        "use a manifest that names the version"
+      )
+    endif()
+  endif()
+  if(NOT version MATCHES "^[0-9][0-9A-Za-z.+-]*$")
+    __ocx_refuse(
+      "the version to download is not a version"
+      "use a manifest or OCX_INSTALL_VERSION that gives X.Y.Z"
+    )
+  endif()
+  string(REGEX REPLACE "[-+].*$" "" core "${version}")
+  if(NOT core MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$")
+    __ocx_refuse("the version ${version} has no X.Y.Z core" "ask for a version such as ${floor}")
+  endif()
+  if(core VERSION_LESS floor)
+    __ocx_refuse(
+      "ocx ${version} is below ${floor}, the oldest ocx this module drives, so it is not downloaded"
+      "use a route that works today: set OCX_EXECUTABLE, or put ocx ${floor} or newer on PATH, or set OCX_INSTALL_BINARY with OCX_INSTALL_BINARY_SHA256, or point OCX_INSTALL_DIST_URL at a manifest that lists ${floor} or newer"
+    )
+  endif()
+
+  # 3. The row for this version and target, validated alone.
+  __ocx_find_row(row "${manifest}" "${version}" "${target}")
+  if(row STREQUAL "")
+    __ocx_refuse(
+      "the manifest (${manifest_label}) lists no ocx ${version} for ${target}"
+      "ask for a version it lists, or pass TRIPLE for another target"
+    )
+  endif()
+  __ocx_field(row_sha "${row}" sha256)
+  __ocx_field(tag "${row}" tag)
+  __ocx_field(filename "${row}" filename)
+  __ocx_field(row_url "${row}" url)
+  string(LENGTH "${row_sha}" sha_length)
+  if(NOT row_sha MATCHES "^[0-9a-f]+$" OR NOT sha_length EQUAL 64)
+    __ocx_refuse(
+      "the manifest row for ocx ${version} has no 64-digit lowercase sha256"
+      "fix the manifest"
+    )
+  endif()
+  foreach(field tag filename)
+    if(NOT ${field} MATCHES "^[A-Za-z0-9._+~-]+$" OR ${field} MATCHES "\\.\\.")
+      __ocx_refuse(
+        "the manifest row for ocx ${version} has a ${field} that is not one path segment"
+        "fix the manifest"
+      )
     endif()
   endforeach()
-  if("${missing}" STREQUAL "")
-    return()
-  endif()
-  if(NOT complete)
-    message(
-      STATUS
-      "find_ocx: ${arg_WHAT}: BINS ${missing} not validated (the package "
-      "does not declare all of its binaries)"
+  if(NOT filename MATCHES "\\.(tar\\.gz|tar\\.xz|zip)$")
+    __ocx_refuse(
+      "the manifest row for ocx ${version} names an archive that is not .tar.gz, .tar.xz or .zip"
+      "fix the manifest"
     )
-    return()
   endif()
-
-  if(arg_WIDER_COMMAND)
-    __ocx_probe(rc wider_json ENV ${arg_ENV} COMMAND ${arg_WIDER_COMMAND})
-    if(rc EQUAL 0)
-      __ocx_closure_names("${wider_json}" wider wider_complete)
-      set(elsewhere "")
-      foreach(bin IN LISTS missing)
-        if(bin IN_LIST wider)
-          list(APPEND elsewhere "${bin}")
-        endif()
-      endforeach()
-      if(NOT "${elsewhere}" STREQUAL "")
-        message(
-          FATAL_ERROR
-          "find_ocx: ${arg_WHAT}: BINS ${elsewhere}: declared only in a "
-          "group that was not requested\n${arg_WIDER_HINT}"
+  set(archive_name "archive.${CMAKE_MATCH_1}")
+  if(custom)
+    get_property(snapshot GLOBAL PROPERTY __OCX_DIST_JSON)
+    __ocx_find_row(known "${snapshot}" "${version}" "${target}")
+    if(NOT known STREQUAL "")
+      __ocx_field(known_sha "${known}" sha256)
+      if(NOT known_sha STREQUAL row_sha)
+        __ocx_refuse(
+          "the manifest ${manifest_shown} lists ocx ${version} for ${target} with sha256 ${row_sha}, the embedded snapshot with ${known_sha}"
+          "use a manifest that carries the published sha256 of every release the snapshot knows"
         )
       endif()
     endif()
   endif()
-  list(JOIN missing ", " missing_text)
-  list(JOIN declared ", " declared_text)
-  message(
-    FATAL_ERROR
-    "find_ocx: ${arg_WHAT}: BINS ${missing_text}: not a declared binary or "
-    "entrypoint\ndeclared: ${declared_text}\n"
-    "hint: BINS names are executable names, check the spelling"
+
+  # 4. The archive URL: a mirror moves the bytes and the hash stays the same.
+  if(DEFINED mirror)
+    string(REGEX REPLACE "#.*$" "" base "${mirror}")
+    set(query "")
+    string(FIND "${base}" "?" question)
+    if(question GREATER -1)
+      math(EXPR after "${question} + 1")
+      string(SUBSTRING "${base}" ${after} -1 query)
+      string(SUBSTRING "${base}" 0 ${question} base)
+      set(query "?${query}")
+    endif()
+    string(REGEX REPLACE "/$" "" base "${base}")
+    set(archive_url "${base}/${tag}/${filename}${query}")
+  else()
+    if(row_url STREQUAL "")
+      __ocx_refuse(
+        "the manifest row for ocx ${version} has no url"
+        "fix the manifest, or set OCX_INSTALL_MIRROR_URL"
+      )
+    endif()
+    __ocx_url_check("${row_url}" "the url of the manifest row for ocx ${version}")
+    set(archive_url "${row_url}")
+  endif()
+  __ocx_url_display(archive_shown "${archive_url}")
+
+  # One ensure at a time per cache. Staging is wiped here, so a file left by an
+  # interrupted configure never reaches the install.
+  file(MAKE_DIRECTORY "${cache_root}")
+  file(LOCK "${cache_root}/.ensure.lock" GUARD FUNCTION TIMEOUT 300 RESULT_VARIABLE locked)
+  if(NOT locked EQUAL 0)
+    __ocx_refuse(
+      "could not lock the ocx cache ${cache_root} (${locked})"
+      "remove ${cache_root}/.ensure.lock if no other configure runs"
+    )
+  endif()
+  __ocx_stage(staging "${cache_root}" "${version}-${target}")
+  set(archive "${staging}/dl/${archive_name}")
+  __ocx_fetch("${archive_url}" "${archive}" "the ocx archive" SHA256 "${row_sha}")
+
+  # 5. List before extracting: plain members only, no absolute member, no `..`, the binary present.
+  execute_process(
+    COMMAND "${CMAKE_COMMAND}" -E tar tf "${archive}"
+    RESULT_VARIABLE rc
+    OUTPUT_VARIABLE listing
+    ERROR_QUIET
+    ENCODING UTF-8
+    TIMEOUT 120
   )
+  if(NOT rc STREQUAL "0")
+    __ocx_refuse(
+      "could not list the archive ${archive_shown} (${rc})"
+      "check the manifest row; the archive is damaged or not a tar or zip"
+    )
+  endif()
+  if(listing MATCHES ";")
+    __ocx_refuse(
+      "the archive ${archive_shown} has a member name with a semicolon"
+      "use the official release archive"
+    )
+  endif()
+  # Only regular files and directories: a link member (hard or symbolic) can point out of staging
+  # and CMake 3.25 extracts a hard link to an absolute path as given. The type is the first column.
+  execute_process(
+    COMMAND "${CMAKE_COMMAND}" -E tar tvf "${archive}"
+    RESULT_VARIABLE rc
+    OUTPUT_VARIABLE verbose_listing
+    ERROR_QUIET
+    ENCODING UTF-8
+    TIMEOUT 120
+  )
+  string(REPLACE "\r" "" verbose_listing "${verbose_listing}")
+  if(
+    NOT rc STREQUAL "0"
+    OR NOT verbose_listing MATCHES "^[-d]"
+    OR verbose_listing MATCHES "\n[^-d\n]"
+  )
+    __ocx_refuse(
+      "the archive ${archive_shown} holds a member that is not a plain file or directory"
+      "use the official release archive; nothing was extracted"
+    )
+  endif()
+  string(REPLACE "\r" "" listing "${listing}")
+  string(REPLACE "\n" ";" members "${listing}")
+  set(nested "ocx-${target}/${exe}")
+  set(found_nested "")
+  set(found_flat "")
+  foreach(member IN LISTS members)
+    if(member STREQUAL "")
+      continue()
+    endif()
+    string(REGEX REPLACE "^(\\./)+" "" name "${member}")
+    string(REPLACE "\\" "/" name "${name}")
+    if(name MATCHES "^/" OR name MATCHES "^[A-Za-z]:")
+      __ocx_refuse(
+        "the archive ${archive_shown} holds an absolute member"
+        "use the official release archive; nothing was extracted"
+      )
+    endif()
+    string(REPLACE "/" ";" segments "${name}")
+    if(".." IN_LIST segments)
+      __ocx_refuse(
+        "the archive ${archive_shown} holds a member with a '..' segment"
+        "use the official release archive; nothing was extracted"
+      )
+    endif()
+    if(name STREQUAL nested)
+      set(found_nested "${member}")
+    elseif(name STREQUAL exe)
+      set(found_flat "${member}")
+    endif()
+  endforeach()
+  if(NOT found_nested STREQUAL "")
+    set(member "${found_nested}")
+  elseif(NOT found_flat STREQUAL "")
+    set(member "${found_flat}")
+  else()
+    __ocx_refuse(
+      "the archive ${archive_shown} holds neither ${nested} nor ${exe}"
+      "check the manifest row; the archive is not an ocx release"
+    )
+  endif()
+
+  # 6. Extract that one member, which must be a regular file.
+  file(ARCHIVE_EXTRACT INPUT "${archive}" DESTINATION "${staging}/x" PATTERNS "${member}")
+  string(REGEX REPLACE "^(\\./)+" "" name "${member}")
+  set(extracted "${staging}/x/${name}")
+  if(IS_SYMLINK "${extracted}")
+    __ocx_refuse(
+      "the ocx binary in ${archive_shown} is a symbolic link"
+      "use the official release archive; nothing was installed"
+    )
+  endif()
+  if(NOT EXISTS "${extracted}" OR IS_DIRECTORY "${extracted}")
+    __ocx_refuse(
+      "the ocx binary in ${archive_shown} is not a regular file"
+      "use the official release archive; nothing was installed"
+    )
+  endif()
+  file(RENAME "${extracted}" "${staging}/${exe}")
+  file(REMOVE_RECURSE "${staging}/x" "${staging}/dl")
+  if(NOT CMAKE_HOST_WIN32)
+    file(
+      CHMOD "${staging}/${exe}"
+      PERMISSIONS
+        OWNER_READ
+        OWNER_WRITE
+        OWNER_EXECUTE
+        GROUP_READ
+        GROUP_EXECUTE
+        WORLD_READ
+        WORLD_EXECUTE
+    )
+  endif()
+
+  # 7. The staged binary must run and be the release the manifest named.
+  set_property(GLOBAL PROPERTY __OCX_REQUIRE "${core}")
+  __ocx_check(reason bin_core full "${staging}/${exe}")
+  if(NOT reason STREQUAL "")
+    __ocx_refuse(
+      "the ocx downloaded from ${archive_shown} was rejected: ${reason}"
+      "check that the manifest row for ocx ${version} points at that release; nothing was installed"
+    )
+  endif()
+  file(SHA256 "${staging}/${exe}" binary_sha)
+  __ocx_write_source(
+    "${staging}"
+    download
+    "${full}"
+    "${target}"
+    "${binary_sha}"
+    ", \"requested\": \"${version}\", \"archive\": \"${archive_shown}\", \"archive_sha256\": \"${row_sha}\", \"manifest\": \"${manifest_label}\""
+  )
+  __ocx_install(installed "${staging}" "${cache_root}" "${full}" "${target}" "${arg_FORCE}")
+  set(${out} "${installed}" PARENT_SCOPE)
 endfunction()
 
-# ---------------------------------------------------------------------------
-# ocx_project
-# ---------------------------------------------------------------------------
+# --- Results ----------------------------------------------------------------
 
-# Default ocx.toml: OCX_PROJECT_FILE, else walk up from the calling
-# directory to PROJECT_SOURCE_DIR (inclusive). Deliberately NOT driven by
-# the OCX_PROJECT env var: that one belongs to the ocx CLI itself and is
-# neutralized in every invocation.
-function(__ocx_default_toml out_var)
-  if(DEFINED OCX_PROJECT_FILE AND NOT "${OCX_PROJECT_FILE}" STREQUAL "")
-    set(${out_var} "${OCX_PROJECT_FILE}" PARENT_SCOPE)
-    return()
-  endif()
-  # Bounded by the most recent project() scope; in script mode (cmake -P)
-  # there is no project(), so the search walks to the filesystem root.
-  set(bound "")
-  if(DEFINED PROJECT_SOURCE_DIR)
-    set(bound "${PROJECT_SOURCE_DIR}")
-  endif()
-  set(dir "${CMAKE_CURRENT_SOURCE_DIR}")
-  while(TRUE)
-    if(EXISTS "${dir}/ocx.toml")
-      set(${out_var} "${dir}/ocx.toml" PARENT_SCOPE)
-      return()
-    endif()
-    if(dir STREQUAL "${bound}")
-      break()
-    endif()
-    get_filename_component(parent "${dir}" DIRECTORY)
-    if(parent STREQUAL "${dir}")
-      break()
-    endif()
-    set(dir "${parent}")
-  endwhile()
-  message(
-    FATAL_ERROR
-    "find_ocx: no ocx.toml found searching upward from "
-    "${CMAKE_CURRENT_SOURCE_DIR} - pass TOML <path>, set OCX_PROJECT_FILE, "
-    "or create an ocx.toml"
-  )
-endfunction()
-
-#[=[.rst:
-.. command:: ocx_project
-
-  Provisions the toolchain of a workspace ``ocx.toml`` and its ``ocx.lock``.
-
-  .. signature::
-    ocx_project([NAME <name>] [TOML <ocx.toml>] [LOCK <ocx.lock>]
-                [GROUPS <group>...] [BINS <tool>...]
-                [PLATFORM <ocx-platform>] [PULL]
-                [CONFIG <config.toml>] [NO_CONFIG] [PATCH_SNAPSHOT <path>])
-    :target: ocx_project
-    :break: verbatim
-
-    The call always runs ``ocx lock --check``, an offline staleness gate for the lock file.
-    Content materializes on first execution.
-    ``PULL`` or :variable:`OCX_PULL` materializes it at configure time instead.
-
-    Calling the command again with the same ``NAME`` and identical arguments does nothing, because CMake includes a toolchain file twice.
-    The same ``NAME`` with different arguments is an error.
-
-    .. versionchanged:: 0.4
-      An empty argument value is an error, because it usually means that a variable is unset.
-
-  Options
-  ^^^^^^^
-
-  ``NAME <name>``
-    Prefix of the result variables.
-    The default is ``PROJECT``.
-    The module upper-cases the name and reduces it to a C identifier.
-
-  ``TOML <ocx.toml>``
-    The workspace declaration.
-    The default is :variable:`OCX_PROJECT_FILE`, else the nearest ``ocx.toml`` between the calling directory and the last ``project()`` source directory.
-    In script mode the search walks to the filesystem root.
-
-  ``LOCK <ocx.lock>``
-    The lock file.
-    The default is the ``ocx.lock`` next to the declaration.
-
-  ``GROUPS <group>...``
-    Groups that the commands see.
-    The ``[tools]`` table is the group ``default``, which a ``GROUPS`` list must name itself.
-
-  ``BINS <tool>...``
-    Tools that get an ``OCX_<NAME>_RUN_<BIN>`` command.
-    Entries are executable names on the composed environment, not package references, because a package may ship several tools.
-    A name that no locked package declares is a configure error that lists the declared names.
-    A name that only a group outside ``GROUPS`` declares says so.
-    The check is skipped while ``OCX_OFFLINE`` is set and the packages are not in the local store.
-
-    ``BINS`` is an error together with ``PLATFORM``, because content for another platform cannot run on the host.
-
-    .. versionchanged:: 0.4
-      The module checks every name against the binaries and entrypoints that ``ocx inspect --closure`` reports.
-
-  ``PLATFORM <ocx-platform>``
-    One ocx platform such as ``linux/arm64``.
-    The default is :variable:`OCX_DEFAULT_PLATFORM`, else the host.
-    The call pulls that platform's content from the same ``ocx.lock``.
-    It exports the platform result variables instead of the command lists.
-    A list of platforms is an error, so call the command once per platform under its own ``NAME``.
-
-  ``PULL``
-    Materialize the content at configure time.
-    :variable:`OCX_PULL` does the same for every call.
-    ``PLATFORM`` always pulls.
-
-  ``CONFIG <config.toml>``
-    An ocx config file that applies as ``OCX_CONFIG`` to every ocx call of this command and to the exported ``OCX_<NAME>_RUN``.
-    A relative path resolves against the calling directory.
-
-  ``NO_CONFIG``
-    Skip the user, ``$OCX_HOME`` and managed config tiers, as ``OCX_NO_CONFIG=1`` does.
-
-  ``PATCH_SNAPSHOT <path>``
-    A patch snapshot that applies as ``OCX_PATCH_SNAPSHOT``.
-
-  Each of the three config keywords overrides the environment variable of the same name for this command.
-
-  .. versionadded:: 0.4
-    ``CONFIG``, ``NO_CONFIG`` and ``PATCH_SNAPSHOT``.
-
-  Result variables
-  ^^^^^^^^^^^^^^^^
-
-  The call exports these variables as global cache-internal values, usable from any directory.
-  Each run removes the variables of the same ``NAME`` that an earlier configure exported.
-  A dropped ``BINS`` entry therefore leaves no command behind.
-
-  ``OCX_<NAME>_RUN``
-    Command-list prefix that composes the project environment and runs any tool on it.
-
-    .. versionchanged:: 0.4
-      The prefix calls ``ocx exec``.
-
-  ``OCX_<NAME>_RUN_<BIN>``
-    Per-tool command for every name in ``BINS``.
-    ``<BIN>`` is the upper-cased executable name.
-
-  ``OCX_<NAME>_PATHS``, ``OCX_<NAME>_ENV_<KEY>``, ``OCX_<NAME>_ENV_KEYS``
-    Set with ``PLATFORM`` instead of the command lists.
-    They hold the ``PATH`` directories (digest paths, in environment order), the constant environment values and the list of their ``<KEY>`` names.
-
-  Examples
-  ^^^^^^^^
-
-  The tested project ``examples/project`` builds a tool command and a test from the lazy ``OCX_TOOLS_RUN`` prefix.
-
-  .. code-block:: cmake
-
-    include(ocx)
-
-    ocx_project(NAME TOOLS BINS jq)
-
-    add_test(
-      NAME data_valid
-      COMMAND ${OCX_TOOLS_RUN_JQ} -e ".greeting == \"hello\"" "${CMAKE_CURRENT_SOURCE_DIR}/data.json"
-    )
-
-  The same project selects groups.
-  A ``BINS`` entry from a non-default group needs that group in ``GROUPS``, and ``default`` keeps the top-level ``[tools]`` table in the environment.
-
-  .. code-block:: cmake
-
-    ocx_project(NAME DEV GROUPS default lint BINS jq shellcheck)
-    add_test(
-      NAME shellcheck_hello
-      COMMAND ${OCX_DEV_RUN_SHELLCHECK} "${CMAKE_CURRENT_SOURCE_DIR}/hello.sh"
-    )
-
-  The tested project ``examples/cross_build`` provisions the ``linux/arm64`` content from a toolchain file.
-
-  .. code-block:: cmake
-
-    ocx_project(NAME TARGET TOML "${CMAKE_CURRENT_LIST_DIR}/ocx.toml" PLATFORM linux/arm64)
-
-    list(APPEND CMAKE_FIND_ROOT_PATH ${OCX_TARGET_PATHS})
-
-  The tested project ``examples/policy`` pins one ocx config file and ignores the config files of the machine.
-
-  .. code-block:: cmake
-
-    ocx_project(NAME TOOLS BINS jq CONFIG "${CMAKE_CURRENT_SOURCE_DIR}/ocx-config.toml" NO_CONFIG)
-#]=]
-function(ocx_project)
-  __ocx_reject_empty_args("ocx_project" ${ARGC} "${ARGV}")
-  cmake_parse_arguments(
-    PARSE_ARGV 0
-    arg
-    "PULL;NO_CONFIG"
-    "NAME;TOML;LOCK;PLATFORM;CONFIG;PATCH_SNAPSHOT"
-    "GROUPS;BINS"
-  )
-  if(NOT "${arg_UNPARSED_ARGUMENTS}" STREQUAL "")
-    set(hint "")
-    if(NOT "${arg_PLATFORM}" STREQUAL "")
-      set(hint " (PLATFORM takes a single ocx platform)")
-    endif()
-    message(
-      FATAL_ERROR
-      "find_ocx: ocx_project: unknown arguments '${arg_UNPARSED_ARGUMENTS}'${hint}"
-    )
-  endif()
-  if(arg_KEYWORDS_MISSING_VALUES)
-    message(FATAL_ERROR "find_ocx: ocx_project: ${arg_KEYWORDS_MISSING_VALUES} need a value")
-  endif()
-
-  if("${arg_NAME}" STREQUAL "")
-    set(arg_NAME "PROJECT")
-  endif()
-  string(TOUPPER "${arg_NAME}" name)
-  string(MAKE_C_IDENTIFIER "${name}" name)
-  string(
-    JOIN "|"
-    signature
-    "${CMAKE_CURRENT_SOURCE_DIR}"
-    "${arg_NAME}"
-    "${arg_TOML}"
-    "${arg_LOCK}"
-    "${arg_GROUPS}"
-    "${arg_BINS}"
-    "${arg_PLATFORM}"
-    "${arg_PULL}"
-    "${arg_CONFIG}"
-    "${arg_NO_CONFIG}"
-    "${arg_PATCH_SNAPSHOT}"
-  )
-  __ocx_claim(repeated "${name}" "ocx_project" "${signature}")
-  if(repeated)
-    message(VERBOSE "find_ocx: ${name}: identical ocx_project call, nothing to do")
-    return()
-  endif()
-
-  if(NOT "${arg_TOML}" STREQUAL "")
-    set(toml "${arg_TOML}")
-  else()
-    __ocx_default_toml(toml)
-  endif()
-  get_filename_component(toml "${toml}" ABSOLUTE)
-  __ocx_reject_semicolon("ocx_project TOML" "${toml}")
-  if(NOT EXISTS "${toml}")
-    message(FATAL_ERROR "find_ocx: ocx_project: '${toml}' does not exist")
-  endif()
-  if(NOT "${arg_LOCK}" STREQUAL "")
-    set(lock "${arg_LOCK}")
-    get_filename_component(lock "${lock}" ABSOLUTE)
-  else()
-    get_filename_component(lock_dir "${toml}" DIRECTORY)
-    set(lock "${lock_dir}/ocx.lock")
-  endif()
-  __ocx_reject_semicolon("ocx_project LOCK" "${lock}")
-
-  __ocx_single_platform(platform "ocx_project" "${arg_PLATFORM}")
-  if(NOT "${platform}" STREQUAL "" AND NOT "${arg_BINS}" STREQUAL "")
-    message(
-      FATAL_ERROR
-      "find_ocx: ocx_project: PLATFORM is incompatible with BINS - foreign "
-      "binaries cannot execute on this host"
-    )
-  endif()
-
-  set(pull ${arg_PULL})
-  if(OCX_PULL OR NOT "${platform}" STREQUAL "")
-    set(pull TRUE) # foreign platforms: the pulled content IS the product
-  endif()
-
-  __ocx_require_cli()
-
-  # Edits to the declaration or the lock retrigger the configure
-  # (project mode only; script mode has no configure to retrigger).
+function(__ocx_publish path source core full)
+  set_property(GLOBAL PROPERTY __OCX_RESOLVED TRUE)
+  set_property(GLOBAL PROPERTY __OCX_EXECUTABLE "${path}")
+  set_property(GLOBAL PROPERTY __OCX_SOURCE "${source}")
+  set_property(GLOBAL PROPERTY __OCX_VERSION "${core}")
+  set_property(GLOBAL PROPERTY __OCX_VERSION_FULL "${full}")
+  get_property(rejected GLOBAL PROPERTY __OCX_REJECTED)
+  message(VERBOSE "find_ocx: using ocx ${full} at ${path} (${source}); skipped:${rejected}")
   if(NOT CMAKE_SCRIPT_MODE_FILE)
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${toml}")
-    if(EXISTS "${lock}")
-      set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${lock}")
+    if(NOT TARGET ocx::ocx)
+      add_executable(ocx::ocx IMPORTED GLOBAL)
     endif()
+    set_target_properties(ocx::ocx PROPERTIES IMPORTED_LOCATION "${path}")
   endif()
-
-  __ocx_config_env(
-    config_env
-    config_fingerprint
-    "${arg_CONFIG}"
-    "${arg_NO_CONFIG}"
-    "${arg_PATCH_SNAPSHOT}"
-  )
-
-  __ocx_cli_version(cli_version)
-  get_property(module_version GLOBAL PROPERTY __OCX_MODULE_VERSION)
-  file(SHA256 "${toml}" toml_sha)
-  set(lock_sha "missing")
-  if(EXISTS "${lock}")
-    file(SHA256 "${lock}" lock_sha)
-  endif()
-  __ocx_env_prefix(prefix ${config_env})
-  string(
-    SHA256 fingerprint
-    "project|${module_version}|${cli_version}|${OCX_EXECUTABLE}|${toml}|${toml_sha}|${lock_sha}|${arg_GROUPS}|${arg_BINS}|${platform}|${pull}|${prefix}|${config_fingerprint}"
-  )
-  __ocx_memo_hit("${name}" "${fingerprint}" hit)
-  if(hit)
-    message(STATUS "find_ocx: ${name} up to date (memoized)")
-    return()
-  endif()
-  __ocx_clear_results("${name}")
-
-  set(groups_args "")
-  set(groups_csv "")
-  if(NOT "${arg_GROUPS}" STREQUAL "")
-    list(JOIN arg_GROUPS "," groups_csv)
-    set(groups_args -g "${groups_csv}")
-  endif()
-  set(platform_args "")
-  if(NOT "${platform}" STREQUAL "")
-    set(platform_args -p "${platform}")
-  endif()
-
-  __ocx_run(
-    WHAT "checking ${toml} against its lockfile"
-    ENV ${config_env}
-    COMMAND --project "${toml}" lock --check
-    HINTS
-      "65=run 'ocx lock' next to ${toml} and commit the updated ocx.lock"
-      "78=no ocx.lock next to ${toml}, a version 2 lock, or unusable config - run 'ocx lock' and commit it, or read the message above"
-  )
-
-  if(pull)
-    __ocx_run(
-      WHAT "pulling packages for ${toml}"
-      ENV ${config_env}
-      COMMAND --project "${toml}" pull --lazy-mode never ${platform_args} ${groups_args}
-      RETRIES 2
-      HINTS
-        "78=a tool in scope ships no '${platform}' leaf in ocx.lock - narrow GROUPS or drop the platform"
-    )
-  endif()
-
-  set(guard_paths "")
-  if(NOT "${platform}" STREQUAL "")
-    # --pinned: digest paths. The default link paths point at whichever
-    # platform pull/exec/env rendered last, so a later host exec would
-    # silently turn them into host binaries.
-    __ocx_run(
-      WHAT "composing the ${platform} environment of ${toml}"
-      ENV ${config_env}
-      COMMAND
-        --format
-        json
-        --project
-        "${toml}"
-        env
-        --pinned
-        --lazy-mode
-        never
-        ${platform_args}
-        ${groups_args}
-      OUTPUT_VARIABLE env_json
-      HINTS
-        "78=a tool in scope ships no '${platform}' leaf in ocx.lock - narrow GROUPS or drop the platform"
-    )
-    __ocx_export_env("${name}" "${env_json}")
-    set(guard_paths "${OCX_${name}_PATHS}")
-  else()
-    set(
-      run
-      ${prefix}
-      "${OCX_EXECUTABLE}"
-      --project
-      "${toml}"
-      exec
-      ${groups_args}
-      --lazy-mode
-      never
-      --pinned
-      --
-    )
-    __ocx_set_result(OCX_${name}_RUN "${run}")
-    foreach(bin IN LISTS arg_BINS)
-      string(TOUPPER "${bin}" bin_id)
-      string(MAKE_C_IDENTIFIER "${bin_id}" bin_id)
-      __ocx_set_result(OCX_${name}_RUN_${bin_id} "${run}" "${bin}")
-    endforeach()
-  endif()
-
-  if(NOT "${arg_BINS}" STREQUAL "")
-    set(wider_command "")
-    if(NOT "${groups_csv}" MATCHES "(^|,)all(,|$)")
-      set(
-        wider_command
-        --format
-        json
-        --project
-        "${toml}"
-        inspect
-        --closure
-        -g
-        all
-      )
-    endif()
-    __ocx_validate_bins(
-      WHAT "ocx_project ${name} (${toml})"
-      ENV ${config_env}
-      BINS ${arg_BINS}
-      COMMAND --format json --project "${toml}" inspect --closure ${groups_args}
-      WIDER_COMMAND ${wider_command}
-      WIDER_HINT
-        "hint: add the group to GROUPS (the [tools] table is the group 'default'), e.g. GROUPS default <group>"
-    )
-  endif()
-
-  __ocx_memo_store("${name}" "${fingerprint}" ${guard_paths})
 endfunction()
 
-# ---------------------------------------------------------------------------
-# ocx_package
-# ---------------------------------------------------------------------------
+# <out> = the resolved binary; resolves on first use. Every later command
+# calls this. Without a prior ocx_bootstrap() a download needs OCX_BOOTSTRAP=ON.
+function(__ocx_binary out)
+  get_property(resolved GLOBAL PROPERTY __OCX_RESOLVED)
+  if(NOT resolved)
+    __ocx_resolve()
+  endif()
+  get_property(path GLOBAL PROPERTY __OCX_EXECUTABLE)
+  set(${out} "${path}" PARENT_SCOPE)
+endfunction()
 
-# True when <dir> is an index snapshot: it holds config.json or a <registry>/p
-# directory. A bare `.ocx/` does not count - `ocx pull` renders its project
-# toolchain (`.ocx/toolchain`) there.
-function(__ocx_is_index_dir dir out_var)
-  set(${out_var} FALSE PARENT_SCOPE)
-  if(EXISTS "${dir}/config.json")
-    set(${out_var} TRUE PARENT_SCOPE)
+# --- Discovery --------------------------------------------------------------
+
+function(__ocx_resolve)
+  cmake_parse_arguments(PARSE_ARGV 0 arg "ALLOW_DOWNLOAD;FORCE" "VERSION;TRIPLE" "")
+  if(NOT "${arg_UNPARSED_ARGUMENTS}" STREQUAL "")
+    __ocx_refuse(
+      "__ocx_resolve: unexpected arguments: ${arg_UNPARSED_ARGUMENTS}"
+      "report this as a find_ocx bug"
+    )
+  endif()
+
+  __ocx_knob(bootstrap OCX_BOOTSTRAP)
+  set(download ${arg_ALLOW_DOWNLOAD})
+  if(DEFINED bootstrap)
+    if(bootstrap STREQUAL "ON")
+      set(download TRUE)
+    elseif(bootstrap STREQUAL "OFF")
+      set(download FALSE)
+    else()
+      __ocx_refuse(
+        "OCX_BOOTSTRAP is '${bootstrap}', which is neither ON nor OFF"
+        "set OCX_BOOTSTRAP to ON or OFF, or unset it"
+      )
+    endif()
+  endif()
+
+  if(DEFINED arg_VERSION)
+    set(require "${arg_VERSION}")
+  else()
+    __ocx_knob(require OCX_INSTALL_VERSION)
+  endif()
+  if(NOT DEFINED require)
+    set(require "")
+  elseif(NOT require MATCHES "^(latest|latest_next|[0-9][0-9A-Za-z.+-]*)$")
+    __ocx_refuse(
+      "the requested version '${require}' is not a version"
+      "use X.Y.Z, latest or latest_next"
+    )
+  endif()
+  set_property(GLOBAL PROPERTY __OCX_REQUIRE "${require}")
+  set_property(GLOBAL PROPERTY __OCX_REJECTED "")
+
+  __ocx_knob(force OCX_INSTALL_FORCE)
+  if(DEFINED force)
+    string(TOLOWER "${force}" force)
+  endif()
+  if(arg_FORCE OR (DEFINED force AND force MATCHES "^(1|true|yes)$"))
+    set(force TRUE)
+  else()
+    set(force FALSE)
+  endif()
+
+  if(DEFINED arg_TRIPLE)
+    if(NOT arg_TRIPLE MATCHES "^[A-Za-z0-9_][A-Za-z0-9_.-]*$" OR arg_TRIPLE MATCHES "\\.\\.")
+      __ocx_refuse(
+        "TRIPLE '${arg_TRIPLE}' is not a target triple"
+        "pass a triple such as x86_64-unknown-linux-musl"
+      )
+    endif()
+    set(target "${arg_TRIPLE}")
+  else()
+    __ocx_host_target(target)
+  endif()
+  __ocx_cache_root(cache_root)
+  __ocx_exe_name(exe)
+
+  # The CA bundle belongs to every ocx call, not only to this module's downloads.
+  __ocx_knob(ca OCX_INSTALL_CA_BUNDLE)
+  if(DEFINED ca)
+    if(ca MATCHES ";" OR NOT EXISTS "${ca}" OR IS_DIRECTORY "${ca}")
+      __ocx_refuse(
+        "OCX_INSTALL_CA_BUNDLE=${ca} is not a file"
+        "point it at a PEM file of CA certificates"
+      )
+    endif()
+    # The command layer hands the bundle to ocx; the process environment stays as it is.
+    __ocx_knob(extra_ca OCX_EXTRA_CA_CERTS)
+    if(NOT DEFINED extra_ca)
+      set_property(GLOBAL PROPERTY __OCX_EXTRA_CA_CERTS "${ca}")
+    endif()
+  endif()
+
+  # 1. OCX_EXECUTABLE
+  __ocx_knob(explicit OCX_EXECUTABLE)
+  if(DEFINED explicit)
+    __ocx_check(reason core full "${explicit}")
+    if(NOT reason STREQUAL "")
+      __ocx_refuse(
+        "OCX_EXECUTABLE=${explicit} was rejected: ${reason}"
+        "point OCX_EXECUTABLE at a working ocx 0.7.0 or newer, or drop it (cmake -UOCX_EXECUTABLE clears a cached value, unset OCX_EXECUTABLE the environment's)"
+      )
+    endif()
+    __ocx_publish("${explicit}" explicit "${core}" "${full}")
     return()
   endif()
-  file(GLOB registries LIST_DIRECTORIES TRUE "${dir}/*")
-  foreach(registry IN LISTS registries)
-    if(IS_DIRECTORY "${registry}/p" OR EXISTS "${registry}/config.json")
-      set(${out_var} TRUE PARENT_SCOPE)
+
+  # 2. OCX_INSTALL_BINARY + OCX_INSTALL_BINARY_SHA256
+  __ocx_knob(binary OCX_INSTALL_BINARY)
+  __ocx_knob(binary_sha OCX_INSTALL_BINARY_SHA256)
+  if(DEFINED binary OR DEFINED binary_sha)
+    if(NOT DEFINED binary OR NOT DEFINED binary_sha)
+      __ocx_refuse(
+        "OCX_INSTALL_BINARY and OCX_INSTALL_BINARY_SHA256 must be set together"
+        "set both, or neither"
+      )
+    endif()
+    if(NOT IS_ABSOLUTE "${binary}")
+      __ocx_refuse(
+        "OCX_INSTALL_BINARY=${binary} is not an absolute path"
+        "give the absolute path of the ocx binary"
+      )
+    endif()
+    string(LENGTH "${binary_sha}" sha_length)
+    if(NOT binary_sha MATCHES "^[0-9a-f]+$" OR NOT sha_length EQUAL 64)
+      __ocx_refuse(
+        "OCX_INSTALL_BINARY_SHA256 is not 64 lowercase hex digits"
+        "pass the lowercase sha256 of ${binary}"
+      )
+    endif()
+    get_filename_component(ext "${binary}" LAST_EXT)
+    string(TOLOWER "${ext}" ext)
+    if(ext STREQUAL ".bat" OR ext STREQUAL ".cmd")
+      __ocx_refuse(
+        "OCX_INSTALL_BINARY=${binary} is a ${ext} script, not a binary"
+        "point it at the ocx executable"
+      )
+    endif()
+    if(NOT EXISTS "${binary}" OR IS_DIRECTORY "${binary}")
+      __ocx_refuse(
+        "OCX_INSTALL_BINARY=${binary} does not exist"
+        "give the path of an existing ocx binary"
+      )
+    endif()
+    if(cache_root STREQUAL "" OR target STREQUAL "")
+      __ocx_refuse(
+        "cannot install OCX_INSTALL_BINARY: this host has no ocx cache directory or release target"
+        "set OCX_BOOTSTRAP_CACHE, or use OCX_EXECUTABLE"
+      )
+    endif()
+    # The same lock as a download: parallel configures share one staging directory per hash.
+    file(MAKE_DIRECTORY "${cache_root}")
+    file(LOCK "${cache_root}/.ensure.lock" GUARD FUNCTION TIMEOUT 300 RESULT_VARIABLE locked)
+    if(NOT locked EQUAL 0)
+      __ocx_refuse(
+        "could not lock the ocx cache ${cache_root} (${locked})"
+        "remove ${cache_root}/.ensure.lock if no other configure runs"
+      )
+    endif()
+    __ocx_stage(staging "${cache_root}" "binary-${binary_sha}")
+    file(COPY_FILE "${binary}" "${staging}/${exe}" RESULT copied)
+    if(NOT copied STREQUAL "0")
+      __ocx_refuse(
+        "could not copy ${binary} to staging (${copied})"
+        "check that ${cache_root} is writable"
+      )
+    endif()
+    if(NOT CMAKE_HOST_WIN32)
+      file(
+        CHMOD "${staging}/${exe}"
+        PERMISSIONS
+          OWNER_READ
+          OWNER_WRITE
+          OWNER_EXECUTE
+          GROUP_READ
+          GROUP_EXECUTE
+          WORLD_READ
+          WORLD_EXECUTE
+      )
+    endif()
+    file(SHA256 "${staging}/${exe}" actual)
+    if(NOT actual STREQUAL binary_sha)
+      __ocx_refuse(
+        "sha256 of ${binary} is ${actual}, not the ${binary_sha} given"
+        "pass the sha256 of the file you trust"
+      )
+    endif()
+    __ocx_check(reason core full "${staging}/${exe}")
+    if(NOT reason STREQUAL "")
+      __ocx_refuse(
+        "OCX_INSTALL_BINARY=${binary} was rejected: ${reason}"
+        "pass an ocx 0.7.0 or newer"
+      )
+    endif()
+    __ocx_write_source("${staging}" binary "${full}" "${target}" "${actual}")
+    __ocx_install(installed "${staging}" "${cache_root}" "${full}" "${target}")
+    __ocx_check(reason core full "${installed}")
+    if(NOT reason STREQUAL "")
+      __ocx_refuse(
+        "the installed copy ${installed} was rejected: ${reason}"
+        "remove ${cache_root}/${full} and configure again"
+      )
+    endif()
+    __ocx_publish("${installed}" binary "${core}" "${full}")
+    return()
+  endif()
+
+  if(NOT force)
+    # 3. OCX_BINARY_PIN
+    if(NOT "$ENV{OCX_BINARY_PIN}" STREQUAL "")
+      __ocx_check(reason core full "$ENV{OCX_BINARY_PIN}")
+      if(NOT reason STREQUAL "")
+        __ocx_refuse(
+          "OCX_BINARY_PIN=$ENV{OCX_BINARY_PIN} was rejected: ${reason}. The pin is inherited from an outer ocx"
+          "pass -DOCX_EXECUTABLE=<ocx>, which outranks the pin, or run unset OCX_BINARY_PIN"
+        )
+      endif()
+      __ocx_publish("$ENV{OCX_BINARY_PIN}" pin "${core}" "${full}")
       return()
     endif()
-  endforeach()
-endfunction()
 
-# Nearest committed `.ocx/` index snapshot: walk up from the calling
-# directory, bounded by the most recent project() scope (same bound as the
-# ocx.toml search). No project() bound (script mode, include before
-# project()) -> no discovery: an unbounded walk could reach $HOME/.ocx,
-# which is the ocx store, not a snapshot.
-function(__ocx_find_index out_var)
-  set(${out_var} "" PARENT_SCOPE)
-  if(CMAKE_SCRIPT_MODE_FILE OR NOT DEFINED PROJECT_SOURCE_DIR)
-    return()
-  endif()
-  set(dir "${CMAKE_CURRENT_SOURCE_DIR}")
-  while(TRUE)
-    __ocx_is_index_dir("${dir}/.ocx" is_index)
-    if(is_index)
-      set(${out_var} "${dir}/.ocx" PARENT_SCOPE)
-      return()
-    endif()
-    if(dir STREQUAL "${PROJECT_SOURCE_DIR}")
-      break()
-    endif()
-    get_filename_component(parent "${dir}" DIRECTORY)
-    if(parent STREQUAL "${dir}")
-      break()
-    endif()
-    set(dir "${parent}")
-  endwhile()
-endfunction()
-
-#[=[.rst:
-.. command:: ocx_package
-
-  Provisions a single OCX package from an OCI registry.
-
-  .. signature::
-    ocx_package(NAME <name> PACKAGE <registry/repo[:tag][@sha256:...]>
-                [INDEX <dir> | NO_INDEX] [BINS <tool>...]
-                [PLATFORM <ocx-platform>] [PULL] [NO_ROOT]
-                [CONFIG <config.toml>] [NO_CONFIG] [PATCH_SNAPSHOT <path>])
-    :target: ocx_package
-    :break: verbatim
-
-    The call exports the same ``OCX_<NAME>_RUN`` and ``OCX_<NAME>_RUN_<BIN>`` command lists as :command:`ocx_project`.
-    The lists re-enter ``ocx package exec`` and are lazy by default.
-    ``PULL`` or :variable:`OCX_PULL` installs the package at configure time instead.
-    A floating tag needs an index snapshot or an image index digest, as `Tag resolution`_ describes.
-
-    Calling the command again with the same ``NAME`` and identical arguments does nothing, because CMake includes a toolchain file twice.
-    The same ``NAME`` with different arguments is an error.
-
-    .. versionchanged:: 0.4
-      An empty argument value is an error, because it usually means that a variable is unset.
-
-    .. versionchanged:: 0.4
-      ``PINS`` is removed.
-      Pin a floating tag with a committed index snapshot, or with the image index digest in ``PACKAGE``.
-
-  Options
-  ^^^^^^^
-
-  ``NAME <name>``
-    Prefix of the result variables.
-    The module upper-cases the name and reduces it to a C identifier.
-    The option is required.
-
-  ``PACKAGE <registry/repo[:tag][@sha256:...]>``
-    The package reference.
-    The option is required.
-    A ``@sha256:`` digest pins the package.
-    An image index digest pins every platform at once, and ocx selects the leaf for the effective platform, features included.
-    ``ocx package inspect <registry/repo:tag>`` prints it as ``pinned_digest``.
-
-  ``INDEX <dir>``
-    Index snapshot directory that freezes tag resolution for this package.
-
-  ``NO_INDEX``
-    Skip index resolution.
-    ``INDEX`` and ``NO_INDEX`` exclude each other.
-
-  ``BINS <tool>...``
-    Tools that get an ``OCX_<NAME>_RUN_<BIN>`` command.
-    Entries are executable names on the composed environment, not package references, because a package may ship several tools.
-    The module checks every name against the binaries and entrypoints that ``ocx package inspect --closure`` reports.
-    A typo is a configure error that lists the declared names.
-
-    Lazy and eager provisioning both run the check.
-    The check is skipped while ``OCX_OFFLINE`` is set and the package is not in the local store.
-
-    ``BINS`` is an error together with ``PLATFORM``, because content for another platform cannot run on the host.
-
-    .. versionchanged:: 0.4
-      The module validates ``BINS``.
-
-  ``PLATFORM <ocx-platform>``
-    One ocx platform.
-    The default is :variable:`OCX_DEFAULT_PLATFORM`, else the host.
-    The call installs the package eagerly and exports the platform result variables instead of the command lists.
-    A list of platforms is an error, so call the command once per platform under its own ``NAME``.
-
-  ``PULL``
-    Install the package at configure time.
-    ``PLATFORM`` always installs.
-
-  ``NO_ROOT``
-    Do not export ``<name>_ROOT``.
-
-  ``CONFIG <config.toml>``
-    An ocx config file that applies as ``OCX_CONFIG`` to every ocx call of this command and to the exported ``OCX_<NAME>_RUN``.
-    A relative path resolves against the calling directory.
-
-  ``NO_CONFIG``
-    Skip the user, ``$OCX_HOME`` and managed config tiers, as ``OCX_NO_CONFIG=1`` does.
-
-  ``PATCH_SNAPSHOT <path>``
-    A patch snapshot that applies as ``OCX_PATCH_SNAPSHOT``.
-
-  Each of the three config keywords overrides the environment variable of the same name for this command.
-
-  .. versionadded:: 0.4
-    ``CONFIG``, ``NO_CONFIG`` and ``PATCH_SNAPSHOT``.
-
-  Tag resolution
-  ^^^^^^^^^^^^^^
-
-  Tag resolution is frozen against the first index snapshot in effect.
-  The candidates, in order, are:
-
-  1. The explicit ``INDEX <dir>``.
-  2. The :variable:`OCX_INDEX` variable.
-  3. The nearest committed ``.ocx/`` directory between the calling directory and the last ``project()`` source directory.
-
-  A ``.ocx/`` counts only when it holds a ``config.json`` or a ``<registry>/p/`` directory.
-  The ``.ocx/toolchain`` that ``ocx pull`` renders does not count.
-  ``NO_INDEX`` skips all three.
-
-  A floating tag with no index in effect and no digest pin is a configure error unless :variable:`OCX_ALLOW_FLOATING` is set.
-  Create and refresh a snapshot deliberately with ``ocx --index <dir> index update <package>``.
-  :command:`ocx_index` composes the refresh command.
-
-  With an index in effect, the exported launchers run ``ocx --index <dir> --frozen`` and export both settings into child processes.
-  A find_ocx configure nested under such a launcher inherits the outer resolution mode.
-  Pass ``-DOCX_FROZEN=`` and ``-DOCX_INDEX=`` to opt out.
-
-  Result variables
-  ^^^^^^^^^^^^^^^^
-
-  The call exports these variables as global cache-internal values.
-  Each run of a changed call removes the variables of the same ``NAME`` that an earlier configure exported, ``<name>_ROOT`` included.
-
-  ``OCX_<NAME>_RUN``, ``OCX_<NAME>_RUN_<BIN>``
-    The command lists described for :command:`ocx_project`.
-
-  ``OCX_<NAME>_CONTENT``
-    The package content directory.
-    The call sets it when it installs the package.
-
-  ``<name>_ROOT``
-    The same directory under the original-case name (CMP0074).
-    A following ``find_package(<name>)`` or ``find_library`` searches the OCX-provisioned content.
-    ``find_program`` ignores the variable, so pass ``HINTS ${<name>_ROOT}``.
-    ``NO_ROOT`` suppresses it.
-
-    .. versionchanged:: 0.4
-      A changed value also unsets ``<name>_DIR``, so ``find_package`` stops answering with the old copy.
-
-  ``OCX_<NAME>_PATHS``, ``OCX_<NAME>_ENV_<KEY>``, ``OCX_<NAME>_ENV_KEYS``
-    Set with ``PLATFORM`` instead of the command lists.
-    They hold the ``PATH`` directories, the constant environment values and the list of their ``<KEY>`` names.
-
-  Examples
-  ^^^^^^^^
-
-  The tested project ``examples/package`` pins the image index digest and keeps the package lazy.
-
-  .. code-block:: cmake
-
-    ocx_package(
-      NAME jq_pinned
-      PACKAGE ocx.sh/jqlang/jq:1.8.2@sha256:c295300441831e002c0ba54df8e6126cdd4064c63be2464bdc6b68d0012beec6
-      BINS jq
-      NO_ROOT
-    )
-
-  The same project resolves a floating tag from a snapshot directory, with no digest in the CMake code.
-
-  .. code-block:: cmake
-
-    ocx_package(
-      NAME jq_frozen
-      PACKAGE ocx.sh/jqlang/jq:latest
-      BINS jq
-      NO_ROOT
-      INDEX "${CMAKE_CURRENT_SOURCE_DIR}/index"
-    )
-
-  The same project installs a floating tag eagerly and hands the content root to ``find_program``.
-  ``OCX_ALLOW_FLOATING`` is the deliberate escape hatch here, and the log says how to pin the tag.
-
-  .. code-block:: cmake
-
-    set(OCX_ALLOW_FLOATING ON)
-    ocx_package(NAME jq PACKAGE ocx.sh/jqlang/jq:latest PULL)
-    unset(OCX_ALLOW_FLOATING)
-    message(STATUS "example: jq content at ${jq_ROOT}")
-
-    find_program(JQ_EXECUTABLE NAMES jq HINTS "${jq_ROOT}" "${jq_ROOT}/bin" NO_DEFAULT_PATH NO_CACHE)
-#]=]
-function(ocx_package)
-  __ocx_reject_empty_args("ocx_package" ${ARGC} "${ARGV}")
-  cmake_parse_arguments(
-    PARSE_ARGV 0
-    arg
-    "PULL;NO_ROOT;NO_INDEX;NO_CONFIG"
-    "NAME;PACKAGE;INDEX;PLATFORM;CONFIG;PATCH_SNAPSHOT"
-    "BINS"
-  )
-  # PINS parses as an unknown argument, or as part of BINS when it follows BINS.
-  if("PINS" IN_LIST arg_UNPARSED_ARGUMENTS OR "PINS" IN_LIST arg_BINS)
-    message(
-      FATAL_ERROR
-      "find_ocx: ocx_package: PINS was removed - commit an index snapshot, or "
-      "put the image index digest in PACKAGE (PACKAGE <repo>:<tag>@sha256:<index digest>)"
-    )
-  endif()
-  if(NOT "${arg_UNPARSED_ARGUMENTS}" STREQUAL "")
-    set(hint "")
-    if(NOT "${arg_PLATFORM}" STREQUAL "")
-      set(hint " (PLATFORM takes a single ocx platform)")
-    endif()
-    message(
-      FATAL_ERROR
-      "find_ocx: ocx_package: unknown arguments '${arg_UNPARSED_ARGUMENTS}'${hint}"
-    )
-  endif()
-  if(arg_KEYWORDS_MISSING_VALUES)
-    message(FATAL_ERROR "find_ocx: ocx_package: ${arg_KEYWORDS_MISSING_VALUES} need a value")
-  endif()
-  if("${arg_NAME}" STREQUAL "" OR "${arg_PACKAGE}" STREQUAL "")
-    message(FATAL_ERROR "find_ocx: ocx_package: NAME and PACKAGE are required")
-  endif()
-  string(TOUPPER "${arg_NAME}" name)
-  string(MAKE_C_IDENTIFIER "${name}" name)
-  string(
-    JOIN "|"
-    signature
-    "${CMAKE_CURRENT_SOURCE_DIR}"
-    "${arg_NAME}"
-    "${arg_PACKAGE}"
-    "${arg_INDEX}"
-    "${arg_NO_INDEX}"
-    "${arg_BINS}"
-    "${arg_PLATFORM}"
-    "${arg_PULL}"
-    "${arg_NO_ROOT}"
-    "${arg_CONFIG}"
-    "${arg_NO_CONFIG}"
-    "${arg_PATCH_SNAPSHOT}"
-  )
-  __ocx_claim(repeated "${name}" "ocx_package" "${signature}")
-  if(repeated)
-    message(VERBOSE "find_ocx: ${name}: identical ocx_package call, nothing to do")
-    return()
-  endif()
-
-  if(NOT "${arg_INDEX}" STREQUAL "" AND arg_NO_INDEX)
-    message(
-      FATAL_ERROR
-      "find_ocx: ocx_package ${arg_NAME}: INDEX and NO_INDEX are mutually exclusive"
-    )
-  endif()
-  __ocx_single_platform(platform "ocx_package" "${arg_PLATFORM}")
-  if(NOT "${platform}" STREQUAL "" AND NOT "${arg_BINS}" STREQUAL "")
-    message(
-      FATAL_ERROR
-      "find_ocx: ocx_package: PLATFORM is incompatible with BINS - foreign "
-      "binaries cannot execute on this host"
-    )
-  endif()
-
-  __ocx_require_cli()
-  __ocx_host_info(host_triple host_platform exe_ext)
-  set(ref "${arg_PACKAGE}")
-
-  # Index resolution ladder: explicit INDEX, else the OCX_INDEX knob, else
-  # the nearest committed `.ocx/` snapshot; NO_INDEX skips all three. An
-  # empty OCX_INDEX (-DOCX_INDEX=) neutralizes a launcher-inherited value
-  # but does not veto the project's own committed snapshot.
-  set(index_dir "")
-  if(NOT "${arg_INDEX}" STREQUAL "")
-    get_filename_component(index_dir "${arg_INDEX}" ABSOLUTE)
-  elseif(NOT arg_NO_INDEX)
-    if(DEFINED OCX_INDEX AND NOT "${OCX_INDEX}" STREQUAL "")
-      get_filename_component(index_dir "${OCX_INDEX}" ABSOLUTE)
-    else()
-      __ocx_find_index(index_dir)
-    endif()
-  endif()
-
-  __ocx_reject_semicolon("ocx_package INDEX" "${index_dir}")
-
-  # Reproducible-first: a floating tag with no index in effect and no
-  # digest pin would resolve differently over time - fail instead.
-  if(NOT index_dir AND NOT ref MATCHES "@sha256:" AND NOT OCX_ALLOW_FLOATING)
-    message(
-      FATAL_ERROR
-      "find_ocx: ocx_package ${arg_NAME}: '${ref}' is floating and no "
-      "index snapshot is in effect - resolution is not reproducible\n"
-      "fix (pick one): commit a snapshot ('ocx --index .ocx index update "
-      "${arg_PACKAGE}' next to your CMakeLists, or set OCX_INDEX); pin "
-      "the image index digest with @sha256:; or accept drift explicitly with "
-      "-DOCX_ALLOW_FLOATING=ON"
-    )
-  endif()
-
-  set(index_args "")
-  set(index_leaf_sha "")
-  set(index_ref "")
-  if(index_dir)
-    set(index_args --index "${index_dir}" --frozen)
-    # repo[:tag] without @digest - what `ocx index update` expects (a tag
-    # records only that tag, a bare repo every tag). Registered before the
-    # memo gate: GLOBAL properties do not survive reconfigures, so
-    # ocx_index(UPDATE_COMMAND) must see memoized packages too.
-    string(REGEX REPLACE "@.*$" "" index_ref "${arg_PACKAGE}")
-    string(REGEX REPLACE ":[^:/]*$" "" index_repo "${index_ref}")
-    set_property(GLOBAL APPEND PROPERTY __OCX_INDEX_REFRESH "${index_dir}|${index_ref}")
-    # The flag string alone would memoize across snapshot refreshes: hash
-    # the <repo>.json leaf into the fingerprint and retrigger on edits.
-    # The leaf path is <registry>/p/<repo path>.json.
-    # REGEX REPLACE "^[^/]*/" would re-anchor per global match ('ocx.sh/jqlang/jq'
-    # -> 'jq'), so cut at the first '/' by position.
-    string(FIND "${index_repo}" "/" index_slash)
-    if(index_slash EQUAL -1)
-      set(index_registry "${index_repo}")
-      set(index_path "")
-    else()
-      string(SUBSTRING "${index_repo}" 0 ${index_slash} index_registry)
-      math(EXPR index_slash "${index_slash} + 1")
-      string(SUBSTRING "${index_repo}" ${index_slash} -1 index_path)
-    endif()
-    # ocx names the registry directory with ':' written '_' (localhost:5001 -> localhost_5001).
-    string(REPLACE ":" "_" index_registry_dir "${index_registry}")
-    set(index_leaf "${index_dir}/${index_registry_dir}/p/${index_path}.json")
-    if(EXISTS "${index_leaf}")
-      file(SHA256 "${index_leaf}" index_leaf_sha)
-      if(NOT CMAKE_SCRIPT_MODE_FILE)
-        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${index_leaf}")
-      endif()
-    endif()
-  endif()
-  set(platform_args "")
-  if(NOT "${platform}" STREQUAL "")
-    set(platform_args -p "${platform}")
-  endif()
-
-  set(pull ${arg_PULL})
-  if(OCX_PULL OR NOT "${platform}" STREQUAL "")
-    set(pull TRUE)
-  endif()
-
-  __ocx_config_env(
-    config_env
-    config_fingerprint
-    "${arg_CONFIG}"
-    "${arg_NO_CONFIG}"
-    "${arg_PATCH_SNAPSHOT}"
-  )
-
-  __ocx_cli_version(cli_version)
-  get_property(module_version GLOBAL PROPERTY __OCX_MODULE_VERSION)
-  __ocx_env_prefix(prefix ${config_env})
-  string(
-    SHA256 fingerprint
-    "package|${module_version}|${cli_version}|${OCX_EXECUTABLE}|${ref}|${arg_BINS}|${platform}|${index_args}|${index_leaf_sha}|${pull}|${arg_NO_ROOT}|${prefix}|${config_fingerprint}"
-  )
-  __ocx_memo_hit("${name}" "${fingerprint}" hit)
-  if(hit)
-    message(STATUS "find_ocx: ${name} up to date (memoized)")
-    return()
-  endif()
-  __ocx_clear_results("${name}")
-  # A root that an earlier configure exported stays only if this call exports it again.
-  if(NOT pull OR arg_NO_ROOT)
-    if(NOT "$CACHE{__OCX_R_${name}_ROOTVAR}" STREQUAL "")
-      set(old_root "$CACHE{__OCX_R_${name}_ROOTVAR}")
-      string(REGEX REPLACE "_ROOT$" "_DIR" old_dir "${old_root}")
-      unset(${old_root} CACHE)
-      unset(${old_dir} CACHE)
-      unset(__OCX_R_${name}_ROOTVAR CACHE)
-    endif()
-  endif()
-
-  if(index_dir)
-    set(
-      index_hint
-      "81=package not in the committed index snapshot - refresh it with 'ocx --index ${index_dir} index update ${index_ref}'"
-    )
-  else()
-    set(
-      index_hint
-      "81=frozen resolution refused the floating tag - is OCX_FROZEN set without a usable index?"
-    )
-  endif()
-
-  set(guard_paths "")
-  if(pull)
-    __ocx_run(
-      WHAT "installing ${ref}"
-      ENV ${config_env}
-      COMMAND ${index_args} --format json package install ${platform_args} "${ref}"
-      RETRIES 2
-      HINTS "${index_hint}"
-    )
-    if(NOT index_dir AND NOT ref MATCHES "@sha256:")
-      message(
-        STATUS
-        "find_ocx: ${arg_NAME} resolved floating - pin it with a committed index "
-        "snapshot or the image index digest (PACKAGE <repo>:<tag>@sha256:<index digest>; "
-        "'ocx package inspect ${arg_PACKAGE}' prints it as pinned_digest)"
-      )
-    endif()
-    __ocx_run(
-      WHAT "locating ${ref} in the store"
-      ENV ${config_env}
-      COMMAND ${index_args} --format json package which ${platform_args} "${ref}"
-      OUTPUT_VARIABLE which_json
-      HINTS "${index_hint}"
-    )
-    __ocx_which_root(store_root "${which_json}")
-    # ocx prints native paths: backslashes on Windows. The cache holds CMake paths, as <name>_ROOT does.
-    cmake_path(SET content NORMALIZE "${store_root}/content")
-    __ocx_set_result(OCX_${name}_CONTENT "${content}")
-    list(APPEND guard_paths "${content}")
-    if(NOT arg_NO_ROOT)
-      if(NOT "$CACHE{${arg_NAME}_ROOT}" STREQUAL "${content}")
-        unset(${arg_NAME}_DIR CACHE)
-      endif()
-      set(
-        ${arg_NAME}_ROOT
-        "${content}"
-        CACHE PATH
-        "find_ocx: content root of ${ref} (CMP0074 search hint)"
-        FORCE
-      )
-      __ocx_set_result(__OCX_R_${name}_ROOTVAR "${arg_NAME}_ROOT")
-    endif()
-  elseif(NOT ref MATCHES "@sha256:" AND NOT index_dir)
-    # only reachable with OCX_ALLOW_FLOATING (the gate above fails otherwise)
-    message(
-      WARNING
-      "find_ocx: ocx_package ${arg_NAME}: '${ref}' is lazy AND floating - "
-      "the tag resolves on first execution and can drift; add an "
-      "index snapshot or an @sha256: image index digest (or PULL to resolve now)"
-    )
-  endif()
-
-  if(NOT "${platform}" STREQUAL "")
-    __ocx_run(
-      WHAT "composing the ${platform} environment of ${ref}"
-      ENV ${config_env}
-      COMMAND ${index_args} --format json package env --lazy-mode never ${platform_args} "${ref}"
-      OUTPUT_VARIABLE env_json
-      RETRIES 2
-      HINTS "${index_hint}"
-    )
-    __ocx_export_env("${name}" "${env_json}")
-    list(APPEND guard_paths ${OCX_${name}_PATHS})
-  else()
-    set(
-      run
-      ${prefix}
-      "${OCX_EXECUTABLE}"
-      ${index_args}
-      package
-      exec
-      --lazy-mode
-      never
-      "${ref}"
-      --
-    )
-    __ocx_set_result(OCX_${name}_RUN "${run}")
-    foreach(bin IN LISTS arg_BINS)
-      string(TOUPPER "${bin}" bin_id)
-      string(MAKE_C_IDENTIFIER "${bin_id}" bin_id)
-      __ocx_set_result(OCX_${name}_RUN_${bin_id} "${run}" "${bin}")
-    endforeach()
-  endif()
-
-  if(NOT "${arg_BINS}" STREQUAL "")
-    __ocx_validate_bins(
-      WHAT "ocx_package ${arg_NAME} (${ref})"
-      ENV ${config_env}
-      BINS ${arg_BINS}
-      COMMAND ${index_args} --format json package inspect --closure "${ref}"
-      HINTS "${index_hint}"
-    )
-  endif()
-
-  __ocx_memo_store("${name}" "${fingerprint}" ${guard_paths})
-endfunction()
-
-# ---------------------------------------------------------------------------
-# ocx_index
-# ---------------------------------------------------------------------------
-
-# ocx_index(FIND [REQUIRED]): the discovery result lands in <out_var> ("" when
-# none); the facade relays it into OCX_INDEX.
-function(__ocx_index_find out_var)
-  __ocx_reject_empty_args("ocx_index(FIND)" ${ARGC} "${ARGV}")
-  cmake_parse_arguments(PARSE_ARGV 1 arg "REQUIRED" "" "")
-  if(NOT "${arg_UNPARSED_ARGUMENTS}" STREQUAL "")
-    message(FATAL_ERROR "find_ocx: ocx_index(FIND): unknown arguments '${arg_UNPARSED_ARGUMENTS}'")
-  endif()
-  set(${out_var} "" PARENT_SCOPE)
-  if(CMAKE_SCRIPT_MODE_FILE)
-    message(
-      FATAL_ERROR
-      "find_ocx: ocx_index(FIND) needs a project() search bound and "
-      "script mode has none - set OCX_INDEX instead"
-    )
-  endif()
-  __ocx_find_index(dir)
-  if(NOT dir)
-    if(arg_REQUIRED)
-      message(
-        FATAL_ERROR
-        "find_ocx: ocx_index(FIND REQUIRED): no .ocx index snapshot "
-        "between ${CMAKE_CURRENT_SOURCE_DIR} and ${PROJECT_SOURCE_DIR}\n"
-        "hint: create one with 'ocx --index .ocx index update "
-        "<package>...' and commit it"
-      )
-    endif()
-    return()
-  endif()
-  message(STATUS "find_ocx: index snapshot: ${dir}")
-  set(${out_var} "${dir}" PARENT_SCOPE)
-endfunction()
-
-# ocx_index(UPDATE_COMMAND <out-var> ...): composes the refresh command.
-function(__ocx_index_update_command out_var)
-  __ocx_reject_empty_args("ocx_index(UPDATE_COMMAND)" ${ARGC} "${ARGV}")
-  cmake_parse_arguments(PARSE_ARGV 1 arg "" "INDEX" "PACKAGES")
-  if(NOT "${arg_UNPARSED_ARGUMENTS}" STREQUAL "")
-    message(
-      FATAL_ERROR
-      "find_ocx: ocx_index(UPDATE_COMMAND): unknown arguments '${arg_UNPARSED_ARGUMENTS}'"
-    )
-  endif()
-  if(arg_KEYWORDS_MISSING_VALUES)
-    message(
-      FATAL_ERROR
-      "find_ocx: ocx_index(UPDATE_COMMAND): ${arg_KEYWORDS_MISSING_VALUES} need a value"
-    )
-  endif()
-
-  if(NOT "${arg_INDEX}" STREQUAL "")
-    get_filename_component(dir "${arg_INDEX}" ABSOLUTE)
-  elseif(DEFINED OCX_INDEX AND NOT "${OCX_INDEX}" STREQUAL "")
-    get_filename_component(dir "${OCX_INDEX}" ABSOLUTE)
-  else()
-    __ocx_find_index(dir)
-  endif()
-  if(NOT dir)
-    message(
-      FATAL_ERROR
-      "find_ocx: ocx_index(UPDATE_COMMAND): no index in effect - pass "
-      "INDEX <dir>, set OCX_INDEX, or commit a .ocx snapshot"
-    )
-  endif()
-
-  # repo:tag records that tag only, a bare repo every tag.
-  set(refs "")
-  foreach(pkg IN LISTS arg_PACKAGES)
-    string(REGEX REPLACE "@.*$" "" pkg "${pkg}")
-    list(APPEND refs "${pkg}")
-  endforeach()
-  if(NOT refs)
-    get_property(entries GLOBAL PROPERTY __OCX_INDEX_REFRESH)
-    foreach(entry IN LISTS entries)
-      string(REGEX REPLACE "^(.*)\\|([^|]+)$" "\\1" entry_dir "${entry}")
-      string(REGEX REPLACE "^(.*)\\|([^|]+)$" "\\2" entry_ref "${entry}")
-      if(entry_dir STREQUAL "${dir}")
-        list(APPEND refs "${entry_ref}")
+    # 4. PATH
+    file(TO_CMAKE_PATH "$ENV{PATH}" path_entries)
+    set(dirs "")
+    foreach(dir IN LISTS path_entries)
+      if(NOT dir STREQUAL "" AND IS_ABSOLUTE "${dir}")
+        list(APPEND dirs "${dir}")
       endif()
     endforeach()
-    list(REMOVE_DUPLICATES refs)
-    if(NOT refs)
-      message(
-        FATAL_ERROR
-        "find_ocx: ocx_index(UPDATE_COMMAND): no ocx_package call is "
-        "frozen against '${dir}' - pass PACKAGES <ref>... explicitly"
+    if(NOT dirs STREQUAL "")
+      unset(on_path)
+      find_program(
+        on_path
+        NAMES ocx
+        PATHS ${dirs}
+        NO_DEFAULT_PATH
+        NO_CMAKE_FIND_ROOT_PATH
+        NO_CACHE
+        VALIDATOR __ocx_validate
       )
+      if(on_path)
+        __ocx_check(reason core full "${on_path}")
+        __ocx_publish("${on_path}" path "${core}" "${full}")
+        return()
+      endif()
     endif()
-  endif()
 
-  __ocx_require_cli()
-  __ocx_env_prefix(prefix)
-  # `index update` refuses to run frozen (exit 81): drop a pinned
-  # OCX_FROZEN and unset an inherited one.
-  list(FILTER prefix EXCLUDE REGEX "^(OCX_FROZEN=.*|--unset=OCX_FROZEN)$")
-  list(APPEND prefix "--unset=OCX_FROZEN")
-  set(
-    ${out_var}
-    ${prefix}
-    "${OCX_EXECUTABLE}"
-    --index
-    "${dir}"
-    index
-    update
-    ${refs}
-    PARENT_SCOPE
-  )
-endfunction()
-
-#[=[.rst:
-.. command:: ocx_index
-
-  Operates on committed index snapshots, the reproducibility mechanism for floating tags next to ``@sha256:`` image index digests.
-  The first argument selects the operation.
-
-  .. parsed-literal::
-
-    ocx_index(`FIND`_ [REQUIRED])
-    ocx_index(`UPDATE_COMMAND`_ <out-var> [INDEX <dir>] [PACKAGES <ref>...])
-
-  A snapshot is a directory owned by the ocx CLI.
-  It holds ``<registry>/p/<repo>.json`` leaves that map tags to digests.
-  Create and refresh it with ``ocx --index <dir> index update <package>...``.
-  Committing one next to your ``CMakeLists.txt`` as ``.ocx/`` freezes every :command:`ocx_package` tag resolution against it.
-  The discovery ladder is described under :command:`ocx_package`.
-
-  .. versionchanged:: 0.4
-    The leaves follow the layout of ocx 0.6.
-    Regenerate a snapshot that an earlier CLI created with ``UPDATE_COMMAND``.
-
-  .. signature::
-    ocx_index(FIND [REQUIRED])
-    :target: FIND
-    :break: verbatim
-
-    Runs the ``.ocx/`` discovery once and locks the result into :variable:`OCX_INDEX` for the current directory and below.
-    The search goes upward from the calling directory and stops at the last ``project()`` source directory.
-    A ``.ocx/`` counts only when it holds a ``config.json`` or a ``<registry>/p/`` directory.
-    The ``.ocx/toolchain`` that ``ocx pull`` renders does not count.
-
-    ``REQUIRED``
-      Turns "no snapshot found" into a configure error.
-      Use it to fail fast at the top of a ``CMakeLists.txt`` instead of once per package.
-      Without it, finding nothing is a quiet no-op.
-
-    The operation is not available in script mode, because script mode has no search bound.
-    Set :variable:`OCX_INDEX` there instead.
-
-  .. signature::
-    ocx_index(UPDATE_COMMAND <out-var> [INDEX <dir>] [PACKAGES <ref>...])
-    :target: UPDATE_COMMAND
-    :break: verbatim
-
-    Composes the command list that refreshes a snapshot and stores it in ``<out-var>``.
-    The list runs ``ocx --index <dir> index update <ref>...`` under the composed environment of the module.
-    It carries no ``OCX_FROZEN``, because ``index update`` refuses to run frozen.
-    The operation works in project mode and in script mode, where ``execute_process`` can run the list.
-
-    ``INDEX <dir>``
-      The snapshot to refresh.
-      The default is the index in effect, which is :variable:`OCX_INDEX`, else the ``.ocx/`` discovery.
-
-    ``PACKAGES <ref>...``
-      The references to refresh.
-      The default is the references of the preceding :command:`ocx_package` calls frozen against that directory.
-      A reference with a tag records only that tag, and a bare repository records every tag.
-      The operation strips a ``@sha256:`` digest.
-
-    How the command runs is the caller's choice: a build target, a test fixture or script mode.
-    The module deliberately has no built-in target or ctest wiring.
-    A test that rewrites a committed file would let CI paper over drift instead of failing.
-    The freshness gate is the frozen configure itself, because a tag missing from the snapshot fails with the exit-81 refresh hint.
-    Run the command, review the diff and commit.
-
-  Examples
-  ^^^^^^^^
-
-  The tested project ``examples/frozen_index`` locks the discovered snapshot and resolves a floating tag from it.
-
-  .. code-block:: cmake
-
-    ocx_index(FIND REQUIRED)
-
-    ocx_package(NAME jq PACKAGE ocx.sh/jqlang/jq:latest BINS jq NO_ROOT)
-
-  The same project composes the refresh command and wraps it in a build target.
-
-  .. code-block:: cmake
-
-    ocx_index(UPDATE_COMMAND refresh)
-    add_custom_target(
-      index-update
-      COMMAND ${refresh}
-      COMMAND
-        ${CMAKE_COMMAND} -E echo "index snapshot refreshed - review the diff and commit the result"
-      VERBATIM
-    )
-#]=]
-function(ocx_index op)
-  # Forward the verb's arguments (after the <out-var> of UPDATE_COMMAND)
-  # quoted, so an empty one reaches the verb's own check instead of vanishing.
-  # cmake_language(EVAL) runs in this scope.
-  set(first 1)
-  if(op STREQUAL "UPDATE_COMMAND")
-    set(first 2)
-  endif()
-  set(quoted "")
-  if(ARGC GREATER first)
-    math(EXPR last "${ARGC} - 1")
-    foreach(i RANGE ${first} ${last})
-      # A bracket argument ends at the first closing bracket of its own width:
-      # widen it until the value cannot contain it (a path may hold ']==]').
-      set(equals "==")
-      while(TRUE)
-        string(FIND "${ARGV${i}}" "]${equals}]" closing)
-        if(closing EQUAL -1)
-          break()
+    # 5. the module's own cache
+    if(NOT cache_root STREQUAL "" AND NOT target STREQUAL "")
+      file(GLOB entries LIST_DIRECTORIES true RELATIVE "${cache_root}" "${cache_root}/*")
+      list(FILTER entries INCLUDE REGEX "^[0-9]")
+      # Sort key <core>|<1 release, 0 prerelease>|<entry>: a release outranks its own prerelease.
+      set(keyed "")
+      foreach(entry IN LISTS entries)
+        string(REGEX REPLACE "[-+].*$" "" entry_core "${entry}")
+        if(entry STREQUAL entry_core)
+          list(APPEND keyed "${entry_core}|1|${entry}")
+        else()
+          list(APPEND keyed "${entry_core}|0|${entry}")
         endif()
-        string(APPEND equals "=")
-      endwhile()
-      string(APPEND quoted " [${equals}[${ARGV${i}}]${equals}]")
-    endforeach()
-  endif()
-  if(op STREQUAL "FIND")
-    cmake_language(EVAL CODE "__ocx_index_find(found${quoted})")
-    if(found)
-      set(OCX_INDEX "${found}" PARENT_SCOPE)
+      endforeach()
+      list(SORT keyed COMPARE NATURAL ORDER DESCENDING)
+      string(REGEX REPLACE "[^|;]*\\|[01]\\|" "" entries "${keyed}")
+      foreach(entry IN LISTS entries)
+        set(candidate "${cache_root}/${entry}/${target}/${exe}")
+        if(NOT EXISTS "${candidate}")
+          continue()
+        endif()
+        set(source_json "${cache_root}/${entry}/${target}/source.json")
+        set(recorded "")
+        if(EXISTS "${source_json}")
+          file(READ "${source_json}" record)
+          string(JSON recorded ERROR_VARIABLE err GET "${record}" binary_sha256)
+          if(err)
+            set(recorded "")
+          endif()
+        endif()
+        file(SHA256 "${candidate}" actual)
+        if(NOT actual STREQUAL recorded)
+          __ocx_skip(
+            "${candidate}: sha256 differs from its source.json, the cache entry is damaged"
+          )
+          continue()
+        endif()
+        __ocx_check(reason core full "${candidate}")
+        if(NOT reason STREQUAL "")
+          __ocx_skip("${candidate}: ${reason}")
+          continue()
+        endif()
+        __ocx_publish("${candidate}" cache "${core}" "${full}")
+        return()
+      endforeach()
     endif()
-  elseif(op STREQUAL "UPDATE_COMMAND")
-    if(ARGC LESS 2)
-      message(FATAL_ERROR "find_ocx: ocx_index(UPDATE_COMMAND) requires an <out-var>")
-    endif()
-    cmake_language(EVAL CODE "__ocx_index_update_command(refresh_command${quoted})")
-    set(${ARGV1} "${refresh_command}" PARENT_SCOPE)
-  else()
-    message(
-      FATAL_ERROR
-      "find_ocx: ocx_index: unknown operation '${op}' "
-      "(expected FIND or UPDATE_COMMAND)"
-    )
-  endif()
-endfunction()
-
-# ---------------------------------------------------------------------------
-# ocx_self_update (script mode)
-# ---------------------------------------------------------------------------
-
-#[=[.rst:
-.. command:: ocx_self_update
-
-  Replaces the vendored ``ocx.cmake`` and a sibling ``Findocx.cmake`` with a released find_ocx version.
-
-  .. signature::
-    ocx_self_update()
-    :target: ocx_self_update
-
-    .. versionadded:: 0.4
-
-    The command runs in script mode only (``cmake -P``).
-    A configure fails with an error, because the command rewrites files in the source tree.
-    ``cmake -P ocx.cmake`` calls it, and so does a call after ``include(ocx)`` from your own script.
-
-    :variable:`OCX_SELF_UPDATE_VERSION` names the release.
-    The default is the latest release, found through the GitHub releases API.
-    The files come from GitHub or from :variable:`OCX_SELF_UPDATE_URL`.
-
-    The release ``SHA256SUMS`` file is the trust root.
-    The command downloads both files and verifies them against it before either one replaces the vendored copy.
-    A failed update leaves the vendored copy untouched.
-
-  Example
-  ^^^^^^^
-
-  The check ``tests/self_update_check.cmake`` runs this form against a ``file://`` release.
-
-  .. code-block:: sh
-
-    cmake -DOCX_SELF_UPDATE_VERSION=v0.4.0 -P cmake/ocx.cmake
-#]=]
-function(ocx_self_update)
-  __ocx_reject_empty_args("ocx_self_update" ${ARGC} "${ARGV}")
-  cmake_parse_arguments(PARSE_ARGV 0 arg "" "" "")
-  if(NOT "${arg_UNPARSED_ARGUMENTS}" STREQUAL "")
-    message(
-      FATAL_ERROR
-      "find_ocx: ocx_self_update: unexpected arguments: ${arg_UNPARSED_ARGUMENTS}"
-    )
-  endif()
-  if(NOT CMAKE_SCRIPT_MODE_FILE)
-    message(
-      FATAL_ERROR
-      "find_ocx: ocx_self_update rewrites the vendored files and runs in script "
-      "mode only\nhint: cmake [-DOCX_SELF_UPDATE_VERSION=vX.Y.Z] -P <dir>/ocx.cmake"
-    )
-  endif()
-  get_property(module_file GLOBAL PROPERTY __OCX_MODULE_FILE)
-  get_property(module_version GLOBAL PROPERTY __OCX_MODULE_VERSION)
-  get_filename_component(module_dir "${module_file}" DIRECTORY)
-
-  set(tag "")
-  if(DEFINED OCX_SELF_UPDATE_VERSION AND NOT "${OCX_SELF_UPDATE_VERSION}" STREQUAL "")
-    set(tag "${OCX_SELF_UPDATE_VERSION}")
-    if(NOT tag MATCHES "^v")
-      set(tag "v${tag}")
-    endif()
-  elseif(DEFINED OCX_SELF_UPDATE_URL AND NOT "${OCX_SELF_UPDATE_URL}" STREQUAL "")
-    message(
-      FATAL_ERROR
-      "find_ocx: OCX_SELF_UPDATE_URL is set but OCX_SELF_UPDATE_VERSION is "
-      "not - a mirror cannot serve the GitHub releases API, pass the tag "
-      "explicitly (-DOCX_SELF_UPDATE_VERSION=vX.Y.Z)"
-    )
   endif()
 
-  __ocx_tls_cainfo(ca_args)
-
-  # Sibling temp dir: same filesystem, so the final file(RENAME) is atomic.
-  set(tmp "${module_dir}/.ocx-self-update-tmp")
-  file(REMOVE_RECURSE "${tmp}")
-
-  if(tag STREQUAL "")
-    # The API only names the tag; SHA256SUMS below is what is trusted.
-    file(
-      DOWNLOAD "https://api.github.com/repos/ocx-sh/find_ocx/releases/latest"
-      "${tmp}/latest.json"
-      ${ca_args}
-      TLS_VERIFY ON
-      TIMEOUT 60
-      INACTIVITY_TIMEOUT 30
-      STATUS status
-    )
-    list(GET status 0 status_code)
-    if(NOT status_code EQUAL 0)
-      list(GET status 1 status_msg)
-      file(REMOVE_RECURSE "${tmp}")
-      message(
-        FATAL_ERROR
-        "find_ocx: failed to discover the latest release from the GitHub "
-        "API: ${status_msg}\n"
-        "hint: pass -DOCX_SELF_UPDATE_VERSION=vX.Y.Z (plus "
-        "-DOCX_SELF_UPDATE_URL=<mirror> on restricted networks)"
+  # 6. download
+  if(download)
+    if(cache_root STREQUAL "" OR target STREQUAL "")
+      __ocx_refuse(
+        "cannot download ocx: this host has no cache directory or release target"
+        "set OCX_BOOTSTRAP_CACHE and pass TRIPLE, or use OCX_EXECUTABLE"
       )
     endif()
-    file(READ "${tmp}/latest.json" api_json)
-    string(JSON tag GET "${api_json}" tag_name)
-  endif()
-  # The tag becomes a URL path segment.
-  if(NOT tag MATCHES "^v[0-9][A-Za-z0-9._+-]*$")
-    file(REMOVE_RECURSE "${tmp}")
-    message(FATAL_ERROR "find_ocx: '${tag}' is not a find_ocx release tag (vX.Y.Z)")
-  endif()
-
-  set(base "https://github.com/ocx-sh/find_ocx/releases/download")
-  if(DEFINED OCX_SELF_UPDATE_URL AND NOT "${OCX_SELF_UPDATE_URL}" STREQUAL "")
-    string(REGEX REPLACE "/+$" "" base "${OCX_SELF_UPDATE_URL}")
-  endif()
-
-  # Trust root of the update: its hashes gate both files below.
-  file(
-    DOWNLOAD "${base}/${tag}/SHA256SUMS"
-    "${tmp}/SHA256SUMS"
-    ${ca_args}
-    TLS_VERIFY ON
-    TIMEOUT 60
-    INACTIVITY_TIMEOUT 30
-    STATUS status
-  )
-  list(GET status 0 status_code)
-  if(NOT status_code EQUAL 0)
-    list(GET status 1 status_msg)
-    file(REMOVE_RECURSE "${tmp}")
-    message(
-      FATAL_ERROR
-      "find_ocx: failed to fetch ${base}/${tag}/SHA256SUMS: ${status_msg}\n"
-      "hint: a mirror must allow anonymous read"
+    set(
+      forward
+      TARGET
+      "${target}"
+      CACHE_ROOT
+      "${cache_root}"
+      VERSION
+      "${require}"
     )
-  endif()
-
-  file(READ "${tmp}/SHA256SUMS" sums)
-  set(module_sha "")
-  set(find_sha "")
-  string(REGEX REPLACE "\r?\n" ";" sum_lines "${sums}")
-  foreach(line IN LISTS sum_lines)
-    if(line MATCHES "^([0-9a-f]+)[ \t*]+(.+)$")
-      if(CMAKE_MATCH_2 STREQUAL "ocx.cmake")
-        set(module_sha "${CMAKE_MATCH_1}")
-      elseif(CMAKE_MATCH_2 STREQUAL "Findocx.cmake")
-        set(find_sha "${CMAKE_MATCH_1}")
-      endif()
+    if(force)
+      list(APPEND forward FORCE)
     endif()
-  endforeach()
-  if(module_sha STREQUAL "" OR find_sha STREQUAL "")
-    file(REMOVE_RECURSE "${tmp}")
-    message(
-      FATAL_ERROR
-      "find_ocx: ${base}/${tag}/SHA256SUMS lacks hashes for ocx.cmake and "
-      "Findocx.cmake - not a find_ocx release?"
-    )
-  endif()
-
-  # Both-or-neither: nothing is renamed until both verified downloads exist.
-  set(names ocx.cmake Findocx.cmake)
-  set(shas "${module_sha}" "${find_sha}")
-  foreach(name sha IN ZIP_LISTS names shas)
-    file(
-      DOWNLOAD "${base}/${tag}/${name}"
-      "${tmp}/${name}"
-      EXPECTED_HASH SHA256=${sha}
-      ${ca_args}
-      TLS_VERIFY ON
-      TIMEOUT 120
-      INACTIVITY_TIMEOUT 30
-      STATUS status
-    )
-    list(GET status 0 status_code)
-    if(NOT status_code EQUAL 0)
-      list(GET status 1 status_msg)
-      file(REMOVE_RECURSE "${tmp}")
-      message(FATAL_ERROR "find_ocx: download of ${base}/${tag}/${name} failed: ${status_msg}")
+    __ocx_ensure(downloaded ${forward})
+    __ocx_check(reason core full "${downloaded}")
+    if(NOT reason STREQUAL "")
+      __ocx_refuse(
+        "the downloaded ocx ${downloaded} was rejected: ${reason}"
+        "report this as a find_ocx bug"
+      )
     endif()
-  endforeach()
-
-  file(READ "${tmp}/ocx.cmake" new_content)
-  set(new_version "unknown")
-  if(new_content MATCHES "__OCX_MODULE_VERSION \"([^\"]+)\"")
-    set(new_version "${CMAKE_MATCH_1}")
+    __ocx_publish("${downloaded}" download "${core}" "${full}")
+    return()
   endif()
-  # No downgrade refusal: an explicit version is the operator's choice
-  # (rollbacks are legitimate); the direction is visible in this line.
-  message(STATUS "find_ocx: ${module_version} -> ${new_version} (${tag})")
 
-  # Replacing the running script is safe: CMake parses the whole listfile
-  # before executing it.
-  file(RENAME "${tmp}/ocx.cmake" "${module_file}")
-  set(findocx "${module_dir}/Findocx.cmake")
-  if(EXISTS "${findocx}")
-    file(RENAME "${tmp}/Findocx.cmake" "${findocx}")
+  get_property(rejected GLOBAL PROPERTY __OCX_REJECTED)
+  if("${rejected}" STREQUAL "")
+    set(what "no usable ocx found, nothing on PATH or in the cache")
   else()
-    message(
-      STATUS
-      "find_ocx: no Findocx.cmake next to this file - skipped "
-      "(ocx.cmake-only vendoring is supported)"
+    set(what "no usable ocx found, rejected:${rejected}\n")
+  endif()
+  if(DEFINED bootstrap AND bootstrap STREQUAL "OFF")
+    set(
+      fix
+      "set OCX_EXECUTABLE or put ocx 0.7.0 or newer on PATH, because OCX_BOOTSTRAP=OFF forbids the download"
+    )
+  else()
+    set(fix "add ocx_bootstrap() to the project, or pass -DOCX_BOOTSTRAP=ON, or set OCX_EXECUTABLE")
+  endif()
+  __ocx_refuse("${what}" "${fix}")
+endfunction()
+
+# --- Commands ---------------------------------------------------------------
+
+function(ocx_bootstrap)
+  cmake_parse_arguments(PARSE_ARGV 0 arg "FORCE" "VERSION;TRIPLE" "")
+  if(NOT "${arg_UNPARSED_ARGUMENTS}" STREQUAL "")
+    __ocx_refuse(
+      "ocx_bootstrap: unexpected arguments: ${arg_UNPARSED_ARGUMENTS}"
+      "use ocx_bootstrap([VERSION <v>] [TRIPLE <t>] [FORCE])"
     )
   endif()
-  file(REMOVE_RECURSE "${tmp}")
+  if(arg_KEYWORDS_MISSING_VALUES)
+    __ocx_refuse(
+      "ocx_bootstrap: missing value for ${arg_KEYWORDS_MISSING_VALUES}"
+      "give the keyword a value"
+    )
+  endif()
+  foreach(keyword VERSION TRIPLE)
+    if(DEFINED arg_${keyword} AND arg_${keyword} STREQUAL "")
+      __ocx_refuse(
+        "ocx_bootstrap: ${keyword} is empty"
+        "a variable passed to ${keyword} is probably unset"
+      )
+    endif()
+  endforeach()
+
+  get_property(resolved GLOBAL PROPERTY __OCX_RESOLVED)
+  if(resolved AND NOT arg_FORCE)
+    get_property(core GLOBAL PROPERTY __OCX_VERSION)
+    get_property(full GLOBAL PROPERTY __OCX_VERSION_FULL)
+    if(
+      DEFINED arg_VERSION
+      AND NOT "${arg_VERSION}" STREQUAL "${core}"
+      AND NOT "${arg_VERSION}" STREQUAL "${full}"
+    )
+      __ocx_refuse(
+        "ocx ${full} is already resolved, not the requested ${arg_VERSION}"
+        "pass FORCE, or ask for ${core}"
+      )
+    endif()
+  else()
+    set(forward ALLOW_DOWNLOAD)
+    foreach(keyword VERSION TRIPLE)
+      if(DEFINED arg_${keyword})
+        list(APPEND forward ${keyword} "${arg_${keyword}}")
+      endif()
+    endforeach()
+    if(arg_FORCE)
+      list(APPEND forward FORCE)
+    endif()
+    __ocx_resolve(${forward})
+  endif()
+
+  get_property(path GLOBAL PROPERTY __OCX_EXECUTABLE)
+  get_property(core GLOBAL PROPERTY __OCX_VERSION)
+  get_property(full GLOBAL PROPERTY __OCX_VERSION_FULL)
+  get_property(source GLOBAL PROPERTY __OCX_SOURCE)
+  set(ocx_EXECUTABLE "${path}" PARENT_SCOPE)
+  set(ocx_VERSION "${core}" PARENT_SCOPE)
+  set(ocx_VERSION_FULL "${full}" PARENT_SCOPE)
+  set(ocx_SOURCE "${source}" PARENT_SCOPE)
 endfunction()
+
+# Later steps add their commands here (ocx_project, ocx_package, ocx_policy).
 
 cmake_policy(POP)
 
-# `cmake -P ocx.cmake` runs the self-update; `include(ocx)` from another
-# script keeps CMAKE_SCRIPT_MODE_FILE pointing at the outer script, so a
-# plain include never triggers it.
-if(CMAKE_SCRIPT_MODE_FILE AND CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
-  ocx_self_update()
-endif()
+# Later steps add the `cmake -P ocx.cmake` self-update here.
