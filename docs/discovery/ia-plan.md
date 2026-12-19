@@ -260,7 +260,7 @@ A record-at-release script is written now with the header `# cast: at-release`. 
 | `site/casts/guides-cross-build__foreign-paths.sh` and its fixture dir | Replaced by `target-root`. |
 | `tests/fixtures/floating_fatal.cmake`, `tests/fixtures/stale_lock/` | Embedded by `configure-errors`; 0.6 fixtures. The `stale_lock` harness case stays. |
 | `tests/reconfigure_check.cmake` | Reconfigure memo is gone; `lazy-vs-eager` embedded it. |
-| `tests/helpers.cmake` lines 190 to 193 (region `nested-opt-out`) | Kept only for the page that embeds it. |
+| `tests/helpers.cmake` region `nested-opt-out` | No page embeds it any more; deleted. |
 | `.agents/research/docs-use-cases.md` | 0.6 survey of alternatives; superseded. |
 
 Not deleted: `site/scripts/make-cast-mirror.py` (reused at release), `.agents/research/casts-pipeline.md`, `docs/discovery/*` (evidence, marked stale above), `CHANGELOG.md`.

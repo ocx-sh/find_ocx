@@ -206,6 +206,11 @@ tasks:
   site:casts:
     desc: Record the docs terminal casts from site/casts/*.sh (real runs, sanitized, gitignored; Linux and macOS)
     dir: site
+    vars:
+      OCX_CANARY: { sh: '"{{.TASK_EXE}}" test:binary BINDING=ocx' }
+    env:
+      # The scripts run the module through this ocx (0.7.0 is not released; the default download refuses until it is).
+      CAST_OCX: '{{.OCX_CANARY}}'
     cmds:
       - ocx exec -g build -g docs -- node scripts/record-casts.mjs
 
