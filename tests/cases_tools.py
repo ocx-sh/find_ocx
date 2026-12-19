@@ -1606,21 +1606,25 @@ def run_form_ninja(t):
     go_version(t, "Ninja")
 
 
-# The platform's other generator: Makefiles where make exists, Visual Studio on Windows, where a missing
-# Visual Studio is a skip, not a pass.
+# The platform's other generator: Makefiles where make exists, a Visual Studio on Windows (the newest the CMake
+# binary and the runner both know), where none is a skip, not a pass.
 @case(needs="warm")
 def run_form_other_generator(t):
-    if WINDOWS:
-        t.fixture("basic")
-        t.mk('ocx_project(dev FILE "${PROJ}")\n')
-        t.conf(generator="Visual Studio 17 2022")
-        if t.rc != 0 and "Visual Studio 17 2022" in t.out and "could not find" in t.out.lower():
-            raise Skip("no Visual Studio 17 2022 on this runner")
-        go_version(t, "Visual Studio 17 2022", "--config", "Debug")
-    else:
+    if not WINDOWS:
         if shutil.which("make") is None:
             raise Skip("no make program on PATH")
         go_version(t, "Unix Makefiles")
+        return
+    t.fixture("basic")
+    t.mk('ocx_project(dev FILE "${PROJ}")\nadd_custom_target(go ALL COMMAND ${dev_RUN} ninja --version VERBATIM)\n')
+    for generator in ("Visual Studio 18 2026", "Visual Studio 17 2022"):
+        t.conf(generator=generator)
+        if t.rc == 0:
+            t.build("--config", "Debug")
+            t.expect(t.brc == 0, f"{generator} build failed: {t.berr[-300:]} {t.bout[-300:]}")
+            t.assert_in(t.bout, "1.13.2")
+            return
+    raise Skip("no Visual Studio generator that this CMake binary and this runner both know: " + " ".join(t.out.split())[-160:])
 
 
 @case(needs="warm")

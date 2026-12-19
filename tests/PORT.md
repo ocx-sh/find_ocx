@@ -204,7 +204,7 @@ The scratch suites of the package commands (96 cases of `cases.sh`), the top-lev
 `surfaces.sh`) and the self-update (44 `t_su_*` cases) run as CTest tests too: `tests/cases_tools.py`,
 `tests/cases_surfaces.py` and `tests/cases_selfupdate.py`, once per CMake binary.
 
-Summary: 193 of 193 ported; 31 skipped on Windows, 2 on macOS, none on Linux (all in the table below);
+Summary: 193 of 193 ported; 30 skipped on Windows, 2 on macOS, none on Linux (all in the table below);
 8 cases added (below). A skip is registered, never a pass.
 
 What the port changed, the same for every case:
@@ -234,15 +234,16 @@ What the port changed, the same for every case:
 
 | Platform | Cases | Reason |
 |---|---|---|
-| Macos | `su_rollback_fails_keeps_old_copies`, `su_rollback_restores_first_file` | the rename shim is an LD_PRELOAD library: Linux only. |
+| Macos | `su_rollback_fails_keeps_old_copies`, `su_rollback_restores_first_file` | the rename shim is an LD_PRELOAD library, so Linux only. |
 | Windows | `su_unwritable_directory` | a directory mode cannot be made read-only for its owner on Windows. |
-| Windows | `calls_get_entries`, `calls_get_policy`, `calls_run_form_only_status`, `calls_targets_status_and_env`, `defaults_environment`, `error_75_no_retry`, `error_env_call`, `error_exit_code_only`, `error_lock_slugs`, `error_not_json`, `error_timeout`, `error_unknown_code_and_slug`, `lock_three_configures`, `package_subdir_policy_run`, `package_targets_lazy`, `root_bad_platform`, `root_edges`, `root_platform`, `status_per_file`, `targets_empty_report`, `targets_isolation`, `targets_tolerant_report`, `surf_prefix_deduplicated`, `surf_provider_digest_join`, `surf_provider_missing_rows` | a shell script cannot stand in for ocx.exe; no portable fake binary exists on Windows. |
+| Windows | `calls_get_entries`, `calls_get_policy`, `calls_run_form_only_status`, `calls_targets_status_and_env`, `defaults_environment`, `error_75_no_retry`, `error_env_call`, `error_exit_code_only`, `error_lock_slugs`, `error_not_json`, `error_timeout`, `error_unknown_code_and_slug`, `lock_three_configures`, `package_subdir_policy_run`, `package_targets_lazy`, `root_bad_platform`, `root_edges`, `root_platform`, `status_per_file`, `targets_empty_report`, `targets_isolation`, `targets_tolerant_report`, `surf_prefix_deduplicated`, `surf_provider_digest_join`, `surf_provider_missing_rows` | a shell script cannot stand in for ocx.exe, and no portable fake binary exists on Windows. |
 | Windows | `surf_try_compile` | no C compiler on the scrubbed PATH of a Windows runner. |
 | Windows | `surf_compiler_makefiles` | the platform has no make program on its PATH. |
-| Windows | `su_rollback_fails_keeps_old_copies`, `su_rollback_restores_first_file` | the rename shim is an LD_PRELOAD library: Linux only. |
+| Windows | `su_rollback_fails_keeps_old_copies`, `su_rollback_restores_first_file` | the rename shim is an LD_PRELOAD library, so Linux only. |
 
-Cases that need a C compiler (`su_rollback_*`, `surf_try_compile`) also skip at run time where none is on `PATH`;
-`su_unwritable_directory` skips when the user is root.
+Four cases skip at run time: `su_rollback_*` and `surf_try_compile` where no C compiler is on `PATH`,
+`su_unwritable_directory` for the superuser, and `run_form_other_generator` on a Windows runner where
+CMake knows none of the Visual Studio generators the runner has.
 
 ## Cases
 
