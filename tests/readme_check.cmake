@@ -83,6 +83,9 @@ execute_process(
   ERROR_VARIABLE err
 )
 if(NOT rc EQUAL 0)
-  message(FATAL_ERROR "readme_check: configuring the README project failed (${rc}):\n${out}\n${err}")
+  message(
+    FATAL_ERROR
+    "readme_check: configuring the README project failed (${rc}):\n${out}\n${err}"
+  )
 endif()
 message(STATUS "readme_check: the README project configures")
