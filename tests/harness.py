@@ -194,7 +194,10 @@ class Fixture:
             threading.Thread(target=srv.serve_forever, daemon=True).start()
         self.http_port = self.plain.server_address[1]
         self.https_port = self.tls.server_address[1]
-        self.url = f"https://127.0.0.1:{self.https_port}"
+        # Schannel (CMake 3.25's curl on Windows) does not match an IP address against the certificate's IP
+        # SAN, so the TLS side is addressed by name there; the server still listens on 127.0.0.1 only.
+        self.host = "localhost" if os.name == "nt" else "127.0.0.1"
+        self.url = f"https://{self.host}:{self.https_port}"
         self.target = host_target()
         self.dirname = f"ocx-{self.target}"
         self.fname = f"{self.dirname}.tar.gz"
@@ -455,16 +458,16 @@ class Fixture:
         elif name == "m-fnsub":
             self.manifest(name, [row("good", filename="sub/x.tar.gz")])
         elif name == "m-userrow":
-            self.manifest(name, [row("good", url=f"https://bob:s3cr3tpw@127.0.0.1:{self.https_port}/good/v0.7.0/{fname}")])
+            self.manifest(name, [row("good", url=f"https://bob:s3cr3tpw@{self.host}:{self.https_port}/good/v0.7.0/{fname}")])
         elif name == "m-userrow2":
-            self.manifest(name, [row("good", url=f"https://bob:hunter/2secret@127.0.0.1:{self.https_port}/good/v0.7.0/{fname}")])
+            self.manifest(name, [row("good", url=f"https://bob:hunter/2secret@{self.host}:{self.https_port}/good/v0.7.0/{fname}")])
         elif name == "m-urlsemi":
             self.manifest(name, [row("good", url=f"{base}/good/v0.7.0/{fname};x")])
         elif name == "m-twotarget":
             # the first row is for another target and points at a 404: only the target match skips it
             self.manifest(name, [row("good", target=other_target(), url=f"{base}/404/v0.7.0/{fname}"), row("good")])
         elif name == "m-httprow":
-            self.manifest(name, [row("good", url=f"http://127.0.0.1:{self.https_port}/good/v0.7.0/{fname}")])
+            self.manifest(name, [row("good", url=f"http://{self.host}:{self.https_port}/good/v0.7.0/{fname}")])
         elif name == "m-old":
             self.manifest(name, [row("good", version="0.6.6", tag="v0.6.6")], latest="0.6.6")
         elif name == "m-schema2":

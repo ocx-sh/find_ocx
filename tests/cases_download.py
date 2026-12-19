@@ -106,7 +106,7 @@ def dl_http_row_url(t):
 
 @case(server=True)
 def dl_userinfo_manifest(t):
-    t.env["OCX_INSTALL_DIST_URL"] = f"https://bob:s3cr3tpw@127.0.0.1:{t.fx.https_port}/m-good.json"
+    t.env["OCX_INSTALL_DIST_URL"] = f"https://bob:s3cr3tpw@{t.fx.host}:{t.fx.https_port}/m-good.json"
     t.configure(f"-DOCX_INSTALL_CA_BUNDLE={t.fx.ca}")
     t.assert_refused(CARRIES)
     t.assert_no_out("s3cr3tpw")
@@ -116,7 +116,7 @@ def dl_userinfo_manifest(t):
 
 @case(server=True)
 def dl_userinfo_mirror(t):
-    mirror(t, f"https://bob:s3cr3tpw@127.0.0.1:{t.fx.https_port}/good")
+    mirror(t, f"https://bob:s3cr3tpw@{t.fx.host}:{t.fx.https_port}/good")
     t.configure(*t.dl("m-good"))
     t.assert_refused(CARRIES)
     t.assert_no_out("s3cr3tpw")
@@ -128,12 +128,12 @@ def dl_userinfo_mirror(t):
 def dl_userinfo_odd_password(t):
     # '/', '?' and '#' in a password move the '@' out of the authority
     for user in ("bob:hunter/2secret", "bob:hunter?2secret", "bob:hunter#2secret"):
-        t.env = {"OCX_INSTALL_DIST_URL": f"https://{user}@127.0.0.1:{t.fx.https_port}/m-good.json"}
+        t.env = {"OCX_INSTALL_DIST_URL": f"https://{user}@{t.fx.host}:{t.fx.https_port}/m-good.json"}
         t.configure(f"-DOCX_INSTALL_CA_BUNDLE={t.fx.ca}")
         t.assert_refused(CARRIES)
         for secret in ("2secret", "hunter", "bob"):
             t.assert_no_out(secret)
-        t.env = {"OCX_INSTALL_MIRROR_URL": f"https://{user}@127.0.0.1:{t.fx.https_port}/good"}
+        t.env = {"OCX_INSTALL_MIRROR_URL": f"https://{user}@{t.fx.host}:{t.fx.https_port}/good"}
         t.configure(*t.dl("m-good"))
         t.assert_refused(CARRIES)
         for secret in ("2secret", "hunter", "bob"):
