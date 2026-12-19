@@ -1314,6 +1314,23 @@ function(__ocx_stage out cache_root key)
   set(${out} "${dir}" PARENT_SCOPE)
 endfunction()
 
+# Sets a staged binary to mode 755, so that it runs whatever mode its source had. Windows has no mode.
+function(__ocx_make_executable file)
+  if(NOT CMAKE_HOST_WIN32)
+    file(
+      CHMOD "${file}"
+      PERMISSIONS
+        OWNER_READ
+        OWNER_WRITE
+        OWNER_EXECUTE
+        GROUP_READ
+        GROUP_EXECUTE
+        WORLD_READ
+        WORLD_EXECUTE
+    )
+  endif()
+endfunction()
+
 # Records where the staged binary came from. Row 5 re-hashes against it.
 # The optional last argument is a JSON fragment of more members, already
 # starting with a comma. The caller guarantees it holds no secret.
@@ -1875,19 +1892,7 @@ function(__ocx_ensure out)
   endif()
   file(RENAME "${extracted}" "${staging}/${exe}")
   file(REMOVE_RECURSE "${staging}/x" "${staging}/dl")
-  if(NOT CMAKE_HOST_WIN32)
-    file(
-      CHMOD "${staging}/${exe}"
-      PERMISSIONS
-        OWNER_READ
-        OWNER_WRITE
-        OWNER_EXECUTE
-        GROUP_READ
-        GROUP_EXECUTE
-        WORLD_READ
-        WORLD_EXECUTE
-    )
-  endif()
+  __ocx_make_executable("${staging}/${exe}")
 
   # 7. The staged binary must run and be the release the manifest named.
   set_property(GLOBAL PROPERTY __OCX_REQUIRE "${core}")
@@ -2103,19 +2108,7 @@ function(__ocx_resolve)
         "check that ${cache_root} is writable"
       )
     endif()
-    if(NOT CMAKE_HOST_WIN32)
-      file(
-        CHMOD "${staging}/${exe}"
-        PERMISSIONS
-          OWNER_READ
-          OWNER_WRITE
-          OWNER_EXECUTE
-          GROUP_READ
-          GROUP_EXECUTE
-          WORLD_READ
-          WORLD_EXECUTE
-      )
-    endif()
+    __ocx_make_executable("${staging}/${exe}")
     file(SHA256 "${staging}/${exe}" actual)
     if(NOT actual STREQUAL binary_sha)
       __ocx_refuse(
@@ -3561,12 +3554,6 @@ function(ocx_dependency_provider)
   message(VERBOSE "find_ocx: ocx_dependency_provider: serves ${bindings}")
 endfunction()
 
-# Removes the staging directory, then refuses.
-function(__ocx_su_refuse stage what fix)
-  file(REMOVE_RECURSE "${stage}")
-  __ocx_refuse("${what}" "${fix}")
-endfunction()
-
 # <core> and <pre> = X.Y.Z and the prerelease suffix of <text>, both empty when it is no such version.
 function(__ocx_su_version core pre text)
   if(text MATCHES "^([0-9]+\\.[0-9]+\\.[0-9]+)(-[^+]*)?(\\+.*)?$")
@@ -3672,7 +3659,7 @@ function(ocx_self_update)
     __ocx_fetch("${api}" "${stage}/latest.json" "the latest release record" CLEAN "${stage}")
     file(SIZE "${stage}/latest.json" api_size)
     if(api_size GREATER 1048576)
-      __ocx_su_refuse(
+      __ocx_fetch_refuse(
         "${stage}"
         "the latest release record is larger than 1 MiB"
         "pass -DOCX_SELF_UPDATE_VERSION=vX.Y.Z"
@@ -3681,7 +3668,7 @@ function(ocx_self_update)
     file(READ "${stage}/latest.json" api_json)
     string(JSON tag ERROR_VARIABLE err GET "${api_json}" tag_name)
     if(err OR NOT tag MATCHES "^v[0-9][A-Za-z0-9._+-]*$")
-      __ocx_su_refuse(
+      __ocx_fetch_refuse(
         "${stage}"
         "the latest release record names no find_ocx release tag"
         "pass -DOCX_SELF_UPDATE_VERSION=vX.Y.Z"
@@ -3709,7 +3696,7 @@ function(ocx_self_update)
     OR sums MATCHES "[^0-9a-zA-Z .*\n]"
     OR NOT sums_hex MATCHES "^(0[1-9a-f]|[1-9a-f][0-9a-f])*$"
   )
-    __ocx_su_refuse(
+    __ocx_fetch_refuse(
       "${stage}"
       "the release SHA256SUMS is not a plain checksum list"
       "use the SHA256SUMS of a find_ocx release"
@@ -3731,7 +3718,7 @@ function(ocx_self_update)
       endif()
     endif()
     if(NOT ok)
-      __ocx_su_refuse(
+      __ocx_fetch_refuse(
         "${stage}"
         "the release SHA256SUMS holds a line that is not '<64 lowercase hex digits> <ocx.cmake or Findocx.cmake>', or repeats one"
         "use the SHA256SUMS of a find_ocx release"
@@ -3739,7 +3726,7 @@ function(ocx_self_update)
     endif()
   endforeach()
   if(sha_ocx.cmake STREQUAL "" OR sha_Findocx.cmake STREQUAL "")
-    __ocx_su_refuse(
+    __ocx_fetch_refuse(
       "${stage}"
       "the release SHA256SUMS lacks a line for ocx.cmake or Findocx.cmake"
       "use the SHA256SUMS of a find_ocx release"
@@ -3764,7 +3751,7 @@ function(ocx_self_update)
     LIMIT_COUNT 1
   )
   if(NOT version_line MATCHES "^set\\(__OCX_MODULE_VERSION \"([^\"]*)\"\\)$")
-    __ocx_su_refuse(
+    __ocx_fetch_refuse(
       "${stage}"
       "the release ocx.cmake states no module version"
       "use a find_ocx release"
@@ -3774,14 +3761,14 @@ function(ocx_self_update)
   __ocx_su_version(new_core new_pre "${new_version}")
   __ocx_su_version(old_core old_pre "${module_version}")
   if(new_core STREQUAL "")
-    __ocx_su_refuse(
+    __ocx_fetch_refuse(
       "${stage}"
       "the release ocx.cmake states the module version '${new_version}', which is not X.Y.Z"
       "use a find_ocx release"
     )
   endif()
   if(NOT "v${new_version}" STREQUAL "${tag}")
-    __ocx_su_refuse(
+    __ocx_fetch_refuse(
       "${stage}"
       "release ${tag} holds module ${new_version}, whose version is not the tag"
       "use a find_ocx release, whose tag equals its module version"
@@ -3798,7 +3785,7 @@ function(ocx_self_update)
           AND old_pre STREQUAL ""
         )
     )
-      __ocx_su_refuse(
+      __ocx_fetch_refuse(
         "${stage}"
         "release ${tag} holds module ${new_version}, lower than the running ${module_version}"
         "pass -DOCX_SELF_UPDATE_VERSION=${tag} to install it anyway"
@@ -3825,7 +3812,7 @@ function(ocx_self_update)
   foreach(name target IN ZIP_LISTS names targets)
     file(COPY_FILE "${target}" "${stage}/old-${name}" RESULT saved)
     if(NOT "${saved}" STREQUAL "0")
-      __ocx_su_refuse(
+      __ocx_fetch_refuse(
         "${stage}"
         "cannot save ${target} before replacing it (${saved})"
         "make the file a readable regular file"
@@ -3845,7 +3832,7 @@ function(ocx_self_update)
         endif()
       endforeach()
       if(restored)
-        __ocx_su_refuse(
+        __ocx_fetch_refuse(
           "${stage}"
           "cannot replace ${target} (${moved}); the old files are back in place"
           "make the directory writable"
