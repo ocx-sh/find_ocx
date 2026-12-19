@@ -8,5 +8,6 @@ useDefault = true
 description = "Repo-local allowlist for gitleaks false positives"
 # The Discord user id in ocx-mirror-generated workflows is a ping target, not a credential.
 regexTarget = "line"
-regexes = ['''OCX_MIRROR_DISCORD_USER_ID: "\d+"''']
+# TKN-4f9a-secret is the fake mirror query token of tests/cases_download.py, which proves it never reaches a log or a file.
+regexes = ['''OCX_MIRROR_DISCORD_USER_ID: "\d+"''', '''TKN-4f9a-secret''']
 paths = []

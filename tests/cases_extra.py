@@ -143,3 +143,13 @@ def dist_snapshot_matches_update_dist(t):
 def module_version_line(t):
     text = Path(REPO / "ocx.cmake").read_text(encoding="utf-8")
     t.expect(re.search(r'(?m)^set\(__OCX_MODULE_VERSION "[^"]*"\)$', text) is not None, "the __OCX_MODULE_VERSION line changed shape")
+
+
+@case(server=True, once=True)
+def diag_tls_probe(t):
+    """Temporary: prints what file(DOWNLOAD) says about the fixture certificate, then fails on purpose."""
+    import subprocess as sp
+    url = t.fx.mf("m-good")
+    t.rc, t.out = t._run([str(t.cfg.cmake), f"-DCA={t.fx.ca}", f"-DURL={url}", f"-DOUT={t.p('cwd')}", "-P", posix(HERE / "projects" / "tls_probe.cmake")])
+    ssl_text = sp.run([t.fx._openssl(), "x509", "-in", t.fx.ca, "-noout", "-text"], capture_output=True, text=True).stdout
+    t.check("diagnosis follows\n" + t.out + "\nOPENSSL x509:\n" + ssl_text[:1800] + "\nopenssl: " + sp.run([t.fx._openssl(), "version"], capture_output=True, text=True).stdout)
