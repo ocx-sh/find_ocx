@@ -1345,7 +1345,7 @@ endfunction()
 # --- Discovery --------------------------------------------------------------
 
 function(__ocx_resolve)
-  cmake_parse_arguments(PARSE_ARGV 0 arg "ALLOW_DOWNLOAD;FORCE" "VERSION;TRIPLE" "")
+  cmake_parse_arguments(PARSE_ARGV 0 arg "ALLOW_DOWNLOAD;FORCE;SOFT" "VERSION;TRIPLE" "")
   if(NOT "${arg_UNPARSED_ARGUMENTS}" STREQUAL "")
     __ocx_refuse(
       "__ocx_resolve: unexpected arguments: ${arg_UNPARSED_ARGUMENTS}"
@@ -1672,7 +1672,29 @@ function(__ocx_resolve)
   else()
     set(fix "add ocx_bootstrap() to the project, or pass -DOCX_BOOTSTRAP=ON, or set OCX_EXECUTABLE")
   endif()
+  # SOFT (Findocx.cmake): nothing found and no download permission is not an error here.
+  if(arg_SOFT)
+    set_property(GLOBAL PROPERTY __OCX_NOT_FOUND "find_ocx: ${what}. Fix: ${fix}.")
+    return()
+  endif()
   __ocx_refuse("${what}" "${fix}")
+endfunction()
+
+# <out> = TRUE when a usable ocx is resolved, else FALSE with the reason in the
+# GLOBAL property __OCX_NOT_FOUND. Rejected explicit instructions (rows 1 to 3) stay fatal, and so
+# does a permitted download that fails: only "found nothing, may not download" is soft.
+function(__ocx_find out)
+  get_property(resolved GLOBAL PROPERTY __OCX_RESOLVED)
+  if(NOT resolved)
+    set_property(GLOBAL PROPERTY __OCX_NOT_FOUND "")
+    __ocx_resolve(SOFT)
+    get_property(resolved GLOBAL PROPERTY __OCX_RESOLVED)
+  endif()
+  if(resolved)
+    set(${out} TRUE PARENT_SCOPE)
+  else()
+    set(${out} FALSE PARENT_SCOPE)
+  endif()
 endfunction()
 
 # --- Commands ---------------------------------------------------------------
