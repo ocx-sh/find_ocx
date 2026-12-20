@@ -1,0 +1,69 @@
+# Seeded once by ocx-sh/conventions; this file belongs to the repo from here on.
+# verify-basic calls it as its `repo` job: the pull-request jobs the template does not run.
+# The template's own `test` job runs `task ci:test` on ubuntu; this file adds the macOS and Windows
+# test legs and the examples. The offline job is gone: the `offline_warm` and `offline_cold_fails` cases of
+# `task test` and the offline example replace it on every leg.
+# A called workflow sees only the secrets it declares: this repository passes none.
+name: basic-repo
+
+on:
+  workflow_call:
+
+permissions: {}
+
+# The CMake bundles pick NMake on Windows (needs a VS dev shell); ninja comes from ocx.toml (group build).
+env:
+  CMAKE_GENERATOR: Ninja
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    # A healthy run takes 7 min on macOS and 17 min on Windows; a stalled one should not hold the pull request for 45.
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup OCX
+        uses: ocx-sh/setup-ocx@25fa771f8572572dc64528db89560de68a163a0e # v1.4.0
+        with:
+          version: "0.6.6"
+          groups: default,test
+      - name: Harness, CMake 3.25 / 3.31 / 4.4 against the ocx canary
+        # Bounds a slow run (7 min healthy on macOS, 17 on Windows). It cannot save the log of a run that lost its runner; the harness starts every command in its own session so that no case can.
+        timeout-minutes: 25
+        run: task test
+
+  # `task test:examples` runs every project of examples/ on CMake 3.25, 3.31 and 4.4 against the canary.
+  # Ubuntu runs it inside `task ci:test` of the template's test job, so the matrix holds the other two systems.
+  # No example filter: a new directory under examples/ that the runner does not list fails the run.
+  examples:
+    name: Examples (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup OCX
+        uses: ocx-sh/setup-ocx@25fa771f8572572dc64528db89560de68a163a0e # v1.4.0
+        with:
+          version: "0.6.6"
+          groups: default,test
+      - name: Examples, CMake 3.25 / 3.31 / 4.4 against the ocx canary
+        run: task test:examples

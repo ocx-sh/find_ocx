@@ -1,0 +1,20 @@
+[metadata]
+lock_version = 4
+declaration_hash_version = 1
+declaration_hash = "sha256:082ba30be386d2c78a0bd5674df15c8c88f7bb8f1dfc18c4c501e17c77e3936a"
+generated_by = "ocx 0.7.0"
+generated_at = "2026-12-19T12:28:56Z"
+
+[[tool]]
+name = "Foo"
+group = "default"
+repository = "ocx.sh/ninja-build/ninja"
+declared = "ocx.sh/ninja-build/ninja:latest"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:64fc589907eef6d5bd36ecfd88b4c8760442118de6812f6a7c215597f6554d7b"
+"darwin/arm64" = "sha256:64fc589907eef6d5bd36ecfd88b4c8760442118de6812f6a7c215597f6554d7b"
+"linux/amd64+libc.glibc" = "sha256:e2ce13b31b82bc8549c97dc762e995142ccaf9d0b282332ca2b7d964e009e4fe"
+"linux/arm64+libc.glibc" = "sha256:4f33f2d01b9d75facde7638eda4108825e339077816dc1df4318e7e34c798ab2"
+"windows/amd64" = "sha256:b20908d5cbdf0ffbef243b1a049555aeb30337546a42ff79a9d416e2e140f9da"
+"windows/arm64" = "sha256:2fd6686154f53bc2f66e4ea29ef58d877a7a5cfaa7ec3837054cc68eb6430c2c"

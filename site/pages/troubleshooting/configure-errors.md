@@ -1,145 +1,86 @@
+---
+title: Configure errors
+description: Every refusal of find_ocx at configure time, keyed by the message text, with its cause and the fix it names.
+---
 <!-- doc_type: troubleshooting -->
-<!-- description: Fixes for a configure that fails on a stale lock, floating tag, nested launcher or BINS name. -->
-# Fix a failing configure
 
-Each entry below starts with the message you see, then names the cause and the fix.
-A failing `ocx` call reports its exit status and ends with a `hint:` line.
-[Exit codes](exit-codes.md) maps every status to a cause.
-For a duplicate `NAME` or a second copy of the module, see [Fix a module conflict](module-conflicts.md).
+A refusal of the module reads `find_ocx: <what>. Fix: <one action>.` and stops the configure.
+CMake wraps long lines, so a message may span several lines on your screen.
+Each entry below groups the messages of one area.
+Find the text you see in the first column of its table.
+A failing ocx call is covered in [Exit codes](exit-codes.md), and a refused download in [Download errors](download-errors.md).
 
-## Error: the lock check fails {#stale-lock}
+## Error: no usable ocx is found or a source is rejected {#finding-ocx}
 
-```log
-find_ocx: checking <dir>/ocx.toml against its lockfile failed (exit 65): ocx --project <dir>/ocx.toml lock --check
-ocx.lock does not match ocx.toml; run `ocx lock` to update it
-hint: run 'ocx lock' next to <dir>/ocx.toml and commit the updated ocx.lock
-```
+This issue occurs when the discovery of ocx finds no binary that passes the handshake, or when a source you set fails it.
+The [discovery order](../guides/get-ocx.md#order) says which source is read first.
 
-This issue occurs when `ocx.toml` changed after `ocx.lock` was written, and the exit code is 65.
-`ocx_project` runs `ocx lock --check` on every configure, which is an offline staleness gate:
+| Message (`<what>`) | Cause | Fix |
+|---|---|---|
+| `no usable ocx found, nothing on PATH or in the cache` | No source passes and no download is permitted. | `add ocx_bootstrap() to the project, or pass -DOCX_BOOTSTRAP=ON, or set OCX_EXECUTABLE` |
+| `no usable ocx found, rejected:` followed by `- <path>: <reason>` lines | A `PATH` or cache candidate failed. The reason says why, such as `not ocx JSON`, `ocx <version> is below 0.7.0` or `contract <key> is <got>, find_ocx needs <want>`. | The same fix, or put an ocx 0.7.0 or newer on `PATH`. |
+| `no usable ocx found ...` under `OCX_BOOTSTRAP=OFF` | The download is forbidden. | `set OCX_EXECUTABLE or put ocx 0.7.0 or newer on PATH, because OCX_BOOTSTRAP=OFF forbids the download` |
+| `OCX_EXECUTABLE=<path> was rejected: <reason>` | The explicit path fails and has no fallback. A cached `-D` value from an earlier tree is the usual cause. | `point OCX_EXECUTABLE at a working ocx 0.7.0 or newer, or drop it (cmake -UOCX_EXECUTABLE clears a cached value, unset OCX_EXECUTABLE the environment's)` |
+| `OCX_BINARY_PIN=<path> was rejected: <reason>. The pin is inherited from an outer ocx` | The configure runs under an ocx that exports its own binary, and that binary fails. | `pass -DOCX_EXECUTABLE=<ocx>, which outranks the pin, or run unset OCX_BINARY_PIN` |
+| `OCX_INSTALL_BINARY=<path> was rejected: <reason>` or `... is a .bat script, not a binary` | The binary fails the handshake or is a `.bat` or `.cmd` file. | `pass an ocx 0.7.0 or newer`, or `point it at the ocx executable` |
+| `OCX_INSTALL_BINARY and OCX_INSTALL_BINARY_SHA256 must be set together` | One of the pair is missing. | `set both, or neither` |
+| `sha256 of <path> is <actual>, not the <given> given` | The hash does not match the file. | `pass the sha256 of the file you trust` |
+| `the requested version '<v>' is not a version` | `OCX_INSTALL_VERSION` is no `X.Y.Z`, `latest` or `latest_next`. | `use X.Y.Z, latest or latest_next` |
+| `OCX_BOOTSTRAP is '<v>', which is neither ON nor OFF` | Any other value. | `set OCX_BOOTSTRAP to ON or OFF, or unset it` |
 
-<!-- snippet: tests/fixtures/stale_lock/CMakeLists.txt#stale-lock -->
+## Error: the lock, the project file or an ocx call is refused {#lock-and-project}
 
-Run `ocx lock` next to `ocx.toml`, review the diff and commit `ocx.lock`.
+This issue occurs when the lock is stale or missing, when a group or tool is unknown, or when an ocx call fails.
+The module checks the lock before it uses it.
+The recordings of [Add or change a pinned tool](../guides/add-a-tool.md#refresh-lock) show the stale lock and its repair.
 
-**A missing or unusable lock** gives exit 78 and these lines:
+| Message (`<what>`) | Cause | Fix |
+|---|---|---|
+| `the lock beside <file> is stale: ocx.toml changed after it was locked` | `ocx.toml` changed after `ocx.lock`. | `run: ocx --project <dir> lock` |
+| `<file> has no usable ocx.lock` | No lock sits beside the file, or ocx cannot use it. | `run: ocx --project <dir> lock` |
+| `there is no project file at <path>` | `FILE` or the default `ocx.toml` does not exist. | `create it, or pass FILE <ocx.toml or its directory>` |
+| `group '<g>' is not in <file>; the known groups are: <list>` | `GROUPS` names a group the project lacks. | `name one of the known groups in GROUPS, or add the group to ocx.toml` |
+| `tool '<t>' is no binding of group <g> in <file>; the known bindings are: <list>` | `TOOLS` names a tool that no selected group binds. A tool of another group gives the same text. | `name a binding in TOOLS, or add the tool to ocx.toml` |
+| `ocx printed no status report` or `ocx printed no EnvVars report` | A root flag in `OCX_ARGS`, such as `--quiet`, silenced the report. | `run the same ocx command by hand and check its output, and drop any root flag in OCX_ARGS that silences it, such as --quiet` |
+| `ocx <word> exited <code> (<detail>): <message>` | An ocx call failed. The message is ocx's own text. | Per code, see [Exit codes](exit-codes.md). |
+| `ocx <word> did not finish: <rc> (limit <n> s)` | The call passed its limit of 120 s for `status` or 1800 s for `env`. | `run the configure again, or run the same ocx command by hand to see where it stops` |
+| `<what> contains a semicolon: <value>`, or a generator expression | The prefix is a CMake list, so a `;` splits it and `$<` is evaluated. | `use a value without ';', the command prefix is a CMake list` |
+| `ocx_project: the argument after <word> is empty`, or the name is empty | A variable passed to the call is unset. | `set the variable that holds it before the call, or drop that argument` |
 
-```log
-find_ocx: checking <dir>/ocx.toml against its lockfile failed (exit 78): ocx --project <dir>/ocx.toml lock --check
-ocx.lock not found at <dir>/ocx.lock; run `ocx lock` to create it
-hint: no ocx.lock next to <dir>/ocx.toml, a version 2 lock, or unusable config - run 'ocx lock' and commit it, or read the message above
-```
+## Error: a call, a package or a target is refused {#packages-and-targets}
 
-The first case is `ocx.toml` with no `ocx.lock` beside it.
-A lock file of format version 2 gives the same exit code and a different second line:
+This issue occurs when a command gets wrong arguments, when a package has no content at configure, or when two targets collide.
+The same text with `ocx_package` in place of `ocx_project` applies to a package call.
 
-```log
-<dir>/ocx.lock: unsupported ocx.lock version 2; regenerate with `ocx lock`
-```
+| Message (`<what>`) | Cause | Fix |
+|---|---|---|
+| `ocx_project: expected exactly one name before the keywords, got: <words>` | The name is missing, is a keyword, or a 0.4 form such as `NAME` or `BINS` was used. | `use ocx_project(<name> [FILE f] [GROUPS g...] [TOOLS t...] [TARGETS] [LAZY_MODE m] [EXEC_OPTIONS o...])`, see [Move from 0.4 to 0.5](../guides/migrate-0-5.md) |
+| `ocx_package: expected exactly one name before the keywords, got: <words>` | The same for packages. | `use ocx_package(<name> PACKAGES <id>... [TOOLS t...] [TARGETS] [ROOT] [PLATFORM p] [LAZY_MODE m] [EXEC_OPTIONS o...])` |
+| `ocx_project: '<name>' is not a usable name` | The name has other characters, or it is `ocx`. | `use letters, digits and '_', and not 'ocx', which the bootstrap owns` |
+| `ocx_package(<name>): PACKAGES is missing` | No identifier follows, or one starts with `-`. | `list at least one package identifier after PACKAGES` |
+| `<command>: missing value for <keyword>` | A keyword has no value. | `give each keyword a value` |
+| `ocx_package(<name>): PLATFORM has no use without ROOT` | Foreign content is not runnable. | `add ROOT, or drop PLATFORM` |
+| `ocx_package(<name>): TOOLS filters targets, and there are none` | `TOOLS` without `TARGETS`. | `add TARGETS, or drop TOOLS` |
+| `<name>: the package is deferred, its PATH row <path> does not exist yet` | A lazy choice left the package uninstalled, and `ROOT` or a prefix needs it. | `pass LAZY_MODE never on this call, or set the package's own lazy mode to never, so that ocx installs the package` |
+| `tool '<t>' of <name> was not found in the reported PATH rows; the reported tools are: <list>` | `TOOLS` with `TARGETS` names an executable that ocx did not report. | `name a tool ocx reports in TOOLS, or drop TOOLS` |
+| `tool '<t>' cannot be a target name` | The executable name holds characters that a target name cannot hold. | `leave it out of TOOLS and run it through <name>_RUN` |
+| `target <name>::<tool> is already bound to <a>, and this call found <b>` | A second call with the same `<name>` found another file. | `use a distinct <name> for each project or package set` |
+| `no command prefix named '<name>'` | `ocx_get_run` names a prefix that no call set. | `call ocx_project(<name> ...) or ocx_package(<name> ...) first` |
+| `ocx_project: TARGETS needs a project, there are no targets under cmake -P` or `ocx_package(<name>): TARGETS and ROOT need a project, they have no meaning under cmake -P` | `TARGETS` or `ROOT` in a script: the first message is for a project, the second for a package. | `drop them and run tools through <name>_RUN` |
+| `... was removed ...` or `the CMake variable <name> is no longer read` | A keyword, a variable or a result of 0.4 that 0.5 dropped. | The fix of the message, quoted in [Removed names](removed-names.md). |
 
-A lock file in a format that the configure's `ocx` does not know is rejected the same way.
+## Error: an include-file command or a second copy is refused {#include-file}
 
-Run `ocx lock` with the binary that the configure uses, then commit `ocx.lock`.
-[Two entry points](../concepts/entry-points.md#which-binary) lists which binary that is.
-On a machine with no `ocx`, [write the first lock with the downloaded CLI](../guides/add-a-tool.md#bootstrapped-lock).
+This issue occurs when `ocx_toolchain` or `ocx_dependency_provider` runs where it may not, when the provider order is wrong, or when two copies of the module meet.
+The commands before `project()` are described in [Provide tools and packages before project()](../guides/toolchain-include.md).
 
-## Error: a floating tag stops the configure {#floating-tag}
-
-```log
-find_ocx: ocx_package DRIFTY: 'ocx.sh/jqlang/jq:latest' is floating and no index snapshot is in effect - resolution is not reproducible
-fix (pick one): commit a snapshot ('ocx --index .ocx index update ocx.sh/jqlang/jq:latest' next to your CMakeLists, or set OCX_INDEX); pin the image index digest with @sha256:; or accept drift explicitly with -DOCX_ALLOW_FLOATING=ON
-```
-
-This issue occurs when a package uses a floating tag such as `:latest`, and neither an index snapshot nor a digest fixes it:
-
-<!-- snippet: tests/fixtures/floating_fatal.cmake#floating -->
-
-find_ocx is [reproducible first](../concepts/reproducible-first.md), so it refuses to resolve the tag live.
-Pick one fix:
-
-- Commit an index snapshot. Run `ocx --index .ocx index update ocx.sh/jqlang/jq:latest` in the directory that holds `CMakeLists.txt`, then commit `.ocx`.
-- Pin the image index digest. Use `PACKAGE ocx.sh/jqlang/jq:latest@sha256:<index digest>`, and read the digest with `ocx package inspect ocx.sh/jqlang/jq:latest`.
-- Accept drift for one run. Configure with `-DOCX_ALLOW_FLOATING=ON`. A `PULL` call then logs how to pin the tag, and a lazy call only warns that the tag can drift.
-
-[Pin and freeze tag resolution](../guides/pin-and-freeze.md) walks through the first two.
-A call that still passes the removed `PINS` keyword stops with `PINS was removed`.
-Use the second fix, and [Move from 0.3 to 0.4](../guides/migrate-04.md#pins) shows the before and after.
-If the call stops earlier with `NAME and PACKAGE are required`, add `NAME`.
-A one-line `ocx_package(PACKAGE ...)` copied from an article often lacks it.
-
-## Error: a nested configure fails with the exit-81 refresh hint {#nested-configure}
-
-```log
-find_ocx: installing ocx.sh/kitware/cmake:3.31 failed (exit 81): ocx --index <outer index> --frozen --format json package install ocx.sh/kitware/cmake:3.31
-failed to install package: ocx.sh/kitware/cmake:3.31 — frozen mode refused to resolve unpinned reference 'ocx.sh/kitware/cmake:3.31'; run `ocx index update` or pin a digest
-hint: package not in the committed index snapshot - refresh it with 'ocx --index <outer index> index update ocx.sh/kitware/cmake:3.31'
-```
-
-This issue occurs when a find_ocx configure runs inside an ocx launcher, such as an `ExternalProject`, `ctest --build-and-test` or a superbuild.
-With ocx 0.6.5 and earlier, a launcher with an index or frozen mode exports `OCX_FROZEN` and `OCX_INDEX` into child processes.
-That covers `ocx package exec --frozen` and every `OCX_<NAME>_RUN` list of an `ocx_package` that has an index snapshot.
-The inner configure stores those values as if you had set them, but the outer index does not list the inner packages.
-A launcher without an index or frozen mode, such as `ocx exec` for a project, exports neither variable.
-
-The error does not occur with ocx 0.6.6, which passes root flags in `__OCX_ENV_STATE`, because find_ocx removes it.
-With ocx 0.6.5 and earlier, pass both variables empty to the nested configure.
-An empty `OCX_INDEX` drops the inherited value without hiding a snapshot that the inner project commits itself.
-The repository's own test harness does this for every fixture it configures:
-
-<!-- snippet: tests/helpers.cmake#nested-opt-out -->
-
-On a command line, append the same two options:
-
-<!-- doc-norun: fragment, the options go on the command line of the nested configure -->
-
-```bash-norun
-cmake -DOCX_FROZEN= -DOCX_INDEX= ...
-```
-
-<!-- /doc-norun -->
-
-## Error: a BINS name does not resolve {#bins}
-
-```log
-find_ocx: ocx_project TOOLS (<dir>/ocx.toml): BINS jqq: not a declared binary or entrypoint
-declared: jq
-hint: BINS names are executable names, check the spelling
-```
-
-This issue occurs when `BINS` lists a name that the package or the selected groups do not expose.
-The message names the unknown entry and lists the names that are declared.
-`ocx_package` prints the same message with its package reference in place of the `ocx.toml` path.
-
-A name that exists only in a group that you did not select gets a different message:
-
-```log
-find_ocx: ocx_project TOOLS (<dir>/ocx.toml): BINS shellcheck: declared only in a group that was not requested
-hint: add the group to GROUPS (the [tools] table is the group 'default'), e.g.  GROUPS default <group>
-```
-
-Two causes cover most cases:
-
-- The name is misspelled. Compare it with the names that the package exposes.
-- The tool lives in a group other than the default one. `ocx_project` selects only the default group unless `GROUPS` lists more, so `GROUPS lint` alone also drops the top-level tools.
-
-Name the default group next to the others:
-
-<!-- doc-norun: fragment, it needs a lint group in ocx.toml -->
-
-```cmake-norun
-ocx_project(NAME TOOLS GROUPS default lint BINS jq shellcheck)
-```
-
-<!-- /doc-norun -->
-
-find_ocx checks `BINS` against the packages for this reason.
-Without the check, a copy of the tool on the host `PATH` would hide the mistake and the build would pass on your machine only.
-
-Two cases skip the check and print a status line instead:
-
-```log
-find_ocx: <what>: BINS not validated (OCX_OFFLINE and the package is not in the local store)
-find_ocx: <what>: BINS <names> not validated (the package does not declare all of its binaries)
-```
-
-A skipped check means a wrong name fails later, when a build step runs the tool.
+| Message (`<what>`) | Cause | Fix |
+|---|---|---|
+| `<command>() was called outside the first project() call, where only a top-level include file runs` | The call sits in `CMakeLists.txt` or a subdirectory. | `call it in a file listed in CMAKE_PROJECT_TOP_LEVEL_INCLUDES (a preset's cacheVariables or -D), not in a CMakeLists.txt` |
+| `<command>() ran inside a try_compile project` | The include file is on `CMAKE_TRY_COMPILE_PLATFORM_VARIABLES`. | `remove CMAKE_PROJECT_TOP_LEVEL_INCLUDES from CMAKE_TRY_COMPILE_PLATFORM_VARIABLES` |
+| `<command>() needs a project, it has no meaning under cmake -P` | A script called the command. | `call it in a top-level include file that CMAKE_PROJECT_TOP_LEVEL_INCLUDES lists, in a configure` |
+| `<command>: GROUPS is missing` | The groups are required. | `name the groups of the project file to use, for example <command>(GROUPS default)` |
+| `ocx_toolchain() was already called in this configure`, and the same for ocx_dependency_provider | A second call. | `call it once, with every group in GROUPS` |
+| `ocx_provide_dependency() has no groups to serve` | Your provider calls it before `ocx_dependency_provider`. | `call ocx_dependency_provider(GROUPS <group>...) first, in the top-level include file` |
+| `find_package(<X>): ocx reported no PATH or CMAKE_PREFIX_PATH row for the binding <X>` | The package of the binding has no such row. | `give the package of <X> such a row, or leave its group out of GROUPS so that CMake searches for <X> itself` |
+| `two copies of ocx.cmake with different versions are loaded: <v1> from <file1> and <v2> from <file2>`, then `Fix: vendor one copy and point CMAKE_MODULE_PATH at it` | Another vendored copy at another path has another version. | Keep one copy of the two files, and point `CMAKE_MODULE_PATH` at it. |

@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isGenerated as generated } from './port-docs.mjs';
 
 const SITE = fileURLToPath(new URL('../', import.meta.url));
-const CHECKS = '../.claude/rules/docs-quality/checks';
+const CHECKS = '../.claude/skills/docs-quality-reference/checks';
 const EXPANDED = '.docs-check';
 const BASELINE = join(SITE, 'docs-baseline.json');
 // The checks are standard library only and need 3.11; `uv` (ocx.toml) finds or fetches one.

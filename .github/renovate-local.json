@@ -1,0 +1,13 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": ["Repo-local Renovate rules, merged after the ocx-sh/conventions preset. Ecosystem norms (npm, docker, actions, cargo, python) live in conventions; put only repo-specific rules here."],
+  "packageRules": [
+    {
+      "description": "Theme and deploy action move together: the action aborts when its Pagefind differs from the theme's",
+      "matchPackageNames": ["@ocx-sh/theme", "ocx-sh/website/.github/actions/deploy"],
+      "groupName": "ocx-theme",
+      "semanticCommitType": "build",
+      "semanticCommitScope": "site"
+    }
+  ]
+}

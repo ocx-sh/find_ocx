@@ -1,5 +1,5 @@
 // markdownlint for the expanded site pages (scripts/docs-gate.mjs). The docs-quality set's own config
-// (.claude/rules/docs-quality/checks/markdownlint.jsonc) with the fence languages this site uses (all highlighted, see fence-langs.mjs: no text or console); the site renders HTML
+// (.claude/skills/docs-quality-reference/checks/markdownlint.jsonc) with the fence languages this site uses (all highlighted, see fence-langs.mjs: no text or console); the site renders HTML
 // and MDX components itself and writes one sentence per line, so MD013 and MD033 are off.
 {
   "default": true,

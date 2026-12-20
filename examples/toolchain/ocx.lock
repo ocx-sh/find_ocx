@@ -1,0 +1,34 @@
+[metadata]
+lock_version = 4
+declaration_hash_version = 1
+declaration_hash = "sha256:d20a33864c502d99efe8cb6b533e1cfe64744beb5655f7a9473be263e9c64e94"
+generated_by = "ocx 0.7.0"
+generated_at = "2026-12-19T16:26:59Z"
+
+[[tool]]
+name = "Python3"
+group = "deps"
+repository = "ocx.sh/astral-sh/python-build-standalone"
+declared = "ocx.sh/astral-sh/python-build-standalone:slim-3.14.9"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:9223b59515c7c61458690131df162730704ce5a4dd0d1ad2736a699239ff6fe7"
+"darwin/arm64" = "sha256:a19bf155c1f9d68831dd77b5b47e1fd33866371ee0e544fc68626abda28c2209"
+"linux/amd64+libc.glibc" = "sha256:2d84e18f023c2f61f89a17a11ebc2e344940bf1ebdf882f10ddcf7864c450e4f"
+"linux/amd64+libc.musl" = "sha256:59e2fe4abb1aad6092f3c78859a77fb60b24c8d0c13d4ed7601d801dc726565f"
+"linux/arm64+libc.glibc" = "sha256:48450502a001fe145c9c867ee4f652c35b07c24f25a6ea47d43f03f4af58fad7"
+"linux/arm64+libc.musl" = "sha256:48bfc857291ad0e0c07b2ea6cf177e76ec1109ac48663bf5c3464c0fc3d2735b"
+"windows/amd64" = "sha256:1b77c8e5a04f55e9838caaab4d271ff1a8408bc901b86255ccfe23ebfea8d958"
+
+[[tool]]
+name = "jq"
+group = "toolchain"
+repository = "ocx.sh/jqlang/jq"
+declared = "ocx.sh/jqlang/jq:latest"
+
+[tool.platforms]
+"darwin/amd64" = "sha256:f750c91d28769d12298ba9a4c10340152fcbdd48c48102bf275c21d736cc72a2"
+"darwin/arm64" = "sha256:c5cf10597aacad9b7925f937c966ec72145ea6a40f7f7ef4cac11f90c43130b1"
+"linux/amd64" = "sha256:913ff41f5e643a73c17a2e560e349d8eea255f50b293156e58da15b957baacae"
+"linux/arm64" = "sha256:81b771e5c4e9b70cfeb19c825ca2b00a5078c238e7d3175eee9d772cedda006b"
+"windows/amd64" = "sha256:bab93861d95a25d33163cc9499cb17bb109028d6537ca55b8427af21c1fdc989"

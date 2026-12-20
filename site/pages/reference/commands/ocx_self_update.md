@@ -1,7 +1,13 @@
 ---
 title: ocx_self_update
-description: "Replaces the vendored ocx.cmake and a sibling Findocx.cmake with a released find_ocx version."
+description: "Replaces ocx.cmake and the Findocx.cmake beside it with a released find_ocx version, after a sha256 check."
 ---
 <!-- doc_type: reference -->
 
 <!-- cmake: command ocx_self_update -->
+
+<!-- cmake: section How the update runs -->
+
+<!-- cmake: section Trust in the update -->
+
+All commands are listed in the [command reference](../commands.md).

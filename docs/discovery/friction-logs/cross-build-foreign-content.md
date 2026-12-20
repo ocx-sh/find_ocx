@@ -97,11 +97,11 @@ $ python3 -I pg.py https://ocx.sh/integrations/cmake/reference/commands/ | grep 
 $ mkdir -p dl && cd dl && gh release download v0.3.0 -R ocx-sh/find_ocx && ls -la && sha256sum -c SHA256SUMS; cp Findocx.cmake ocx.cmake ../proj/cmake/
 ```
 total 100
-drwxr-xr-x 2 mherwig mherwig   100 Oct 10 18:44 .
-drwxr-xr-x 5 mherwig mherwig   140 Oct 10 18:44 ..
--rw-r--r-- 1 mherwig mherwig  2891 Oct 10 18:44 Findocx.cmake
--rw-r--r-- 1 mherwig mherwig 90806 Oct 10 18:44 ocx.cmake
--rw-r--r-- 1 mherwig mherwig   156 Oct 10 18:44 SHA256SUMS
+drwxr-xr-x 2 <user> <user>   100 Oct 10 18:44 .
+drwxr-xr-x 5 <user> <user>   140 Oct 10 18:44 ..
+-rw-r--r-- 1 <user> <user>  2891 Oct 10 18:44 Findocx.cmake
+-rw-r--r-- 1 <user> <user> 90806 Oct 10 18:44 ocx.cmake
+-rw-r--r-- 1 <user> <user>   156 Oct 10 18:44 SHA256SUMS
 Findocx.cmake: OK
 ocx.cmake: OK
 ```
@@ -110,20 +110,20 @@ ocx.cmake: OK
 
 $ which ocx; ocx --version; ocx exec -- cmake --version 2>&1 | head -3
 ```
-/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx
+<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx
 error: unexpected argument '--version' found
 
 Usage: ocx [OPTIONS] [COMMAND]
 
 For more information, try '--help'.
-error: no ocx.toml found in /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-cross-build-foreign-content or any parent; run `ocx init` to create one
+error: no ocx.toml found in <scratch>/friction-cross-build-foreign-content or any parent; run `ocx init` to create one
 ```
 
 $ ocx version; ocx package exec ocx.sh/kitware/cmake:4 -- cmake --version 2>&1 | head -3
 ```
 0.6.5
 Package 'ocx.sh/kitware/cmake:4' not found locally, pulling.
-Downloading layer sha256:61c5ceac1af3 to /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-cross-build-foreign-content/ocxhome/temp/5d1c38a94867e65acad24f47e861cc47
+Downloading layer sha256:61c5ceac1af3 to <scratch>/friction-cross-build-foreign-content/ocxhome/temp/5d1c38a94867e65acad24f47e861cc47
 cmake version 4.4.4
 ```
 
@@ -160,7 +160,7 @@ $ sed -i 's/ BINS jq//' proj/CMakeLists.txt
 
 $ ocx package exec ocx.sh/kitware/cmake:4 -- cmake -S proj -B proj/build
 ```
--- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+-- find_ocx: using ocx from PATH (<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
 CMake Error at cmake/ocx.cmake:1095 (message):
   find_ocx: ocx_package jq: 'ocx.sh/jqlang/jq:latest' is floating and no
   index snapshot is in effect - resolution is not reproducible
@@ -245,10 +245,10 @@ endforeach()
 
 $ ocx package exec ocx.sh/kitware/cmake:4 -- cmake -S proj -B proj/build
 ```
--- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
--- paths: /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content
+-- find_ocx: using ocx from PATH (<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+-- paths: <scratch>/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content
 -- no RUN var
--- exists(/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content) = 
+-- exists(<scratch>/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content) = 
 --   yes
 -- Configuring done (1.8s)
 CMake Warning:
@@ -268,7 +268,7 @@ CMake Warning:
   Value of __OCX_R_JQ_ARM_GUARD contained a newline; truncating
 
 
--- Build files have been written to: /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-cross-build-foreign-content/proj/build
+-- Build files have been written to: <scratch>/friction-cross-build-foreign-content/proj/build
 ```
 
 (Success criterion met for ocx_package: PATHS printed, exists, no RUN var. The two newline warnings are unexplained. Inspecting the cache and the content.)
@@ -278,10 +278,10 @@ $ grep -i "OCX_JQ_ARM" proj/build/CMakeCache.txt; P=$(grep "^OCX_JQ_ARM_PATHS" p
 OCX_JQ_ARM_CONTENT:INTERNAL={
 # WARNING: Value of OCX_JQ_ARM_CONTENT contained a newline and
 OCX_JQ_ARM_ENV_KEYS:INTERNAL=
-OCX_JQ_ARM_PATHS:INTERNAL=/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content
-/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content
-/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content/jq
-/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content/bin/jq: cannot open `/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content/bin/jq' (No such file or directory)
+OCX_JQ_ARM_PATHS:INTERNAL=<scratch>/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content
+<scratch>/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content
+<scratch>/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content/jq
+<scratch>/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content/bin/jq: cannot open `<scratch>/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content/bin/jq' (No such file or directory)
 ```
 
 $ file ocxhome/packages/ocx.sh/sha256/81/*/content/jq; sed -n "/OCX_JQ_ARM_CONTENT/,+4p" proj/build/CMakeCache.txt; OCX_HOME=$PWD/ocxhome ocx package info ocx.sh/jqlang/jq:latest -p linux/arm64 2>&1 | head -20
@@ -317,8 +317,8 @@ message(STATUS "toolchain: CMAKE_FIND_ROOT_PATH=${CMAKE_FIND_ROOT_PATH}")
 
 $ ocx package exec ocx.sh/kitware/cmake:4 -- cmake -S proj2 -B proj2/build -DCMAKE_TOOLCHAIN_FILE=$PWD/proj2/toolchain.cmake 2>&1 | cut -c1-250
 ```
--- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
--- toolchain: CMAKE_FIND_ROOT_PATH=/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content
+-- find_ocx: using ocx from PATH (<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+-- toolchain: CMAKE_FIND_ROOT_PATH=<scratch>/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content
 CMake Error at cmake/ocx.cmake:571 (message):
   find_ocx: duplicate ocx_package NAME 'SYSROOT'
 Call Stack (most recent call first):
@@ -350,11 +350,11 @@ endif()
 $ ocx package exec ocx.sh/kitware/cmake:4 ocx.sh/ninja-build/ninja -- cmake -G Ninja -S proj2 -B proj2/build -DCMAKE_TOOLCHAIN_FILE=$PWD/proj2/toolchain.cmake 2>&1 | cut -c1-250
 ```
 Package 'ocx.sh/ninja-build/ninja' not found locally, pulling.
-Downloading layer sha256:a6a29ca649b7 to /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-cross-build-foreign-content/ocxhome/temp/da01f22ae7d8a48c31525f16bdf9810a
--- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
--- toolchain: CMAKE_FIND_ROOT_PATH=/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content
--- toolchain: CMAKE_FIND_ROOT_PATH=/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content
--- root path: /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content
+Downloading layer sha256:a6a29ca649b7 to <scratch>/friction-cross-build-foreign-content/ocxhome/temp/da01f22ae7d8a48c31525f16bdf9810a
+-- find_ocx: using ocx from PATH (<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+-- toolchain: CMAKE_FIND_ROOT_PATH=<scratch>/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content
+-- toolchain: CMAKE_FIND_ROOT_PATH=<scratch>/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content
+-- root path: <scratch>/friction-cross-build-foreign-content/ocxhome/packages/ocx.sh/sha256/81/b771e5c4e9b70cfeb19c825ca2b00a/content
 -- Configuring done (0.1s)
 CMake Warning:
   Value of OCX_SYSROOT_CONTENT contained a newline; truncating
@@ -373,19 +373,19 @@ CMake Warning:
   Value of __OCX_R_SYSROOT_GUARD contained a newline; truncating
 
 
--- Build files have been written to: /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-cross-build-foreign-content/proj2/build
+-- Build files have been written to: <scratch>/friction-cross-build-foreign-content/proj2/build
 ```
 
 (Works with the guard; toolchain message printed twice.) Now the ocx_project variant.
 
 $ cd proj3 && ocx init 2>&1 | tail -3; cat ocx.toml; ocx add ocx.sh/jqlang/jq:latest 2>&1 | tail -3; ocx lock 2>&1 | tail -3; ls
 ```
-created /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-cross-build-foreign-content/proj3/ocx.toml
+created <scratch>/friction-cross-build-foreign-content/proj3/ocx.toml
 #:schema https://ocx.sh/schemas/project/v1.json
 # OCX project toolchain — managed by `ocx add` / `ocx remove`
 
 [tools]
-Downloading layer sha256:88ad916b0507 to /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-cross-build-foreign-content/ocxhome/temp/9c13e7a59201751a36e83176bff4a013
+Downloading layer sha256:88ad916b0507 to <scratch>/friction-cross-build-foreign-content/ocxhome/temp/9c13e7a59201751a36e83176bff4a013
 Binding  Group    Digest                                                                 
 jq       default  sha256:913ff41f5e643a73c17a2e560e349d8eea255f50b293156e58da15b957baacae
 warning: add `ocx.lock merge=union` to .gitattributes to avoid merge conflicts
@@ -423,11 +423,11 @@ $ sed -i 's/ BINS jq//' proj3/CMakeLists.txt && echo 'message(STATUS "ARM paths:
 
 $ ocx package exec ocx.sh/kitware/cmake:4 -- cmake -S proj3 -B proj3/build 2>&1 | cut -c1-250; ls proj3/build | head
 ```
--- find_ocx: using ocx from PATH (/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
--- ARM paths: /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-cross-build-foreign-content/proj3/.ocx/toolchain/links/default/jq/content
+-- find_ocx: using ocx from PATH (<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx) - OCX_BOOTSTRAP=ALWAYS forces the pinned bootstrap instead
+-- ARM paths: <scratch>/friction-cross-build-foreign-content/proj3/.ocx/toolchain/links/default/jq/content
 -- Configuring done (0.1s)
 -- Generating done (0.0s)
--- Build files have been written to: /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-cross-build-foreign-content/proj3/build
+-- Build files have been written to: <scratch>/friction-cross-build-foreign-content/proj3/build
 CMakeCache.txt
 CMakeFiles
 cmake_install.cmake
@@ -438,24 +438,24 @@ $ ls -la proj3/.ocx proj3/.ocx/toolchain/links/default/jq/; file -L proj3/.ocx/t
 ```
 proj3/.ocx:
 total 0
-drwx------ 3 mherwig mherwig  60 Oct 10 18:45 .
-drwxr-xr-x 5 mherwig mherwig 160 Oct 10 18:45 ..
-drwx------ 4 mherwig mherwig 120 Oct 10 18:45 toolchain
+drwx------ 3 <user> <user>  60 Oct 10 18:45 .
+drwxr-xr-x 5 <user> <user> 160 Oct 10 18:45 ..
+drwx------ 4 <user> <user> 120 Oct 10 18:45 toolchain
 
 proj3/.ocx/toolchain/links/default/jq/:
 total 20
-drwxr-xr-x 4 mherwig mherwig 180 Oct 10 18:45 .
-drwxr-xr-x 3 mherwig mherwig  60 Oct 10 18:45 ..
-drwxr-xr-x 2 mherwig mherwig  60 Oct 10 18:45 content
--rw-r--r-- 1 mherwig mherwig  71 Oct 10 18:45 digest
--rw-r--r-- 1 mherwig mherwig  65 Oct 10 18:45 install.json
--rw-r--r-- 1 mherwig mherwig 530 Oct 10 18:45 manifest.json
--rw-r--r-- 1 mherwig mherwig 225 Oct 10 18:45 metadata.json
-drwxr-xr-x 5 mherwig mherwig 100 Oct 10 18:45 refs
--rw-r--r-- 1 mherwig mherwig  24 Oct 10 18:45 resolve.json
+drwxr-xr-x 4 <user> <user> 180 Oct 10 18:45 .
+drwxr-xr-x 3 <user> <user>  60 Oct 10 18:45 ..
+drwxr-xr-x 2 <user> <user>  60 Oct 10 18:45 content
+-rw-r--r-- 1 <user> <user>  71 Oct 10 18:45 digest
+-rw-r--r-- 1 <user> <user>  65 Oct 10 18:45 install.json
+-rw-r--r-- 1 <user> <user> 530 Oct 10 18:45 manifest.json
+-rw-r--r-- 1 <user> <user> 225 Oct 10 18:45 metadata.json
+drwxr-xr-x 5 <user> <user> 100 Oct 10 18:45 refs
+-rw-r--r-- 1 <user> <user>  24 Oct 10 18:45 resolve.json
 proj3/.ocx/toolchain/links/default/jq/content/jq: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked, BuildID[sha1]=5a9325bec5b88594a0097a4d660419459067357e, for GNU/Linux 3.7.0, stripped
 OCX_ARM_ENV_KEYS:INTERNAL=
-OCX_ARM_PATHS:INTERNAL=/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-cross-build-foreign-content/proj3/.ocx/toolchain/links/default/jq/content
+OCX_ARM_PATHS:INTERNAL=<scratch>/friction-cross-build-foreign-content/proj3/.ocx/toolchain/links/default/jq/content
 ```
 
 ## Friction

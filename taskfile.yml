@@ -2,111 +2,258 @@
 version: "3"
 
 includes:
-  release: taskfiles/release.taskfile.yml
+  baseline:
+    taskfile: ./taskfiles/baseline.taskfile.yml
+    flatten: true
 
 env:
+  # Windows Python decodes files and child output as cp1252 by default; every script here reads UTF-8.
+  PYTHONUTF8: '1'
   # ninja comes from the composed ocx environment (ocx.toml) — dogfooding.
   CMAKE_GENERATOR: Ninja
 
 vars:
-  CMAKE: ocx exec -- cmake
-  CTEST: ocx exec -- ctest
+  # `build` composes cmake, ninja and uv; the test group holds binaries to resolve, never to compose (see ocx.toml).
+  CMAKE: ocx exec -g build -- cmake
+  CTEST: ocx exec -g build -- ctest
+  # `python3` is absent on Windows runners; the interpreter is `python` there.
+  PYTHON: '{{if eq OS "windows"}}python{{else}}python3{{end}}'
   BUILD: build
   # Ninja is single-config: the configuration is chosen at configure time and
   # ctest -C repeats it, so a test restricted by CONFIGURATIONS runs.
   CONFIG: Release
   # Zero tests is an error, a hung test is cut off.
   CTEST_ARGS: -C {{.CONFIG}} --output-on-failure --no-tests=error --timeout 900
-  GERSEMI: ocx exec -- uvx gersemi==0.29.2
+  GERSEMI: ocx exec -g lint -- uvx gersemi==0.29.2
 
 tasks:
   default:
     deps: [verify]
 
   verify:
-    desc: Full gate — lint, module tests, examples, site
+    desc: Full local gate, the same sequence CI runs
+    cmds:
+      - task: ci:lint
+      # The lint job of CI runs these beside ci:lint.
+      - task: lock:check
+      - task: baseline:check
+      - task: secrets
+      - task: workflows:lint
+      - task: ci:test
+      - task: ci:docs
+
+  # --- baseline ci:* entry points (verify-basic and verify-deep call these) ---
+
+  ci:lint:
+    desc: Lint and format checks
     cmds:
       - task: lint
+
+  ci:test:
+    desc: Harness tests (JUnit XML goes to target/reports/junit/), then the example projects
+    cmds:
       - task: test
       - task: test:examples
+
+  ci:build:
+    desc: Nothing to build - a CMake module ships as source (ocx.cmake, Findocx.cmake)
+    cmds:
+      - echo "nothing to build"
+
+  ci:docs:
+    desc: Site build and checks, then the Lighthouse gate
+    cmds:
       - task: site:check
+      # Lighthouse drives Playwright's Chromium; a CI runner needs its system libraries first.
+      - cmd: ocx exec -g docs -- pnpm --dir site exec playwright-core install-deps chromium
+        if: '[ -n "${CI:-}" ] && [ "$(uname)" = Linux ]'
+      - task: site:lighthouse
+
+  ci:deep:
+    desc: Deep tier (nightly, three OSes) - the module tests
+    cmds:
+      - task: ci:test
+
+  # --- release hooks, called by release:prepare (taskfiles/baseline.taskfile.yml) ---
+
+  release:bump-files:
+    desc: Stamp __OCX_MODULE_VERSION in ocx.cmake (VERSION=x.y.z); the release workflow requires tag == stamp
+    requires:
+      vars: [VERSION]
+    cmds:
+      - sed -i 's/^set(__OCX_MODULE_VERSION "[^"]*")/set(__OCX_MODULE_VERSION "{{.VERSION}}")/' ocx.cmake
+
+  release:validate:
+    desc: Fail unless ocx.cmake carries the stamp VERSION=x.y.z and ocx.toml binds no ocx canary
+    requires:
+      vars: [VERSION]
+    cmds:
+      - grep -qx 'set(__OCX_MODULE_VERSION "{{.VERSION}}").*' ocx.cmake || { echo "ocx.cmake __OCX_MODULE_VERSION is not {{.VERSION}}" >&2; exit 1; }
+      # The default download refuses until the pin reaches the ocx floor: the dist update merges first.
+      - grep -qE '^set\(__OCX_PIN_VERSION "(0\.([7-9]|[1-9][0-9])|[1-9][0-9]*)\.' ocx.cmake || { echo "ocx.cmake pins an ocx below 0.7.0, merge the dist update (task dist:update) before the release" >&2; exit 1; }
+      # A release is never tested against a canary: bind the stable ocx in [group.test.tools] first.
+      - "! grep -nE '^[^#]*ocx\\.sh/ocx/cli:[^\"]*canary' ocx.toml || { echo 'ocx.toml binds an ocx canary: replace it with the stable release before cutting a release' >&2; exit 1; }"
 
   lint:
-    desc: gersemi + actionlint + license headers + links (repo docs, site pages, changelog)
+    desc: gersemi + actionlint on the example workflow + license headers + links (repo docs, site pages, changelog)
     cmds:
       # Tracked listfiles only: gersemi would descend into build trees.
       - >-
         git ls-files -z -- '*CMakeLists.txt' '*.cmake'
         | xargs -0 -r {{.GERSEMI}} --check
-      - ocx exec -- actionlint
-      - ocx exec -- actionlint examples/ci/github-actions.yml
-      - ocx exec -- hawkeye check
+      # The repository's own workflows are linted by workflows:lint (actionlint + zizmor).
+      - ocx exec -g lint -- actionlint examples/ci/github-actions.yml
+      # The example is copied into consumer repositories: it keeps the pin policy of .github/zizmor.yml (the version is ZIZMOR_VERSION of the baseline taskfile).
+      - ocx exec -g lint -- uvx --from zizmor==1.30.1 zizmor --no-online-audits --config .github/zizmor.yml examples/ci/github-actions.yml
+      - ocx exec -g lint -- hawkeye check
       # Config and the not-yet-deployed ocx.sh/integrations/cmake/ exclude: lychee.toml.
-      - ocx exec -- lychee README.md CONTRIBUTING.md SECURITY.md CHANGELOG.md 'site/pages/**/*.md'
+      - ocx exec -g lint -- lychee README.md CONTRIBUTING.md SECURITY.md CHANGELOG.md 'site/pages/**/*.md'
 
   test:
-    desc: Harness — dogfooded CMake-version matrix via CTest
+    desc: Harness - the case driver tests/run.py under CTest, once per CMake leg (3.25, 3.31, 4.4), against the ocx canary and the previous release
+    vars:
+      # The variable contract is the comment block at the top of CMakeLists.txt.
+      OCX_CANARY: { sh: '"{{.TASK_EXE}}" test:binary BINDING=ocx' }
+      OCX_PREVIOUS: { sh: '"{{.TASK_EXE}}" test:binary BINDING=ocx-previous' }
+      CMAKE_3_25: { sh: '"{{.TASK_EXE}}" test:cmake-floor' }
+      CMAKE_3_31: { sh: '"{{.TASK_EXE}}" test:binary BINDING=cmake EXE=cmake' }
+      CMAKE_4_4: { sh: '"{{.TASK_EXE}}" test:binary BINDING=cmake-4-4 EXE=cmake' }
+      TEST_PYTHON: { sh: '"{{.TASK_EXE}}" test:python' }
+      TEST_NINJA: { sh: '"{{.TASK_EXE}}" test:ninja' }
     cmds:
-      - "{{.CMAKE}} -Werror=dev -DCMAKE_BUILD_TYPE={{.CONFIG}} -S . -B {{.BUILD}}"
-      - "{{.CTEST}} --test-dir {{.BUILD}} {{.CTEST_ARGS}}"
+      - >-
+        {{.CMAKE}} -Werror=dev -DCMAKE_BUILD_TYPE={{.CONFIG}}
+        "-DOCX_TEST_OCX_CANARY={{.OCX_CANARY}}" "-DOCX_TEST_OCX_PREVIOUS={{.OCX_PREVIOUS}}"
+        "-DOCX_TEST_CMAKE_3_25={{.CMAKE_3_25}}" "-DOCX_TEST_CMAKE_3_31={{.CMAKE_3_31}}" "-DOCX_TEST_CMAKE_4_4={{.CMAKE_4_4}}"
+        "-DOCX_TEST_PYTHON={{.TEST_PYTHON}}" "-DOCX_TEST_NINJA={{.TEST_NINJA}}"
+        -S . -B {{.BUILD}}
+      - mkdir -p target/reports/junit
+      # Every case owns its directory, cache, server port and environment, so the cases run in parallel.
+      - "{{.CTEST}} --test-dir {{.BUILD}} {{.CTEST_ARGS}} --parallel 4 --output-junit {{toSlash .ROOT_DIR}}/target/reports/junit/ctest.xml"
+
+  test:binary:
+    desc: "Print the absolute path of a [group.test.tools] binding's executable (task test:binary BINDING=ocx [EXE=ocx])"
+    requires:
+      vars: [BINDING]
+    silent: true
+    vars:
+      EXE: '{{.EXE | default "ocx"}}'
+    cmds:
+      - |
+        set -eu
+        ref=$({{.PYTHON}} - '{{.BINDING}}' <<'PY'
+        import sys, tomllib
+        name = sys.argv[1]
+        with open("ocx.toml", "rb") as handle:
+            tools = tomllib.load(handle)["group"]["test"]["tools"]
+        if name not in tools:
+            sys.exit(f"test:binary: no binding {name!r} in [group.test.tools]; known: {', '.join(sorted(tools))}")
+        print(tools[name], end="")  # a Windows line end would leave a carriage return in `ref`
+        PY
+        )
+        ocx pull -g test >&2
+        # The package's own PATH entries say where the executable lives (CMake.app/Contents/bin on macOS, bin elsewhere).
+        ocx --format json package env "$ref" | {{.PYTHON}} -c '
+        import json, os, sys
+        exe = sys.argv[1]
+        for item in json.load(sys.stdin)["items"]:
+            if item["key"] == "PATH" and item["kind"] == "path":
+                for name in (exe, exe + ".exe"):
+                    candidate = os.path.join(item["value"], name)
+                    if os.path.isfile(candidate):
+                        print(candidate)
+                        sys.exit(0)
+        sys.exit(f"test:binary: no {exe} binary on the PATH entries of the package")
+        ' '{{.EXE}}'
+
+  test:python:
+    desc: Print the absolute path of the Python 3.11+ interpreter that runs tests/run.py
+    silent: true
+    cmds:
+      - '{{.PYTHON}} -I -c "import sys; assert sys.version_info >= (3, 11), sys.version; print(sys.executable)"'
+
+  test:ninja:
+    desc: Print the absolute path of the ninja that the build group composes (the generator of every inner configure)
+    silent: true
+    cmds:
+      - |
+        ocx exec -g build -- {{.PYTHON}} -I -c "import os, shutil; print(os.path.realpath(shutil.which('ninja')))"
+
+  test:cmake-floor:
+    desc: Print the absolute path of the CMake 3.25.2 floor (the PyPI wheel, served by uvx; ocx.sh/kitware/cmake starts at 3.31)
+    silent: true
+    cmds:
+      - |
+        set -eu
+        dir=$(ocx exec -g build -- uvx --from cmake==3.25.2 {{.PYTHON}} -c 'import cmake; print(cmake.CMAKE_BIN_DIR, end="")')
+        for candidate in "$dir/cmake" "$dir/cmake.exe"; do
+          if [ -f "$candidate" ]; then echo "$candidate"; exit 0; fi
+        done
+        echo "test:cmake-floor: no cmake binary in $dir" >&2
+        exit 1
 
   test:examples:
-    desc: Example projects — configure, build, test
-    cmds:
-      - for: { var: EXAMPLES }
-        cmd: >-
-          {{.CMAKE}} -Werror=dev -DCMAKE_BUILD_TYPE={{.CONFIG}} -DOCX_BOOTSTRAP=ON {{if eq .ITEM "cross_build"}}-DCMAKE_TOOLCHAIN_FILE=toolchain.cmake {{end}}-S examples/{{.ITEM}} -B {{.BUILD}}/examples/{{.ITEM}} &&
-          {{.CMAKE}} --build {{.BUILD}}/examples/{{.ITEM}} --config {{.CONFIG}} &&
-          {{.CTEST}} --test-dir {{.BUILD}}/examples/{{.ITEM}} {{.CTEST_ARGS}}
+    desc: Example projects - configure, build and test each on CMake 3.25, 3.31 and 4.4 against the ocx canary, in one scratch OCX_HOME under build/
     vars:
-      # OCX_BOOTSTRAP=ON: no-op for the include(ocx) examples, enables the
-      # bootstrap fallback for the find_package one.
-      # Every examples/ directory but tutorial, whose project is assembled in an empty
-      # directory and run by the doc/tutorial__first-configure cast test (POSIX only).
-      # A new directory goes here and in the ci.yml example matrix.
-      EXAMPLES: project package frozen_index find_package cross_build policy
+      OCX_CANARY: { sh: '"{{.TASK_EXE}}" test:binary BINDING=ocx' }
+      CMAKE_3_25: { sh: '"{{.TASK_EXE}}" test:cmake-floor' }
+      CMAKE_3_31: { sh: '"{{.TASK_EXE}}" test:binary BINDING=cmake EXE=cmake' }
+      CMAKE_4_4: { sh: '"{{.TASK_EXE}}" test:binary BINDING=cmake-4-4 EXE=cmake' }
+      TEST_PYTHON: { sh: '"{{.TASK_EXE}}" test:python' }
+      TEST_NINJA: { sh: '"{{.TASK_EXE}}" test:ninja' }
+    cmds:
+      # tests/run_examples.py stages each example with the module files, scrubs the environment and sets OCX_EXECUTABLE.
+      - >-
+        "{{.TEST_PYTHON}}" -I tests/run_examples.py "--canary={{.OCX_CANARY}}"
+        "--cmake=3.25={{.CMAKE_3_25}}" "--cmake=3.31={{.CMAKE_3_31}}" "--cmake=4.4={{.CMAKE_4_4}}"
+        "--ninja={{.TEST_NINJA}}" "--workdir={{.BUILD}}/examples"
 
   site:install:
     desc: Install the site's dependencies from the committed lockfile
     dir: site
     cmds:
-      - ocx exec -- pnpm install --frozen-lockfile
+      - ocx exec -g docs -- pnpm install --frozen-lockfile
 
   site:casts:
     desc: Record the docs terminal casts from site/casts/*.sh (real runs, sanitized, gitignored; Linux and macOS)
     dir: site
+    vars:
+      OCX_CANARY: { sh: '"{{.TASK_EXE}}" test:binary BINDING=ocx' }
+    env:
+      # The scripts run the module through this ocx (0.7.0 is not released; the default download refuses until it is).
+      CAST_OCX: '{{.OCX_CANARY}}'
     cmds:
-      - ocx exec -g default -g casts -- node scripts/record-casts.mjs
+      - ocx exec -g build -g docs -- node scripts/record-casts.mjs
 
   site:build:
     desc: Build the Starlight site (ocx.sh/integrations/cmake/) from site/pages, the module rst blocks and the casts
     deps: [site:install, site:casts]
     dir: site
     cmds:
-      - ocx exec -- pnpm run build
+      - ocx exec -g docs -- pnpm run build
 
   site:check:
     desc: Build the site, test the scripts, check layout, anchors, sidebar and casts, run the docs-quality gate
     deps: [site:build]
     dir: site
     cmds:
-      - ocx exec -- pnpm run test
-      - ocx exec -- pnpm run check
+      - ocx exec -g docs -- pnpm run test
+      - ocx exec -g docs -- pnpm run check
 
   site:lighthouse:
     desc: Lighthouse (mobile, 100 in all four categories, budgets) over every built page under the base path
     deps: [site:build]
     dir: site
     cmds:
-      - ocx exec -- pnpm exec playwright-core install chromium
-      - ocx exec -- pnpm run lighthouse
+      - ocx exec -g docs -- pnpm exec playwright-core install chromium
+      - ocx exec -g docs -- pnpm run lighthouse
 
   site:dev:
     desc: Live site at http://localhost:4321/integrations/cmake/
     deps: [site:install, site:casts]
     dir: site
     cmds:
-      - ocx exec -- pnpm run dev
+      - ocx exec -g docs -- pnpm run dev
 
   dist:update:
     desc: Bump ocx - embedded dist.json snapshot, __OCX_PIN_VERSION and the setup-ocx CI pins, in lockstep
@@ -123,9 +270,3 @@ tasks:
     desc: Unit tests of the dist guards in scripts/update_dist.py
     cmds:
       - python3 -I -m unittest discover -s scripts -p update_dist_test.py
-
-  index:update:
-    desc: Refresh the committed index snapshots (review the diff, commit)
-    cmds:
-      - "{{.CMAKE}} -Werror=dev -S . -B {{.BUILD}}"
-      - "{{.CMAKE}} --build {{.BUILD}} --config {{.CONFIG}} --target ocx-index-update"

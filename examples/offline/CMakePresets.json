@@ -1,0 +1,18 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "online",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/online"
+    },
+    {
+      "name": "offline",
+      "inherits": "online",
+      "binaryDir": "${sourceDir}/build/offline",
+      "cacheVariables": {
+        "OCX_ARGS": "--offline;--frozen"
+      }
+    }
+  ]
+}

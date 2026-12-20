@@ -1,0 +1,21 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "default",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/default",
+      "cacheVariables": {
+        "CMAKE_PROJECT_TOP_LEVEL_INCLUDES": "${sourceDir}/cmake/ocx_preamble.cmake"
+      }
+    },
+    {
+      "name": "chained",
+      "inherits": "default",
+      "binaryDir": "${sourceDir}/build/chained",
+      "cacheVariables": {
+        "CMAKE_PROJECT_TOP_LEVEL_INCLUDES": "${sourceDir}/cmake/chained_preamble.cmake"
+      }
+    }
+  ]
+}

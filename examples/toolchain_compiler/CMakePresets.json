@@ -1,0 +1,13 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "compiler",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/compiler",
+      "cacheVariables": {
+        "CMAKE_PROJECT_TOP_LEVEL_INCLUDES": "${sourceDir}/cmake/ocx_compiler.cmake"
+      }
+    }
+  ]
+}

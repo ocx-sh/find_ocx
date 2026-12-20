@@ -1,0 +1,9 @@
+lazy-mode = "always"
+
+[tools]
+ninja = "ocx.sh/ninja-build/ninja:latest"
+task = "ocx.sh/go-task/task:latest"
+
+[group.extra.tools]
+actionlint = "ocx.sh/actionlint/actionlint:latest"
+lychee = "ocx.sh/lychee/lychee:latest"

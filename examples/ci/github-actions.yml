@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 The OCX Authors
 
-# Example: a GitHub Actions workflow that builds with the same pinned ocx and
-# the same locked tools on Linux, macOS and Windows. Copy it to
-# .github/workflows/build.yml. It is checked with actionlint, not run here.
+# Example: a GitHub Actions workflow that builds with the same ocx and the same
+# locked tools on Linux, macOS and Windows. Copy it to .github/workflows/build.yml.
+# It is checked with actionlint, not run here; `task test:examples` runs the
+# configure, build and test of the projects it builds.
 
 # region workflow
 name: Build
@@ -21,19 +22,24 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     env:
+      # One ocx store per runner, kept between runs.
       OCX_HOME: ${{ github.workspace }}/.cache/ocx-home
-      OCX_BOOTSTRAP_CACHE: ${{ github.workspace }}/.cache/ocx-bootstrap
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
-      - uses: actions/cache@v4.3.0
+      # One ocx on PATH: the module adopts it, so the build downloads no second copy.
+      - uses: ocx-sh/setup-ocx@25fa771f8572572dc64528db89560de68a163a0e # v1.4.0
         with:
-          path: .cache
+          version: "0.7.0"
+      # A changed ocx.lock is a new key; the store then holds exactly the locked packages.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .cache/ocx-home
           key: ocx-${{ runner.os }}-${{ hashFiles('ocx.lock') }}
       - name: Configure
         shell: bash
-        run: cmake -Werror=dev -S . -B build -DCMAKE_BUILD_TYPE=Release -DOCX_BOOTSTRAP=ALWAYS -DOCX_PULL=ON
+        run: cmake -Werror=dev -S . -B build -DCMAKE_BUILD_TYPE=Release
 
       - name: Build and test
         shell: bash
@@ -41,9 +47,10 @@ jobs:
           cmake --build build --config Release
           ctest --test-dir build -C Release --output-on-failure --no-tests=error --timeout 300
 
+      # OCX_ARGS is a list of root flags for every ocx call; the warm store answers them all.
       - name: Configure again, offline
         shell: bash
         env:
-          OCX_OFFLINE: "1"
-        run: cmake -Werror=dev -S . -B build/offline -DOCX_BOOTSTRAP=ALWAYS -DOCX_PULL=ON
+          OCX_ARGS: "--offline;--frozen"
+        run: cmake -Werror=dev -S . -B build/offline -DCMAKE_BUILD_TYPE=Release
 # endregion

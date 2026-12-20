@@ -12,15 +12,15 @@
 $ which jq cmake ocx; ocx --version; pwd; echo $OCX_HOME
 ```
 /usr/sbin/jq
-/home/mherwig/dev/find_ocx/.ocx/toolchain/links/default/cmake/content/bin/cmake
-/home/mherwig/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx
+<home>/dev/find_ocx/.ocx/toolchain/links/default/cmake/content/bin/cmake
+<home>/.ocx/symlinks/ocx.sh/ocx/cli/current/content/bin/ocx
 error: unexpected argument '--version' found
 
 Usage: ocx [OPTIONS] [COMMAND]
 
 For more information, try '--help'.
-/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-first-tool-in-build
-/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-first-tool-in-build/ocxhome
+<scratch>/friction-first-tool-in-build
+<scratch>/friction-first-tool-in-build/ocxhome
 ```
 
 $ gh api repos/ocx-sh/find_ocx/readme -H "Accept: application/vnd.github.raw"
@@ -154,12 +154,12 @@ Pin the tool
 $ ls -la; cat data.json CMakeLists.txt README.md; env | grep -i ocx; gh release download v0.3.0 -R ocx-sh/find_ocx --dir cmake; ls cmake; (cd cmake && sha256sum -c SHA256SUMS)
 ```
 total 12
-drwxr-xr-x  3 mherwig mherwig 120 Oct 10 18:44 .
-drwx------ 11 mherwig mherwig 240 Oct 10 18:44 ..
--rw-r--r--  1 mherwig mherwig  66 Oct 10 18:44 CMakeLists.txt
--rw-r--r--  1 mherwig mherwig  53 Oct 10 18:44 data.json
-drwxr-xr-x  2 mherwig mherwig  40 Oct 10 18:44 ocxhome
--rw-r--r--  1 mherwig mherwig  49 Oct 10 18:44 README.md
+drwxr-xr-x  3 <user> <user> 120 Oct 10 18:44 .
+drwx------ 11 <user> <user> 240 Oct 10 18:44 ..
+-rw-r--r--  1 <user> <user>  66 Oct 10 18:44 CMakeLists.txt
+-rw-r--r--  1 <user> <user>  53 Oct 10 18:44 data.json
+drwxr-xr-x  2 <user> <user>  40 Oct 10 18:44 ocxhome
+-rw-r--r--  1 <user> <user>  49 Oct 10 18:44 README.md
 {"name":"demo","items":[1,2,3],"nested":{"ok":true}}
 cmake_minimum_required(VERSION 3.19)
 project(demo LANGUAGES NONE)
@@ -168,12 +168,12 @@ Install jq first, then run cmake --build.
 OCX_NO_UPDATE_CHECK=true
 WSL_DISTRO_NAME=ocx.sh
 [... 1 lines elided]
-PWD=/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-first-tool-in-build
+PWD=<scratch>/friction-first-tool-in-build
 OTEL_EXPORTER_OTLP_ENDPOINT=https://otel.ocx.sh:443
 GRAFANA_URL=https://grafana.ocx.sh
-OCX_HOME=/tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-first-tool-in-build/ocxhome
+OCX_HOME=<scratch>/friction-first-tool-in-build/ocxhome
 [... 1 lines elided]
-OLDPWD=/home/mherwig/dev/find_ocx-ocx06
+OLDPWD=<home>/dev/find_ocx-ocx06
 Findocx.cmake
 ocx.cmake
 SHA256SUMS
@@ -186,7 +186,7 @@ $ cat ocx.toml; ocx lock; echo; ls; cat ocx.lock
 [tools]
 jq = "ocx.sh/jqlang/jq:latest"
 pulling count=1
-Downloading layer sha256:88ad916b0507 to /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-first-tool-in-build/ocxhome/temp/9c13e7a59201751a36e83176bff4a013
+Downloading layer sha256:88ad916b0507 to <scratch>/friction-first-tool-in-build/ocxhome/temp/9c13e7a59201751a36e83176bff4a013
 warning: add `ocx.lock merge=union` to .gitattributes to avoid merge conflicts
 Binding  Group    Digest                                                                 
 jq       default  sha256:913ff41f5e643a73c17a2e560e349d8eea255f50b293156e58da15b957baacae
@@ -238,7 +238,7 @@ ls: cannot access '/usr/bin/ocx': No such file or directory
 /usr/bin/jq
 /usr/bin/make
 Package 'ocx.sh/kitware/cmake:4' not found locally, pulling.
-Downloading layer sha256:61c5ceac1af3 to /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-first-tool-in-build/ocxhome/temp/5d1c38a94867e65acad24f47e861cc47
+Downloading layer sha256:61c5ceac1af3 to <scratch>/friction-first-tool-in-build/ocxhome/temp/5d1c38a94867e65acad24f47e861cc47
 cmake version 4.4.4
 
 CMake suite maintained and supported by Kitware (kitware.com/cmake).
@@ -256,17 +256,17 @@ $ ./clean cmake -S . -B build
 -- find_ocx: using bootstrapped ocx 0.3.11 (/tmp/priya-home/.cache/find_ocx/0.3.11/x86_64-unknown-linux-musl/ocx)
 CMake Error at cmake/ocx.cmake:443 (message):
   find_ocx: checking
-  /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-first-tool-in-build/ocx.toml
+  <scratch>/friction-first-tool-in-build/ocx.toml
   against its lockfile failed (exit 78): ocx --project
-  /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-first-tool-in-build/ocx.toml
+  <scratch>/friction-first-tool-in-build/ocx.toml
   lock --check
 
   2026-10-10T16:45:14.679842Z ERROR
-  /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-first-tool-in-build/ocx.lock:
+  <scratch>/friction-first-tool-in-build/ocx.lock:
   invalid TOML:
-  /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-first-tool-in-build/ocx.lock:
+  <scratch>/friction-first-tool-in-build/ocx.lock:
   invalid TOML:
-  /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-first-tool-in-build/ocx.lock:
+  <scratch>/friction-first-tool-in-build/ocx.lock:
   invalid TOML: invalid TOML: TOML parse error at line 2, column 16
 
     |
@@ -282,7 +282,7 @@ CMake Error at cmake/ocx.cmake:443 (message):
 
 
   hint: no ocx.lock next to
-  /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-first-tool-in-build/ocx.toml
+  <scratch>/friction-first-tool-in-build/ocx.toml
   - run 'ocx lock' and commit it
 Call Stack (most recent call first):
   cmake/ocx.cmake:919 (__ocx_run)
@@ -402,7 +402,7 @@ $ rm -rf build; ./clean cmake -S . -B build -DOCX_INSTALL_VERSION=0.6.5 -DOCX_IN
 -- find_ocx: using bootstrapped ocx 0.6.5 (/tmp/priya-home/.cache/find_ocx/0.6.5/x86_64-unknown-linux-musl/ocx)
 -- Configuring done (0.9s)
 -- Generating done (0.0s)
--- Build files have been written to: /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-first-tool-in-build/build
+-- Build files have been written to: <scratch>/friction-first-tool-in-build/build
 ```
 
 $ ./clean cmake --build build
@@ -440,7 +440,7 @@ add_custom_command(
 ocx_package(NAME jq PACKAGE ocx.sh/jqlang/jq:latest PULL)
 CMake Error at cmake/ocx.cmake:798 (message):
   find_ocx: no ocx.toml found searching upward from
-  /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-first-tool-in-build/readme-try
+  <scratch>/friction-first-tool-in-build/readme-try
   - pass TOML <path>, set OCX_PROJECT_FILE, or create an ocx.toml
 Call Stack (most recent call first):
   cmake/ocx.cmake:854 (__ocx_default_toml)
@@ -475,7 +475,7 @@ $ cd readme-try && ./clean cmake -S . -B build -DOCX_INSTALL_VERSION=0.6.5 -DOCX
 -- find_ocx: PROJECT up to date (memoized)
 -- Configuring done (0.0s)
 -- Generating done (0.0s)
--- Build files have been written to: /tmp/claude-1000/-home-mherwig-dev-find-ocx/d69e2447-3248-4443-aa8b-a84060647905/scratchpad/friction-first-tool-in-build/readme-try/build
+-- Build files have been written to: <scratch>/friction-first-tool-in-build/readme-try/build
 build
 cmake
 CMakeLists.txt

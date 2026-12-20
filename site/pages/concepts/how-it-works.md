@@ -1,48 +1,57 @@
+---
+title: How find_ocx works
+description: Why the module holds no OCX logic, the four things it resolves itself, and what runs at configure time and at build time.
+---
 <!-- doc_type: explanation -->
-<!-- description: Why find_ocx shells out to the ocx CLI instead of re-implementing it in CMake, and what runs at configure and build time. -->
-# How find_ocx works
 
-This page explains what find_ocx runs at configure and build time, and why every resolution step stays inside the `ocx` binary.
+This page explains what find_ocx runs at configure and at build time, and why every package step stays inside the `ocx` binary.
 
 ## Why it never re-implements ocx {#why-shell-out}
 
-The OCI protocol, registry authentication and the package store all belong to ocx.
+The OCI protocol, registry authentication, the lock and the package store all belong to ocx.
 If the module copied them into CMake, every ocx change would need a matching CMake change.
-So find_ocx runs the `ocx` binary for every resolution and parses its JSON.
-The durable contracts are the `ocx.lock` digests and the OCI manifests.
-A missing capability becomes an issue against ocx, not a workaround in this module.
+So the module drives the `ocx` binary and reads a few fields of its JSON reports.
+A missing capability becomes an issue against ocx, and never a workaround in this module.
 
-## What runs, in order {#order}
+## The four things the module resolves {#four-things}
 
-1. `include(ocx)` is passive. It defines commands and fetches nothing.
-2. The first provisioning call picks the CLI. It uses `OCX_EXECUTABLE`, then an `ocx` on `PATH`, then a pinned bootstrap that is sha256-verified and cached once per machine. The first configure of a build tree prints the choice unless you set `OCX_EXECUTABLE`. [Two entry points](entry-points.md#which-binary) lists the rules.
-3. Every `ocx` call goes through one wrapper. It sets a fixed environment and retries exit 75 twice on the calls that download. Any other non-zero exit becomes a configure error with a hint. [Environment and config](env-and-config.md) lists the environment, and [Exit codes](../troubleshooting/exit-codes.md) lists the hints.
-4. `ocx_project` runs `ocx lock --check` as an offline staleness gate. `ocx_package` resolves its reference through the [index ladder](reproducible-first.md#index-ladder).
-5. Eager mode adds `ocx pull` or `ocx package install`. A foreign `PLATFORM` also composes the environment.
-A project uses `ocx env --pinned` and a package uses `ocx package env`, so the paths do not depend on the platform ocx rendered last.
-6. Each name in `BINS` is checked against what the package declares, using `ocx inspect --closure`. A name that does not exist stops the configure.
-7. The call exports `OCX_<NAME>_RUN` and the other [result variables](../reference/commands/ocx_project.md).
-8. With unchanged inputs, a later configure skips steps 4 to 7. [Lazy versus eager](lazy-vs-eager.md#memoized) explains how.
+The module does resolve four things itself, and nothing else.
 
-## What a command list is {#command-lists}
+- The ocx binary: discovery, the handshake and, only on request, the download.
+- The host target of a download, such as `x86_64-unknown-linux-musl`.
+- The argument list of each ocx call, assembled from your arguments and `OCX_ARGS`.
+- A few report fields, such as the binding names and the rows of `PATH` and `CMAKE_PREFIX_PATH`.
 
-`OCX_<NAME>_RUN` is a plain CMake list.
-For a project it re-enters `ocx exec`, and for a package it re-enters `ocx package exec`.
-No wrapper script is written, so the list works in `add_custom_command`, in `add_test`, and with generator expressions.
-The content downloads on first execution into the shared, content-addressed `OCX_HOME` store.
+The module computes no store path, maps no platform of a package and parses no package reference.
+It joins two reports on a digest that ocx prints and trusts the result.
 
-## What is shared {#shared}
+## What runs at configure time {#configure}
 
-The bootstrap cache and the `OCX_HOME` store belong to the machine, not to the build tree.
-A package is fetched once per machine, and every build tree reuses it.
+`include(ocx)` defines commands and has no side effect.
+The first command that needs ocx resolves the binary, once per configure.
+A project call then runs one `ocx status` per project file and checks the lock, the groups and the tools.
+It installs nothing.
 
-`ocx_project` also writes a `.ocx/toolchain` directory next to `ocx.toml`.
-It holds links that ocx renders, and ocx writes its own `.gitignore` inside it.
-That directory is not the committed `.ocx/` index snapshot described in [Reproducible first](reproducible-first.md#index-ladder).
+A call with `TARGETS` or `ROOT`, and the commands before `project()`, also run `ocx env` or `ocx package env`.
+That call installs the packages at configure, unless your lazy choice defers them.
+`ocx.toml` and `ocx.lock` are watched, so editing either reruns the configure.
 
-## Where to go next {#next}
+## What runs at build time {#build}
 
-- [Two entry points](entry-points.md) explains which binary runs.
-- [Lazy versus eager](lazy-vs-eager.md) explains when the network is touched.
-- [Reproducible first](reproducible-first.md) explains why a floating tag is an error.
-- [Environment and config](env-and-config.md) explains which `OCX_*` variables reach ocx.
+Every call sets a command prefix, `<name>_RUN`, that re-enters `ocx exec` or `ocx package exec`.
+Each build step that uses the prefix starts ocx, which installs a missing package on first use.
+No wrapper script is written, so the prefix works in `add_custom_command`, `add_test` and `execute_process`.
+[Run form and target form](run-form-and-targets.md) compares this with imported targets.
+
+## Where state lives {#state}
+
+The module keeps what it resolved in global properties and never in `CMakeLists.txt` state.
+The cache holds only what you set with `-D`, and the entries that `ROOT` and the provider write, `<name>_ROOT` and `__OCX_ROOT_KEY_<name>`.
+`ocx_get_run` reads the prefix from the global property `OCX_RUN_<name>`.
+A property is per configure, so a new configure resolves everything again, and no memo carries over.
+
+## Next steps {#next}
+
+- [Three entry points](entry-points.md) explains the ways to start.
+- [When packages install](lazy-vs-eager.md) explains when the network is touched.
+- [What is verified](trust.md) explains the roots of trust.

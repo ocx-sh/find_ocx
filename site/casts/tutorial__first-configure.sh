@@ -5,7 +5,7 @@
 # dir: hello-jq
 # description: Write the lock file, configure a project that includes find_ocx, then build it; the build runs a pinned jq nobody installed.
 
-# Environment: see site/scripts/run-cast-script.sh ($CAST_OCX is the host ocx).
+# Environment: see site/scripts/run-cast-script.sh ($CAST_OCX is the ocx the module runs through).
 # The cast region is what the page shows; setup and verification run silently.
 # The project is examples/tutorial, the same files the tutorial page shows.
 set -euo pipefail

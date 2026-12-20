@@ -29,10 +29,22 @@ jobs:
             echo "tag v$tag does not match __OCX_MODULE_VERSION $module in ocx.cmake" >&2
             exit 1
           fi
+      - name: Refuse an ocx canary binding
+        run: |
+          if grep -nE '^[^#]*ocx\.sh/ocx/cli:[^"]*canary' ocx.toml; then
+            echo "ocx.toml binds an ocx canary: replace it with the stable release before tagging" >&2
+            exit 1
+          fi
+      - name: Refuse a default download pin below the ocx floor
+        run: |
+          if ! grep -qE '^set\(__OCX_PIN_VERSION "(0\.([7-9]|[1-9][0-9])|[1-9][0-9]*)\.' ocx.cmake; then
+            echo "ocx.cmake pins an ocx below 0.7.0: merge the dist update (task dist:update) before tagging" >&2
+            exit 1
+          fi
       - name: Checksums over the published files
         run: sha256sum Findocx.cmake ocx.cmake > SHA256SUMS
       - name: Generate release notes
-        run: ocx exec -- git-cliff --latest --strip header -o notes.md
+        run: ocx exec -g release -- git-cliff --latest --strip header -o notes.md
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

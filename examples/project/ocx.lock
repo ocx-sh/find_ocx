@@ -1,14 +1,15 @@
 [metadata]
-lock_version = 3
+lock_version = 4
 declaration_hash_version = 1
 declaration_hash = "sha256:2be7d627f0261dc69e77c4ccf3440f190ea605f5f87eb2b2ada2ae731b55291c"
-generated_by = "ocx 0.6.5"
-generated_at = "2026-10-07T22:01:06Z"
+generated_by = "ocx 0.7.0"
+generated_at = "2026-12-19T16:26:56Z"
 
 [[tool]]
 name = "jq"
 group = "default"
 repository = "ocx.sh/jqlang/jq"
+declared = "ocx.sh/jqlang/jq:latest"
 
 [tool.platforms]
 "darwin/amd64" = "sha256:f750c91d28769d12298ba9a4c10340152fcbdd48c48102bf275c21d736cc72a2"
@@ -21,10 +22,11 @@ repository = "ocx.sh/jqlang/jq"
 name = "shellcheck"
 group = "lint"
 repository = "ocx.sh/shellcheck/shellcheck"
+declared = "ocx.sh/shellcheck/shellcheck:latest"
 
 [tool.platforms]
-"darwin/amd64" = "sha256:3f609d1f8981b9b62804a788fc78c90ec7e8fac8d6a24b5e76b18be14964e08a"
-"darwin/arm64" = "sha256:e1dd86d5905f3979d8de0f02b563d53ce051bf5244422a3592a427161d8d75f2"
-"linux/amd64" = "sha256:3981b442fff3f6bf9ae93e4c293e53322ffc9135e0b654620bc800464bdaf379"
-"linux/arm64" = "sha256:57f540d6f5a6f094f7c4e441e2294cb712abb2991d47736f91a56dde2c8025dd"
-"windows/amd64" = "sha256:ed1c498bddcc23a95ff99af7d17fa60f34e9d505d1557a1ba0c49e20d6d1d26f"
+"darwin/amd64" = "sha256:9a1fdb82224776d315aabf2dac91498c84b75dd9700f53cccfe74f08efce041f"
+"darwin/arm64" = "sha256:068d8b8f2f883bbf95a352aeadd421538b8c6d7a2932110a76946fc876b1ad1f"
+"linux/amd64" = "sha256:43366a4a8d55abc0f64ac7110eb297fc6e4f42960c01622986270cc6e7f54916"
+"linux/arm64" = "sha256:01ee631251815963b04d6dfc464a1c164a88e3be6c80d9d72d002b3bfdc20fce"
+"windows/amd64" = "sha256:d1c6074b47080469e540f0f361bc9a6503b62bedf97469c228e444e18f20c783"

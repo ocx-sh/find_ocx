@@ -11,6 +11,7 @@ includes = [
     "tests/**/CMakeLists.txt",
     "examples/**/CMakeLists.txt",
     "scripts/**/*.py",
+    "tests/**/*.py",
 ]
 excludes = ["build/**"]
 

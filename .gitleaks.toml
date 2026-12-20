@@ -1,0 +1,10 @@
+[extend]
+useDefault = true
+
+# Allowlist false positives by path or regex here, never by .gitleaksignore fingerprints.
+[allowlist]
+description = "Repo-local allowlist for gitleaks false positives"
+regexTarget = "line"
+# TKN-4f9a-secret is the fake mirror query token of tests/cases_download.py, which proves it never reaches a log or a file.
+regexes = ['''TKN-4f9a-secret''']
+paths = []

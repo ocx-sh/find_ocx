@@ -3,6 +3,6 @@
 # Findocx.cmake
 
 Reference for the `Findocx` find module.
-This page is generated from the `.rst` block in `Findocx.cmake`.
+This page is auto-generated from the `.rst` block in `Findocx.cmake`.
 
 <!-- cmake: findocx -->
