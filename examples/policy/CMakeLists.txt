@@ -25,22 +25,22 @@ ocx_policy(ALLOW_UNVERIFIED)
 ocx_project(relaxed)
 # endregion policy
 
-list(FIND relaxed_RUN OCX_NO_VERIFY=1 relaxed_index)
-list(FIND strict_RUN OCX_NO_VERIFY=1 strict_index)
+list(FIND relaxed_EXEC OCX_NO_VERIFY=1 relaxed_index)
+list(FIND strict_EXEC OCX_NO_VERIFY=1 strict_index)
 if(relaxed_index EQUAL -1)
-  message(FATAL_ERROR "example: the relaxed prefix lacks OCX_NO_VERIFY=1: ${relaxed_RUN}")
+  message(FATAL_ERROR "example: the relaxed prefix lacks OCX_NO_VERIFY=1: ${relaxed_EXEC}")
 endif()
 message(STATUS "example: relaxed prefix has OCX_NO_VERIFY=1")
 if(NOT strict_index EQUAL -1)
-  message(FATAL_ERROR "example: the strict prefix has OCX_NO_VERIFY=1: ${strict_RUN}")
+  message(FATAL_ERROR "example: the strict prefix has OCX_NO_VERIFY=1: ${strict_EXEC}")
 endif()
 message(STATUS "example: strict prefix has none")
 
 add_test(
   NAME strict_jq
-  COMMAND ${strict_RUN} jq -n -e true
+  COMMAND ${strict_EXEC} jq -n -e true
 )
 add_test(
   NAME relaxed_jq
-  COMMAND ${relaxed_RUN} jq -n -e true
+  COMMAND ${relaxed_EXEC} jq -n -e true
 )

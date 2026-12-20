@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 The OCX Authors
 
-"""ocx_project, ocx_package, ocx_policy, ocx_get_run and the run and target forms.
+"""ocx_project, ocx_package, ocx_policy, ocx_get_exec and the exec and target forms.
 
 Case names are the names of the scratch suite these were ported from (tests/PORT.md). The packages come
 from the live registry through the warm store (`needs="warm"`, one per CTest run) or, where first use is
@@ -163,7 +163,7 @@ def file_default_and_directory(t):
 
 # --- first use, exit codes ------------------------------------------------------------------------
 
-GO_VERSION = 'add_custom_target(go ALL COMMAND ${PY} ${RUNCAP} "${CMAKE_BINARY_DIR}/out.txt" "${CMAKE_BINARY_DIR}/err.txt" -- ${dev_RUN} ninja --version VERBATIM)\n'
+GO_VERSION = 'add_custom_target(go ALL COMMAND ${PY} ${RUNCAP} "${CMAKE_BINARY_DIR}/out.txt" "${CMAKE_BINARY_DIR}/err.txt" -- ${dev_EXEC} ninja --version VERBATIM)\n'
 
 
 @case(needs="cold")
@@ -204,7 +204,7 @@ def exit_code_reaches_build(t):
     t.fixture("basic")
     t.mk(
         'ocx_project(dev FILE "${PROJ}")\n'
-        'add_custom_target(go ALL COMMAND ${PY} ${RUNCAP} "${CMAKE_BINARY_DIR}/out.txt" "${CMAKE_BINARY_DIR}/err.txt" -- ${dev_RUN} '
+        'add_custom_target(go ALL COMMAND ${PY} ${RUNCAP} "${CMAKE_BINARY_DIR}/out.txt" "${CMAKE_BINARY_DIR}/err.txt" -- ${dev_EXEC} '
         '${PY} -c "import sys; sys.exit(7)" VERBATIM)\n'
     )
     t.conf()
@@ -219,7 +219,7 @@ def command_not_found_65(t):
     t.fixture("basic")
     t.mk(
         'ocx_project(dev FILE "${PROJ}")\n'
-        'add_custom_target(go ALL COMMAND ${PY} ${RUNCAP} "${CMAKE_BINARY_DIR}/out.txt" "${CMAKE_BINARY_DIR}/err.txt" -- ${dev_RUN} '
+        'add_custom_target(go ALL COMMAND ${PY} ${RUNCAP} "${CMAKE_BINARY_DIR}/out.txt" "${CMAKE_BINARY_DIR}/err.txt" -- ${dev_EXEC} '
         "no-such-tool-xyz VERBATIM)\n"
     )
     t.conf()
@@ -335,7 +335,7 @@ def lock_three_configures(t):
 @case(needs="warm")
 def lock_reconfigures_build(t):
     t.fixture("basic")
-    t.mk('ocx_project(dev FILE "${PROJ}")\nadd_custom_target(go ALL COMMAND ${dev_RUN} ninja --version)\n')
+    t.mk('ocx_project(dev FILE "${PROJ}")\nadd_custom_target(go ALL COMMAND ${dev_EXEC} ninja --version)\n')
     t.conf()
     t.assert_ok()
     t.build()
@@ -361,14 +361,14 @@ def function_and_subdir(t):
     (t.dir / "src" / "a").mkdir(parents=True)
     (t.dir / "src" / "b").mkdir(parents=True)
     t.mk(
-        'function(setup)\n  ocx_project(dev FILE "${PROJ}")\n  message(STATUS "IN-FUNCTION-SET:${dev_RUN}")\nendfunction()\nsetup()\n'
-        'message(STATUS "TOP-DEFINED:[${dev_RUN}]")\nadd_subdirectory(a)\nadd_subdirectory(b)\n'
+        'function(setup)\n  ocx_project(dev FILE "${PROJ}")\n  message(STATUS "IN-FUNCTION-SET:${dev_EXEC}")\nendfunction()\nsetup()\n'
+        'message(STATUS "TOP-DEFINED:[${dev_EXEC}]")\nadd_subdirectory(a)\nadd_subdirectory(b)\n'
     )
-    t.write("src/a/CMakeLists.txt", 'ocx_project(sub FILE "${PROJ}" GROUPS extra)\nmessage(STATUS "A-DEFINED:${sub_RUN}")\n')
+    t.write("src/a/CMakeLists.txt", 'ocx_project(sub FILE "${PROJ}" GROUPS extra)\nmessage(STATUS "A-DEFINED:${sub_EXEC}")\n')
     t.write(
         "src/b/CMakeLists.txt",
-        'message(STATUS "B-SUB-VISIBLE:[${sub_RUN}]")\nocx_get_run(r1 dev)\nocx_get_run(r2 sub)\nlist(LENGTH r1 n1)\nlist(LENGTH r2 n2)\n'
-        'message(STATUS "B-LENGTHS:${n1}:${n2}")\nget_property(viaprop GLOBAL PROPERTY OCX_RUN_dev)\n'
+        'message(STATUS "B-SUB-VISIBLE:[${sub_EXEC}]")\nocx_get_exec(r1 dev)\nocx_get_exec(r2 sub)\nlist(LENGTH r1 n1)\nlist(LENGTH r2 n2)\n'
+        'message(STATUS "B-LENGTHS:${n1}:${n2}")\nget_property(viaprop GLOBAL PROPERTY OCX_EXEC_dev)\n'
         'if(NOT "${viaprop}" STREQUAL "${r1}")\n  message(FATAL_ERROR "property differs from accessor")\nendif()\n'
         "add_custom_target(go ALL COMMAND ${r1} ninja --version COMMAND ${r2} actionlint -version)\n",
     )
@@ -383,8 +383,8 @@ def function_and_subdir(t):
 
 
 @case()
-def get_run_unknown(t):
-    t.mk("ocx_get_run(r nope)\n")
+def get_exec_unknown(t):
+    t.mk("ocx_get_exec(r nope)\n")
     t.conf()
     t.assert_refused("no command prefix named 'nope'")
     t.assert_out("Fix: call ocx_project(nope")
@@ -394,8 +394,8 @@ def get_run_unknown(t):
 def add_test(t):
     t.fixture("basic")
     t.mk(
-        'enable_testing()\nocx_project(dev FILE "${PROJ}")\nadd_test(NAME ver COMMAND ${dev_RUN} ninja --version)\n'
-        'add_test(NAME bad COMMAND ${dev_RUN} ${PY} -c "import sys; sys.exit(3)")\nset_tests_properties(bad PROPERTIES WILL_FAIL TRUE)\n'
+        'enable_testing()\nocx_project(dev FILE "${PROJ}")\nadd_test(NAME ver COMMAND ${dev_EXEC} ninja --version)\n'
+        'add_test(NAME bad COMMAND ${dev_EXEC} ${PY} -c "import sys; sys.exit(3)")\nset_tests_properties(bad PROPERTIES WILL_FAIL TRUE)\n'
     )
     t.conf()
     t.assert_ok()
@@ -410,9 +410,9 @@ def execute_process(t):
     t.fixture("basic")
     t.mk(
         'ocx_project(dev FILE "${PROJ}")\n'
-        "execute_process(COMMAND ${dev_RUN} ninja --version OUTPUT_VARIABLE out ERROR_VARIABLE err RESULT_VARIABLE rc)\n"
+        "execute_process(COMMAND ${dev_EXEC} ninja --version OUTPUT_VARIABLE out ERROR_VARIABLE err RESULT_VARIABLE rc)\n"
         'message(STATUS "RC:${rc} OUT:[${out}] ERR:[${err}]")\n'
-        'execute_process(COMMAND ${dev_RUN} ${PY} -c "import sys; sys.exit(9)" RESULT_VARIABLE rc)\nmessage(STATUS "RC2:${rc}")\n'
+        'execute_process(COMMAND ${dev_EXEC} ${PY} -c "import sys; sys.exit(9)" RESULT_VARIABLE rc)\nmessage(STATUS "RC2:${rc}")\n'
     )
     t.conf()
     t.assert_ok()
@@ -427,8 +427,8 @@ def project_script_mode(t):
     script = t.write(
         "s.cmake",
         f'include("{t.module}")\nocx_project(dev FILE "${{PROJ}}")\n'
-        "execute_process(COMMAND ${dev_RUN} ninja --version OUTPUT_VARIABLE out RESULT_VARIABLE rc)\n"
-        'message(STATUS "RC:${rc} OUT:[${out}]")\nocx_get_run(again dev)\nlist(LENGTH again n)\nmessage(STATUS "LEN:${n}")\n',
+        "execute_process(COMMAND ${dev_EXEC} ninja --version OUTPUT_VARIABLE out RESULT_VARIABLE rc)\n"
+        'message(STATUS "RC:${rc} OUT:[${out}]")\nocx_get_exec(again dev)\nlist(LENGTH again n)\nmessage(STATUS "LEN:${n}")\n',
     )
     t.run_script(script)
     t.assert_ok()
@@ -457,11 +457,11 @@ def script_root_refused(t):
 
 
 @case(needs="warm")
-def package_run_form(t):
+def package_exec_form(t):
     t.env.update(ID1=ninja(t), ID2=task(t))
     t.mk(
         'ocx_package(tools PACKAGES "$ENV{ID1}" "$ENV{ID2}")\n'
-        "add_custom_target(go ALL COMMAND ${tools_RUN} ninja --version COMMAND ${tools_RUN} task --version)\n"
+        "add_custom_target(go ALL COMMAND ${tools_EXEC} ninja --version COMMAND ${tools_EXEC} task --version)\n"
     )
     t.conf()
     t.assert_ok()
@@ -488,7 +488,7 @@ def package_tools_needs_targets(t):
 
 
 @case(needs="fake")
-def calls_run_form_only_status(t):
+def calls_exec_form_only_status(t):
     t.fixture("basic")
     t.wrap(log=True)
     t.env["ID1"] = ninja(t)
@@ -516,7 +516,7 @@ def calls_targets_status_and_env(t):
 
 # --- verification ------------------------------------------------------------------------------------
 
-SHOWENV = "add_custom_target(go ALL COMMAND ${dev_RUN} ${PY} ${SHOWENV})\n"
+SHOWENV = "add_custom_target(go ALL COMMAND ${dev_EXEC} ${PY} ${SHOWENV})\n"
 
 
 @case(needs="warm")
@@ -571,7 +571,7 @@ def inherit_child_and_cache(t):
     t.fixture("basic")
     proxy = "http://user:pw-9912@127.0.0.1:9"
     t.env.update(OCX_LAZY_MODE="always", OCX_FAKE_TOKEN="s3cr3t-token-4711", HTTPS_PROXY=proxy, OCX_OFFLINE="1")
-    t.mk('ocx_project(dev FILE "${PROJ}")\nadd_custom_target(go ALL COMMAND ${dev_RUN} ${PY} ${SHOWENV} HTTPS_PROXY)\n')
+    t.mk('ocx_project(dev FILE "${PROJ}")\nadd_custom_target(go ALL COMMAND ${dev_EXEC} ${PY} ${SHOWENV} HTTPS_PROXY)\n')
     t.conf()
     t.assert_ok()
     t.build()
@@ -648,7 +648,7 @@ def semi_in_source_dir(t):
 
 
 # --- generator expressions ----------------------------------------------------------------------------
-# CMake evaluates a '$<' of the run prefix in add_custom_command and add_test: the build would run other
+# CMake evaluates a '$<' of the exec prefix in add_custom_command and add_test: the build would run other
 # arguments than the configure checked.
 
 
@@ -747,7 +747,7 @@ def targets_basic(t):
     t.build()
     t.expect(t.brc == 0, f"build failed: {t.berr[-300:]}")
     t.assert_in(t.bout, "1.13.2")
-    # the run form is set as well
+    # the exec form is set as well
     t.mk('ocx_project(dev FILE "${PROJ}" TARGETS)\nshow(dev)\n')
     t.conf()
     t.assert_ok()
@@ -846,7 +846,7 @@ def targets_lazy_warns_once(t):
     t.assert_ok()
     t.assert_count("targets are shims", 1)
     t.assert_out("OCX_BINARY_PIN or ocx on PATH, and the same OCX_HOME")
-    t.assert_out("The run form a_RUN needs none of this")
+    t.assert_out("The exec form a_EXEC needs none of this")
     t.assert_out("OCX_NO_VERIFY or OCX_ALLOW_YANKED")
     t.assert_out("build-tool defaults")
     # the shim runs when the build has OCX_BINARY_PIN and OCX_HOME
@@ -1023,7 +1023,7 @@ def offline_warm(t):
     t.env["ID"] = python3(t)
     t.mk(
         'ocx_project(dev FILE "${PROJ}" TARGETS)\nocx_package(py PACKAGES "$ENV{ID}" ROOT)\n'
-        "add_custom_target(go ALL COMMAND ${dev_RUN} ninja --version COMMAND dev::task --version)\n"
+        "add_custom_target(go ALL COMMAND ${dev_EXEC} ninja --version COMMAND dev::task --version)\n"
     )
     t.conf()
     t.assert_ok()
@@ -1037,10 +1037,10 @@ def offline_cold_fails(t):
     t.fixture("basic")
     t.ocx_home = t.p("cold")
     t.env.update(OCX_ARGS="--offline", **DEAD_PROXY)
-    # the run form moves no bytes at configure: it configures, and the first use fails with ocx's own error
+    # the exec form moves no bytes at configure: it configures, and the first use fails with ocx's own error
     t.mk(
         'ocx_project(dev FILE "${PROJ}")\n'
-        'add_custom_target(go ALL COMMAND ${PY} ${RUNCAP} "${CMAKE_BINARY_DIR}/out.txt" "${CMAKE_BINARY_DIR}/err.txt" -- ${dev_RUN} ninja --version VERBATIM)\n'
+        'add_custom_target(go ALL COMMAND ${PY} ${RUNCAP} "${CMAKE_BINARY_DIR}/out.txt" "${CMAKE_BINARY_DIR}/err.txt" -- ${dev_EXEC} ninja --version VERBATIM)\n'
     )
     t.conf()
     t.assert_ok()
@@ -1230,6 +1230,8 @@ GONE_VARIABLES = [
     ("OCX_PROJECT_FILE", "use FILE <ocx.toml or its directory> of ocx_project"),
     ("OCX_DEFAULT_PLATFORM", "use PLATFORM <platform> of ocx_package, with ROOT"),
     ("OCX_SIGSTORE_TRUSTED_ROOT", "the trusted_root key of a sigstore.<fulcio host> table"),
+    ("OCX_SELF_UPDATE_VERSION", "use OCX_MODULE_UPDATE_VERSION"),
+    ("OCX_SELF_UPDATE_URL", "use OCX_MODULE_UPDATE_URL"),
 ]
 
 
@@ -1300,7 +1302,7 @@ def removed_results_cache_and_read(t):
         t.assert_ok()
         t.conf("-DSEED=OFF", keep=True)
         t.assert_refused(f"{name} was removed in find_ocx 0.5")
-        t.assert_out("use ${tools_RUN} as the command prefix, as in ${tools_RUN} <tool>, or ocx_get_run(<out> tools) in another directory")
+        t.assert_out("use ${tools_EXEC} as the command prefix, as in ${tools_EXEC} <tool>, or ocx_get_exec(<out> tools) in another directory")
         if how == "direct":
             cache = (t.dir / "build" / "CMakeCache.txt").read_text(encoding="utf-8")
             t.expect("OCX_TOOLS_" not in cache, "a 0.4 result stays in CMakeCache.txt")
@@ -1311,7 +1313,7 @@ def removed_results_cache_and_read(t):
     t.mk('ocx_project(tools FILE "${PROJ}" TOOLS ninja)\nmessage(STATUS "${OCX_TOOLS_RUN_NINJA}")\n')
     t.conf()
     t.assert_refused("OCX_TOOLS_RUN_NINJA was removed in find_ocx 0.5")
-    t.mk('ocx_project(tools FILE "${PROJ}")\nmessage(STATUS "NEW:${tools_RUN}")\n')
+    t.mk('ocx_project(tools FILE "${PROJ}")\nmessage(STATUS "NEW:${tools_EXEC}")\n')
     t.conf()
     t.assert_ok()
     t.assert_out("NEW:")
@@ -1367,7 +1369,7 @@ def cache_clean(t):
     named = [line for line in lines if str(t.ocx_home) in line and not line.startswith("Pk_ROOT:PATH=")]
     t.expect(not named, f"the store path is cached elsewhere: {named[:1]}")
     # the generator program is the harness's own -D; nothing the module resolved is cached
-    resolved = [line for line in lines if re.search(r"_RUN|IMPORTED_LOCATION|ninja|toolchain", line) and not line.startswith("CMAKE_MAKE_PROGRAM")]
+    resolved = [line for line in lines if re.search(r"_EXEC:|IMPORTED_LOCATION|ninja|toolchain", line) and not line.startswith("CMAKE_MAKE_PROGRAM")]
     t.expect(not resolved, f"a resolved value is in CMakeCache.txt: {resolved[:2]}")
     t.expect(not t.tree_contains(t.dir / "build", "tok-77812"), "an environment value is in the build tree")
 
@@ -1563,7 +1565,7 @@ def targets_name_collision(t):
     t.conf()
     t.assert_refused(f"target dev::ninja is already bound to {t.prj}/")
     t.assert_out("Fix: use a distinct <name> for each project")
-    # without TARGETS the run form is per directory and two projects may share the name
+    # without TARGETS the exec form is per directory and two projects may share the name
     t.write("src/b/CMakeLists.txt", 'ocx_project(dev FILE "$ENV{PROJ2}")\n')
     t.conf()
     t.assert_ok()
@@ -1799,7 +1801,7 @@ def error_timeout_install_calls(t):
 
 
 @case(needs="warm+fake")
-def package_subdir_policy_run(t):
+def package_subdir_policy_exec(t):
     t.fixture("basic")
     t.wrap(envlog=True)
     (t.dir / "src" / "a").mkdir(parents=True)
@@ -1809,7 +1811,7 @@ def package_subdir_policy_run(t):
     t.write("src/a/CMakeLists.txt", 'ocx_package(tools PACKAGES "$ENV{ID1}" TARGETS ROOT EXEC_OPTIONS --clean)\nshow(tools)\n')
     t.write(
         "src/b/CMakeLists.txt",
-        'ocx_get_run(r tools)\nmessage(STATUS "SIBLING-LEN:[${r}]")\nget_property(viaprop GLOBAL PROPERTY OCX_RUN_tools)\n'
+        'ocx_get_exec(r tools)\nmessage(STATUS "SIBLING-LEN:[${r}]")\nget_property(viaprop GLOBAL PROPERTY OCX_EXEC_tools)\n'
         'if(NOT "${viaprop}" STREQUAL "${r}")\n  message(FATAL_ERROR "property differs")\nendif()\n',
     )
     t.conf()
@@ -1912,12 +1914,12 @@ def targets_isolation(t):
     t.assert_refused("tool 'bad name' cannot be a target name")
 
 
-# --- the run form through the generators and a path with a space -------------------------------------------------
+# --- the exec form through the generators and a path with a space -------------------------------------------------
 
 
 def go_version(t, generator, *build_args):
     t.fixture("basic")
-    t.mk('ocx_project(dev FILE "${PROJ}")\nadd_custom_target(go ALL COMMAND ${dev_RUN} ninja --version VERBATIM)\n')
+    t.mk('ocx_project(dev FILE "${PROJ}")\nadd_custom_target(go ALL COMMAND ${dev_EXEC} ninja --version VERBATIM)\n')
     t.conf(generator=generator)
     t.assert_ok()
     t.build(*build_args)
@@ -1926,21 +1928,21 @@ def go_version(t, generator, *build_args):
 
 
 @case(needs="warm")
-def run_form_ninja(t):
+def exec_form_ninja(t):
     go_version(t, "Ninja")
 
 
 # The platform's other generator: Makefiles where make exists, a Visual Studio on Windows (the newest the CMake
 # binary and the runner both know), where none is a skip, not a pass.
 @case(needs="warm")
-def run_form_other_generator(t):
+def exec_form_other_generator(t):
     if not WINDOWS:
         if shutil.which("make") is None:
             raise Skip("no make program on PATH")
         go_version(t, "Unix Makefiles")
         return
     t.fixture("basic")
-    t.mk('ocx_project(dev FILE "${PROJ}")\nadd_custom_target(go ALL COMMAND ${dev_RUN} ninja --version VERBATIM)\n')
+    t.mk('ocx_project(dev FILE "${PROJ}")\nadd_custom_target(go ALL COMMAND ${dev_EXEC} ninja --version VERBATIM)\n')
     for generator in ("Visual Studio 18 2026", "Visual Studio 17 2022"):
         t.conf(generator=generator)
         if t.rc == 0:
@@ -1960,8 +1962,8 @@ def project_path_with_space(t):
     t.env["SPACED"] = posix(spaced)
     t.mk(
         'enable_testing()\nocx_project(dev FILE "$ENV{SPACED}")\nshow(dev)\n'
-        'add_custom_target(go ALL COMMAND ${dev_RUN} ninja --version VERBATIM)\n'
-        "add_test(NAME ver COMMAND ${dev_RUN} ninja --version)\n"
+        'add_custom_target(go ALL COMMAND ${dev_EXEC} ninja --version VERBATIM)\n'
+        "add_test(NAME ver COMMAND ${dev_EXEC} ninja --version)\n"
     )
     t.conf()
     t.assert_ok()
@@ -1974,7 +1976,7 @@ def project_path_with_space(t):
     t.assert_out("100% tests passed")
 
 
-# A path that is a shell, a cmd and a Ninja command line at once: the run form must reach ocx as exact
+# A path that is a shell, a cmd and a Ninja command line at once: the exec form must reach ocx as exact
 # argv in the build step and in ctest, and run nothing the name spells.
 SPECIAL_NAME = "s '$x' (y) {z} [w]" if WINDOWS else "s $(touch PWNED) `touch PWNED2` $$x \"q\" 'q' %PATH% !x &<>"
 
@@ -1988,8 +1990,8 @@ def project_path_special_characters(t):
     t.env["SPECIAL"] = posix(special)
     t.mk(
         'enable_testing()\nocx_project(dev FILE "$ENV{SPECIAL}")\nshow(dev)\n'
-        'add_custom_target(go ALL COMMAND ${dev_RUN} ninja --version VERBATIM)\n'
-        "add_test(NAME ver COMMAND ${dev_RUN} ninja --version)\n"
+        'add_custom_target(go ALL COMMAND ${dev_EXEC} ninja --version VERBATIM)\n'
+        "add_test(NAME ver COMMAND ${dev_EXEC} ninja --version)\n"
     )
     t.conf()
     t.assert_ok()
@@ -2027,7 +2029,7 @@ def module_included_in_one_scope_used_in_another(t):
     t.write("src/a/CMakeLists.txt", f'include("{t.module}")\n')
     t.write(
         "src/b/CMakeLists.txt",
-        'ocx_project(dev FILE "${PROJ}")\nocx_package(Foo PACKAGES "$ENV{ID}" ROOT)\nmessage(STATUS "SIBLING|${dev_RUN}")\n'
+        'ocx_project(dev FILE "${PROJ}")\nocx_package(Foo PACKAGES "$ENV{ID}" ROOT)\nmessage(STATUS "SIBLING|${dev_EXEC}")\n'
         'set(OCX_FROZEN ON)\nocx_project(again FILE "${PROJ}")\n',
     )
     t.conf()

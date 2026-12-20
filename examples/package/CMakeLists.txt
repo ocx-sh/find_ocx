@@ -3,7 +3,7 @@
 
 # Example: one package with no project file. The identifier carries the digest
 # of the image index, so every platform is pinned (`ocx package inspect
-# ocx.sh/jqlang/jq:1.8.2` prints it). The run form needs nothing at configure;
+# ocx.sh/jqlang/jq:1.8.2` prints it). The exec form needs nothing at configure;
 # ROOT installs the package then and sets jq_ROOT.
 # ocx.cmake and Findocx.cmake sit in cmake/, which `task test:examples` fills.
 #
@@ -39,19 +39,19 @@ endif()
 message(STATUS "example: find_program found ${JQ_EXECUTABLE}")
 # endregion find-program
 
-# region run
+# region exec
 add_custom_target(
   pretty
   ALL
-  COMMAND ${jq_RUN} jq . "${CMAKE_CURRENT_SOURCE_DIR}/data.json"
+  COMMAND ${jq_EXEC} jq . "${CMAKE_CURRENT_SOURCE_DIR}/data.json"
   VERBATIM
 )
 add_test(
   NAME jq_run
-  COMMAND ${jq_RUN} jq -e ".target == \"cmake\"" "${CMAKE_CURRENT_SOURCE_DIR}/data.json"
+  COMMAND ${jq_EXEC} jq -e ".target == \"cmake\"" "${CMAKE_CURRENT_SOURCE_DIR}/data.json"
 )
 add_test(
   NAME jq_found_by_find_program
   COMMAND ${JQ_EXECUTABLE} -e ".target == \"cmake\"" "${CMAKE_CURRENT_SOURCE_DIR}/data.json"
 )
-# endregion run
+# endregion exec

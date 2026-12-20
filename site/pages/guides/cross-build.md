@@ -59,5 +59,5 @@ The recording configures a toolchain project and lists the program it found in t
 ## Next steps {#next-steps}
 
 - [Make find_package see a package](find-package.md) for `ROOT` on the host platform.
-- [Run form and target form](../concepts/run-form-and-targets.md) for why foreign content cannot run.
+- [Exec form and target form](../concepts/exec-form-and-targets.md) for why foreign content cannot run.
 - [Configure errors](../troubleshooting/configure-errors.md#packages-and-targets) for the messages of `ROOT` and `PLATFORM`.

@@ -9,7 +9,7 @@ It tells you where to set a value so that it reaches ocx, and where a value is d
 
 ## What the module sets {#sets}
 
-Every run prefix of a call starts with `cmake -E env` and these entries.
+Every exec prefix of a call starts with `cmake -E env` and these entries.
 
 - `OCX_BINARY_PIN=<ocx>`, so a nested ocx or a shim finds the binary that the module chose.
 - `OCX_NO_PROJECT=1`, for `ocx_project` only, because `package exec` does not read a project.

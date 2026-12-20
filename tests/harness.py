@@ -829,7 +829,7 @@ class T:
         return HERE / "fixtures" / "projects" / name / leaf
 
     def mk(self, body):
-        """Writes <dir>/src/CMakeLists.txt: the module is included, `show(<name>)` prints <name>_RUN, then `body`."""
+        """Writes <dir>/src/CMakeLists.txt: the module is included, `show(<name>)` prints <name>_EXEC, then `body`."""
         header = (
             "cmake_minimum_required(VERSION 3.25)\n"
             "project(t LANGUAGES NONE)\n"
@@ -839,7 +839,7 @@ class T:
             f'set(RUNCAP "{posix(HERE / "projects" / "runcap.py")}")\n'
             "function(show n)\n"
             '  message(STATUS "CMD|${CMAKE_COMMAND}")\n'
-            "  foreach(e IN LISTS ${n}_RUN)\n"
+            "  foreach(e IN LISTS ${n}_EXEC)\n"
             '    message(STATUS "E:${n}|${e}")\n'
             "  endforeach()\n"
             "endfunction()\n"
@@ -921,7 +921,7 @@ class T:
         self.expect(text not in re.sub(r"\s+", " ", haystack), f"output has: {text}")
 
     def assert_elems(self, name, want):
-        """<name>_RUN, printed by show(), has exactly these elements in this order."""
+        """<name>_EXEC, printed by show(), has exactly these elements in this order."""
         got = re.findall(rf"(?m)^-- E:{re.escape(name)}\|(.*)$", self.out)
         if got != list(want):
             self.check("prefix %s differs.\n      got:\n%s\n      want:\n%s" % (name, "\n".join("        " + g for g in got), "\n".join("        " + w for w in want)))

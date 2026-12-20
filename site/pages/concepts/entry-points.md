@@ -10,7 +10,7 @@ The choice decides who owns the call: your `CMakeLists.txt`, a find module, or a
 ## The commands after include(ocx) {#commands}
 
 `include(ocx)` defines the commands and sends no request.
-`ocx_bootstrap`, `ocx_project`, `ocx_package`, `ocx_policy` and `ocx_get_run` then work in any `CMakeLists.txt` that you own.
+`ocx_bootstrap`, `ocx_project`, `ocx_package`, `ocx_policy` and `ocx_get_exec` then work in any `CMakeLists.txt` that you own.
 Use this entry point when the project runs tools or finds packages and you can edit it.
 The commands resolve the ocx binary on first use, by the [order of the discovery](../guides/get-ocx.md#order).
 
@@ -43,7 +43,7 @@ An include file can call `ocx_toolchain`, and the project can still call `ocx_pr
 A script has no project, so no target can exist.
 `ocx_bootstrap`, `ocx_project` without `TARGETS` and `ocx_package` without `TARGETS` and `ROOT` work, and their prefixes run tools.
 `TARGETS` and `ROOT` are refused, and so are the include-file commands.
-`ocx_self_update` is the one command that runs only here.
+`ocx_module_update` is the one command that runs only here.
 
 ## Next steps {#next}
 

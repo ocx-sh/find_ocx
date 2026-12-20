@@ -39,7 +39,7 @@ A developer cannot switch verification off by exporting a variable, and a CI job
 
 A shim that `TARGETS` creates starts ocx with the raw environment of the build.
 `ocx_policy()` does not govern it, and an ambient `OCX_NO_VERIFY` or `OCX_ALLOW_YANKED` reaches it.
-[Run form and target form](../concepts/run-form-and-targets.md#shim) explains when a target is a shim.
+[Exec form and target form](../concepts/exec-form-and-targets.md#shim) explains when a target is a shim.
 
 ## Next steps {#next-steps}
 

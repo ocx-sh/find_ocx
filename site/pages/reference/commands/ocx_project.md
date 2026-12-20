@@ -1,6 +1,6 @@
 ---
 title: ocx_project
-description: "Runs the tools of an ocx project through ocx, with the run prefix, imported targets and the errors of a configure."
+description: "Runs the tools of an ocx project through ocx, with the exec prefix, imported targets and the errors of a configure."
 ---
 <!-- doc_type: reference -->
 
@@ -8,7 +8,7 @@ description: "Runs the tools of an ocx project through ocx, with the run prefix,
 
 <!-- cmake: own Run the tools of a project or a package -->
 
-<!-- cmake: section The run form -->
+<!-- cmake: section The exec form -->
 
 <!-- cmake: section The target form -->
 

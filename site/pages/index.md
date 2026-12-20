@@ -27,7 +27,7 @@ This documentation is for CMake authors and the platform engineers who run their
 
 - [Run jq in a CMake build](tutorial.md): the shortest path to a first result
 - [Tell the module which ocx to use](guides/get-ocx.md): find an installed ocx, or let the project download one
-- [Run tools in a build step or as targets](guides/run-tools.md): the run form and the target form
+- [Run tools in a build step or as targets](guides/run-tools.md): the exec form and the target form
 - [Move from 0.4 to 0.5](guides/migrate-0-5.md): every removed or renamed name and what replaces it
 
 ## Which entry point fits {#entry-points}

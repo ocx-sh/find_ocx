@@ -6,14 +6,14 @@ description: Run the tools of an ocx project or package from add_custom_command,
 <!-- doc_tier: everyday -->
 
 This page runs a pinned tool from the places a CMake build runs commands.
-It covers the run form, which every call sets, and the target form, which you ask for with `TARGETS`.
-Read [run form and target form](../concepts/run-form-and-targets.md) to choose between them.
+It covers the exec form, which every call sets, and the target form, which you ask for with `TARGETS`.
+Read [exec form and target form](../concepts/exec-form-and-targets.md) to choose between them.
 
 You need a project with an `ocx.toml` and its `ocx.lock`, as in the [tutorial](../tutorial.md), or a package identifier for `ocx_package`.
 
-## Use the run prefix {#run-prefix}
+## Use the exec prefix {#exec-prefix}
 
-Every `ocx_project` and `ocx_package` call sets `<name>_RUN`.
+Every `ocx_project` and `ocx_package` call sets `<name>_EXEC`.
 It is a command prefix, and the tool name follows it.
 Configure moves no package bytes, so the first build that runs a tool installs it.
 
@@ -39,24 +39,24 @@ The module validates neither option, and ocx rejects a bad value when the tool r
 
 ## Reach a prefix from another directory {#get-run}
 
-`<name>_RUN` is a variable of the directory that made the call.
+`<name>_EXEC` is a variable of the directory that made the call.
 A subdirectory inherits it.
 A sibling directory, a parent directory and the caller of a function that made the call do not see it.
-`ocx_get_run(<out-var> <name>)` reads the prefix anywhere, even in a function body.
+`ocx_get_exec(<out-var> <name>)` reads the prefix anywhere, even in a function body.
 
 <!-- doc-norun: a fragment that needs ocx_project(dev) called in another directory -->
 
 ```cmake-norun
 function(add_jq_check name)
-  ocx_get_run(run dev)
+  ocx_get_exec(run dev)
   add_custom_target(${name} ALL COMMAND ${run} jq --version VERBATIM)
 endfunction()
 ```
 
 <!-- /doc-norun -->
 
-The prefix also lives in the global property `OCX_RUN_<name>`.
-The property is global, so when two directories call the same `<name>` the last call wins for `ocx_get_run`.
+The prefix also lives in the global property `OCX_EXEC_<name>`.
+The property is global, so when two directories call the same `<name>` the last call wins for `ocx_get_exec`.
 An unknown `<name>` is refused with `no command prefix named '<name>'`.
 Give each project its own name, such as `dev` and `lint`.
 
@@ -77,6 +77,6 @@ Use a distinct `<name>` for each project or package set.
 
 ## Next steps {#next-steps}
 
-- [Run form and target form](../concepts/run-form-and-targets.md) for the cost and the limits of each form.
+- [Exec form and target form](../concepts/exec-form-and-targets.md) for the cost and the limits of each form.
 - [Make find_package see a package](find-package.md) for content a build searches instead of runs.
 - [Switch verification off on purpose](policy.md) for the one command that changes what ocx verifies.

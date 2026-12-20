@@ -197,14 +197,14 @@ Summary: 148 of 148 ported; 1 skipped on Windows (`chmod -x`, see below); none s
 | `find_include_by_module_path/cmake-<version>` | `include(ocx)` by name through `CMAKE_MODULE_PATH`, the way a consumer writes it. |
 
 
-# Port of the commands and self-update suites
+# Port of the commands and module update suites
 
 The scratch suites of the package commands (96 cases of `cases.sh`), the top-level include surfaces (53 cases of
-`surfaces.sh`) and the self-update (44 `t_su_*` cases) run as CTest tests too: `tests/cases_tools.py`,
+`surfaces.sh`) and the module update (44 `t_su_*` cases) run as CTest tests too: `tests/cases_tools.py`,
 `tests/cases_surfaces.py` and `tests/cases_selfupdate.py`, once per CMake binary.
 
-Summary: 193 of 193 ported; 4 skipped on Windows (and `run_form_other_generator` at run time), 2 on macOS, none on Linux (all in the table below);
-8 cases added (below). A skip is registered, never a pass.
+Summary: 193 of 193 ported; 4 skipped on Windows (and `exec_form_other_generator` at run time), 2 on macOS, none on Linux (all in the table below);
+10 cases added (below). A skip is registered, never a pass.
 
 What the port changed, the same for every case:
 
@@ -219,7 +219,7 @@ What the port changed, the same for every case:
   platform (`T.pkg_id`), because the scratch digests were Linux-only.
 - **Inner builds use Ninja** (the scratch suite used the default generator, so "Error N" lines are gone from the
   assertions): the stdout and stderr of a build step, and its exit code, are captured by `tests/projects/runcap.py`.
-  `run_form_other_generator` runs the run form through Makefiles (Visual Studio on Windows).
+  `exec_form_other_generator` runs the exec form through Makefiles (Visual Studio on Windows).
 - **A stand-in for ocx** (the logging and intercepting wrapper, and the fixed-answer fakes of the handshake cases)
   is one compiled C program, `tests/ocxfake.c`, whose behaviour is a `<path>.conf` file beside the copy a case makes:
   a call log, the OCX_ variables, answer rules by glob, marker files and a program to forward to. The CTest fixture
@@ -227,7 +227,7 @@ What the port changed, the same for every case:
   need it declare `needs="fake"`. It is a real executable on Linux, macOS and Windows, so no case skips for a fake
   `ocx` and every case asserts its logged calls everywhere.
 - **Negative cases** assert the exit status and the `find_ocx: ...` text together, as in the first table.
-- **The self-update cases** serve their releases from the fixture server (`/rel/<name>/v<version>/`), whose
+- **The module update cases** serve their releases from the fixture server (`/rel/<name>/v<version>/`), whose
   `ocx.cmake` is the module under test with another version stamp. Every refusal after a download demands a clean
   module directory: `__ocx_fetch(... CLEAN <dir>)` removes the staging directory before it refuses, so the two
   cases that accepted a leftover (`su_redirect_to_http`, and the staging check of `su_tampered_*`) now demand none.
@@ -242,7 +242,7 @@ What the port changed, the same for every case:
 | Windows | `su_rollback_fails_keeps_old_copies`, `su_rollback_restores_first_file` | the rename shim is an LD_PRELOAD library, so Linux only. |
 
 Three cases skip at run time: `su_rollback_*` where no C compiler is on `PATH`,
-`su_unwritable_directory` for the superuser, and `run_form_other_generator` on a Windows runner where
+`su_unwritable_directory` for the superuser, and `exec_form_other_generator` on a Windows runner where
 CMake knows none of the Visual Studio generators the runner has.
 
 ## Cases
@@ -256,7 +256,7 @@ CMake knows none of the Visual Studio generators the runner has.
 | `cache_clean` | `cache_clean/cmake-<version>` | ported | reads the warm store |
 | `calls_get_entries` | `calls_get_entries/cmake-<version>` | ported | reads the warm store; fixture server |
 | `calls_get_policy` | `calls_get_policy/cmake-<version>` | ported | reads the warm store |
-| `calls_run_form_only_status` | `calls_run_form_only_status/cmake-<version>` | ported |  |
+| `calls_exec_form_only_status` | `calls_exec_form_only_status/cmake-<version>` | ported |  |
 | `calls_targets_status_and_env` | `calls_targets_status_and_env/cmake-<version>` | ported | reads the warm store |
 | `cold_first_use` | `cold_first_use/cmake-<version>` | ported | downloads into a store of its own |
 | `cold_lazy_mode` | `cold_lazy_mode/cmake-<version>` | ported | downloads into a store of its own |
@@ -275,7 +275,7 @@ CMake knows none of the Visual Studio generators the runner has.
 | `exit_code_reaches_build` | `exit_code_reaches_build/cmake-<version>` | ported | reads the warm store |
 | `file_default_and_directory` | `file_default_and_directory/cmake-<version>` | ported |  |
 | `function_and_subdir` | `function_and_subdir/cmake-<version>` | ported | reads the warm store |
-| `get_run_unknown` | `get_run_unknown/cmake-<version>` | ported |  |
+| `get_exec_unknown` | `get_exec_unknown/cmake-<version>` | ported |  |
 | `inherit_child_and_cache` | `inherit_child_and_cache/cmake-<version>` | ported | reads the warm store |
 | `lock_reconfigures_build` | `lock_reconfigures_build/cmake-<version>` | ported | reads the warm store |
 | `lock_three_configures` | `lock_three_configures/cmake-<version>` | ported |  |
@@ -285,8 +285,8 @@ CMake knows none of the Visual Studio generators the runner has.
 | `offline_warm` | `offline_warm/cmake-<version>` | ported | reads the warm store |
 | `package_bad_names` | `package_bad_names/cmake-<version>` | ported |  |
 | `package_needs_packages` | `package_needs_packages/cmake-<version>` | ported |  |
-| `package_run_form` | `package_run_form/cmake-<version>` | ported | reads the warm store |
-| `package_subdir_policy_run` | `package_subdir_policy_run/cmake-<version>` | ported | reads the warm store |
+| `package_exec_form` | `package_exec_form/cmake-<version>` | ported | reads the warm store |
+| `package_subdir_policy_exec` | `package_subdir_policy_exec/cmake-<version>` | ported | reads the warm store |
 | `package_targets_lazy` | `package_targets_lazy/cmake-<version>` | ported | downloads into a store of its own |
 | `package_tools_needs_targets` | `package_tools_needs_targets/cmake-<version>` | ported |  |
 | `platform_without_root` | `platform_without_root/cmake-<version>` | ported |  |
@@ -406,7 +406,7 @@ CMake knows none of the Visual Studio generators the runner has.
 | `surf_toolchain_unknown_group` | `surf_toolchain_unknown_group/cmake-<version>` | ported |  |
 | `surf_try_compile` | `surf_try_compile/cmake-<version>` | ported | reads the warm store; Windows compiles with the zig of the toolchain group |
 
-### The self-update (`t_su_*`, 44 cases)
+### The module update (`t_su_*`, 44 cases)
 
 | Scratch case | CTest name | Status | Note |
 |---|---|---|---|
@@ -459,10 +459,10 @@ CMake knows none of the Visual Studio generators the runner has.
 
 | CTest name | What it proves |
 |---|---|
-| `run_form_ninja/cmake-<version>` | The run form through Ninja: `${dev_RUN} ninja --version` in a custom target. |
-| `run_form_other_generator/cmake-<version>` | The same through Unix Makefiles, or Visual Studio 17 2022 on Windows (a skip when absent). |
-| `project_path_with_space/cmake-<version>` | A project path with a space: configure, build and `add_test` with the run form. |
-| `offline_cold_fails/cmake-<version>` | `OCX_ARGS=--offline` on a cold store: the run form fails at first use with ocx's own error and installs nothing, the target form fails the configure. |
+| `exec_form_ninja/cmake-<version>` | The exec form through Ninja: `${dev_EXEC} ninja --version` in a custom target. |
+| `exec_form_other_generator/cmake-<version>` | The same through Unix Makefiles, or Visual Studio 17 2022 on Windows (a skip when absent). |
+| `project_path_with_space/cmake-<version>` | A project path with a space: configure, build and `add_test` with the exec form. |
+| `offline_cold_fails/cmake-<version>` | `OCX_ARGS=--offline` on a cold store: the exec form fails at first use with ocx's own error and installs nothing, the target form fails the configure. |
 | `status_not_json/cmake-<version>` | `ocx status` printing text is a refusal that names no group list (a split of `status_not_a_report`). |
 | `surf_compiler_env_bare_fails/cmake-<version>` | A compiler named `CC=zig cc` in a preset's `environment` is not found: CMake looks `CC` up on the process `PATH`, not on `CMAKE_PROGRAM_PATH`. |
 | `surf_compiler_env_absolute/cmake-<version>` | `CC` with the absolute link path configures twice without `--fresh`, at the price of hard-coding the link layout. |
@@ -482,12 +482,14 @@ CMake knows none of the Visual Studio generators the runner has.
 | `error_timeout_install_calls/cmake-<version>` | The long limit reaches `ocx env` and `ocx package env` (through the seam `__OCX_T_INSTALL_TIMEOUT`). |
 | `root_platform_libc_verbatim/cmake-<version>` | A libc-qualified `PLATFORM` reaches `ocx package env -p` as one unchanged argument. |
 | `dl_redirect_to_ftp/cmake-<version>` | A redirect from https to `ftp://` refuses a download of ocx like a redirect to plain http. |
-| `su_redirect_to_ftp/cmake-<version>` | The same for the self-update: the release checksums never arrive over a scheme but https. |
+| `su_redirect_to_ftp/cmake-<version>` | The same for the module update: the release checksums never arrive over a scheme but https. |
 | `dl_snapshot_build_suffix/cmake-<version>` | A custom manifest row `0.7.0+x` is held to the snapshot sha256 of `0.7.0`. |
 | `dl_snapshot_binary_version/cmake-<version>` | The version the staged binary reports is held to the snapshot too, so a manifest cannot install its own binary under a known release; an honest sha installs. |
-| `su_ca_bundle_semicolon/cmake-<version>` | `OCX_INSTALL_CA_BUNDLE` with a `;` is refused by the self-update before any request, with no staging directory left. |
+| `su_ca_bundle_semicolon/cmake-<version>` | `OCX_INSTALL_CA_BUNDLE` with a `;` is refused by the module update before any request, with no staging directory left. |
 | `find_cache_entry_is_not_a_result/cmake-<version>` | A cache entry `ocx_EXECUTABLE` does not pass `find_package(ocx)` when the module finds nothing. |
-| `genex_exec_option/cmake-<version>` | A `$<` in an option, a package argument or a directory name that enters the run prefix is refused, because CMake would evaluate it in the build command. |
+| `su_old_variables_refused/cmake-<version>` | `OCX_SELF_UPDATE_VERSION` and `OCX_SELF_UPDATE_URL` are refused with their replacement in `cmake -P ocx.cmake`, before any request. |
+| `su_old_command_refused/cmake-<version>` | `ocx_self_update()` is refused with `ocx_module_update()` as the fix. |
+| `genex_exec_option/cmake-<version>` | A `$<` in an option, a package argument or a directory name that enters the exec prefix is refused, because CMake would evaluate it in the build command. |
 | `package_id_option/cmake-<version>` | A PACKAGES element that starts with `-` is refused: ocx would read it as an option. |
 | `status_unknown_lock_state/cmake-<version>` | Any `lock.current` but `current` is refused, so a state a later ocx adds fails closed. |
 | `report_row_semicolon/cmake-<version>` | A `;` in a `PATH` or `CMAKE_PREFIX_PATH` row of the ocx report is refused. |

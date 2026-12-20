@@ -28,7 +28,7 @@ Without `LAZY_MODE`, the module passes nothing and ocx decides.
 
 | Form | At configure | At build |
 |---|---|---|
-| `ocx_project`, `ocx_package` (run form) | Nothing installs. | The first use installs, the whole group or the one package. |
+| `ocx_project`, `ocx_package` (exec form) | Nothing installs. | The first use installs, the whole group or the one package. |
 | `TARGETS` | Installs, unless a lazy choice defers it. | Nothing, the file exists. |
 | `ROOT` | Installs, and a lazy choice is refused. | Nothing. |
 | `ocx_toolchain`, `ocx_dependency_provider` | Installs, unless a lazy choice defers it. | Nothing. |
@@ -44,6 +44,6 @@ To refresh a lock, run `ocx lock`.
 
 ## Next steps {#next}
 
-- [Run form and target form](run-form-and-targets.md) for what a deferred package means for a target.
+- [Exec form and target form](exec-form-and-targets.md) for what a deferred package means for a target.
 - [Run tools in a build step or as targets](../guides/run-tools.md) for `LAZY_MODE` on a call.
 - [How find_ocx works](how-it-works.md) for the configure and build steps.

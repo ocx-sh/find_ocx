@@ -33,7 +33,7 @@ export const GROUPS = [
       ['How find_ocx works', '/concepts/how-it-works/'],
       ['Three entry points', '/concepts/entry-points/'],
       ['When packages install', '/concepts/lazy-vs-eager/'],
-      ['Run form and target form', '/concepts/run-form-and-targets/'],
+      ['Exec form and target form', '/concepts/exec-form-and-targets/'],
       ['What is verified', '/concepts/trust/'],
       ['Environment and arguments', '/concepts/env-and-config/'],
     ],

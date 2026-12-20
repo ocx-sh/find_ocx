@@ -38,7 +38,7 @@ A download of the module's own files is the one thing it retries, as [Download e
 
 ## Error: a build step fails with a code that collides {#collisions}
 
-This issue occurs when a tool that runs through `<name>_RUN` at build time exits with 64, 65, 78 or 79.
+This issue occurs when a tool that runs through `<name>_EXEC` at build time exits with 64, 65, 78 or 79.
 Those are also ocx codes, so the same number can mean that ocx failed or that the tool did.
 The module does not see build-time failures, so it prints no fix for them.
 

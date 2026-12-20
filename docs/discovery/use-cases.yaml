@@ -44,7 +44,7 @@ surface_coverage:               # every exported entry point maps to a task or a
   ocx_package: [T01, T04, T06]
   ocx_index: [T06]
   ocx_bootstrap: [T03, T07, T09]
-  ocx_self_update: [T10]
+  ocx_module_update: [T10]
   ocx_policy: [T13]
   "include(ocx)": [T02, T09]
   "find_package(ocx), ocx::ocx": [T09]
@@ -282,7 +282,7 @@ tasks:
   - id: T10
     task: "move the vendored module files to another release and verify what arrived"
     source: entry-point
-    source_detail: "ocx_self_update, OCX_SELF_UPDATE_VERSION, SHA256SUMS (ocx.cmake); tests/self_update_check.cmake"
+    source_detail: "ocx_module_update, OCX_MODULE_UPDATE_VERSION, SHA256SUMS (ocx.cmake); tests/self_update_check.cmake"
     signal: friction-log-severity
     rank: 10
     rank_basis: "not logged; ranked below every logged task (shortlist S10)"

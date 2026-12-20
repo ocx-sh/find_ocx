@@ -32,7 +32,7 @@ include(ocx)
 ocx_bootstrap()
 ocx_project(dev)
 
-add_custom_target(show_jq ALL COMMAND ${dev_RUN} jq --version VERBATIM)
+add_custom_target(show_jq ALL COMMAND ${dev_EXEC} jq --version VERBATIM)
 ```
 
 Then `cmake -S . -B build && cmake --build build` ends with a line like `jq-1.8.2`.
@@ -57,7 +57,7 @@ The tested example projects in [`examples/`](examples) show each entry point.
 - [`examples/package`](examples/package): one package without a project file, `ROOT` and `find_program`
 - [`examples/find_package`](examples/find_package): `find_package(ocx)` discovery
 - [`examples/cross_build`](examples/cross_build): a toolchain file that finds a file of the target platform
-- [`examples/policy`](examples/policy): `ocx_policy()` and what it changes in the run prefix
+- [`examples/policy`](examples/policy): `ocx_policy()` and what it changes in the exec prefix
 - [`examples/offline`](examples/offline): a preset that builds with no network
 - [`examples/toolchain`](examples/toolchain): an unedited project served by a preset and an include file
 - [`examples/toolchain_compiler`](examples/toolchain_compiler): a compiler from the toolchain, named in the include file

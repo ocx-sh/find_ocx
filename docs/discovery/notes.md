@@ -43,7 +43,7 @@ friction logs before any page states it.
 | Corporate mirror, offline, credentials out of the cache | `OCX_INSTALL_DIST_URL`, `OCX_INSTALL_MIRROR_URL`, `OCX_MIRRORS`, `OCX_AUTH_*` never snapshotted (`ocx.cmake` header block) | `file(DOWNLOAD)` to a locked mirror fails like a network error |
 | Stale lock after editing `ocx.toml` | `ocx lock --check` runs on every configure, exit 65 hint (`tests/fixtures/stale_lock`, `__ocx_default_hint`) | none: the lock-gate is a find_ocx/ocx trait |
 | A configure nested in another launcher fails | `OCX_FROZEN`/`OCX_INDEX` inheritance and the `-DOCX_FROZEN= -DOCX_INDEX=` opt-out (`ocx.cmake` header block, `tests/fixtures/package/subproject`) | ExternalProject superbuilds have the analogous variable-leak class |
-| Update a vendored module safely | `cmake -P ocx.cmake` self-update verified against `SHA256SUMS` (`tests/self_update_check.cmake`) | copy-paste of CPM.cmake or a Find module |
+| Update a vendored module safely | `cmake -P ocx.cmake` module update verified against `SHA256SUMS` (`tests/self_update_check.cmake`) | copy-paste of CPM.cmake or a Find module |
 
 ## 3. Candidate longlist
 
@@ -73,7 +73,7 @@ Source codes: `ocx.cmake` (public command or `.. variable::` block), `find` (`Fi
 | C18 | Accept a fallback platform (arm64 else amd64 under emulation) | `pr` #2; `ocx.cmake` OCX_DEFAULT_PLATFORM; plan reverts the list to single `PLATFORM` |
 | C19 | Fix "stale lock" (exit 65) after editing `ocx.toml` | `ocx.cmake` `__ocx_default_hint`; `test` stale_lock |
 | C20 | Fix a nested configure (ExternalProject, superbuild, `ctest --build-and-test`) | `ocx.cmake` header block; `test` package/subproject |
-| C21 | Update the vendored `ocx.cmake` / `Findocx.cmake` | `ocx.cmake` OCX_SELF_UPDATE_VERSION/URL; `test` self_update_check; `changelog` 0.2.0 |
+| C21 | Update the vendored `ocx.cmake` / `Findocx.cmake` | `ocx.cmake` OCX_MODULE_UPDATE_VERSION/URL; `test` self_update_check; `changelog` 0.2.0 |
 | C22 | Use find_ocx in script mode (`cmake -P`) | `readme` Quick start (script mode sentence); `test` script_mode |
 | C23 | Understand when a configure hits the network and what a reconfigure costs (memoization, `OCX_REFRESH`) | `ocx.cmake` OCX_REFRESH, memo helpers; `test` reconfigure_check |
 | C24 | Force a refresh of memoized ocx results | `ocx.cmake` OCX_REFRESH |
@@ -120,7 +120,7 @@ Named so the longlist stays auditable. Each is a maintainer task or an internal.
 - C27 repo test matrix across CMake versions: maintainer/contributor material, covered by the repo's
   CONTRIBUTING-style notes, not a reader task of the module.
 - C28 embedded dist snapshot refresh and pin bump: maintainer task (`.claude/rules/dist-snapshot.md`).
-- C22 script mode as its own page: one sentence in the entry-points explanation and the self-update
+- C22 script mode as its own page: one sentence in the entry-points explanation and the module update
   how-to (S10); no separate page.
 - C24 `OCX_REFRESH`: one entry in the generated variable reference plus a sentence in S11.
 - Memoization fingerprint internals, `__ocx_*` private helpers, `taskfile.yml` tasks, `renovate.json`:
@@ -128,7 +128,7 @@ Named so the longlist stays auditable. Each is a maintainer task or an internal.
 - Writing an ocx package or publishing to a registry: owned by the `ocx` docs, not find_ocx.
 
 Every exported entry point appears in a shortlist row or here: `ocx_bootstrap` (S9/C10, S5),
-`ocx_project` (S1, S3, S6), `ocx_package` (S2, S4, S6), `ocx_index` (S2), `ocx_self_update` (S10),
+`ocx_project` (S1, S3, S6), `ocx_package` (S2, S4, S6), `ocx_index` (S2), `ocx_module_update` (S10),
 `include(ocx)` / `find_package(ocx)` (S9), `ocx::ocx` (S9), the `OCX_*` variables (S5, S7, S14),
 `ocx_policy` (S12).
 

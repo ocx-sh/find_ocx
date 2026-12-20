@@ -59,6 +59,11 @@ The environment variable of the same name is not refused, because the environmen
 | `OCX_PROJECT_FILE` | `use FILE <ocx.toml or its directory> of ocx_project` |
 | `OCX_DEFAULT_PLATFORM` | `use PLATFORM <platform> of ocx_package, with ROOT` |
 | `OCX_SIGSTORE_TRUSTED_ROOT` | `use the trusted_root key of a sigstore.<fulcio host> table in a config.toml tier, which --config <file> in OCX_ARGS or OCX_CONFIG adds, because ocx reads the root for an install from there` |
+| `OCX_SELF_UPDATE_VERSION` | `use OCX_MODULE_UPDATE_VERSION` |
+| `OCX_SELF_UPDATE_URL` | `use OCX_MODULE_UPDATE_URL` |
+
+The command `ocx_self_update()` is refused too, with `ocx_self_update was removed in find_ocx 0.5`.
+Call `ocx_module_update()`, which runs in script mode only: `cmake -P cmake/ocx.cmake`.
 
 ## Error: a result of 0.4 is read {#results}
 
@@ -70,7 +75,7 @@ The message reads `<variable> was removed in find_ocx 0.5`.
 
 | Message (`<what>`) | Fix |
 |---|---|
-| `OCX_TOOLS_RUN was removed in find_ocx 0.5` | `use ${tools_RUN} as the command prefix, as in ${tools_RUN} <tool>, or ocx_get_run(<out> tools) in another directory; TARGETS gives <name>::<tool> and ROOT gives a prefix` |
+| `OCX_TOOLS_RUN was removed in find_ocx 0.5` | `use ${tools_EXEC} as the command prefix, as in ${tools_EXEC} <tool>, or ocx_get_exec(<out> tools) in another directory; TARGETS gives <name>::<tool> and ROOT gives a prefix` |
 
 The refusal is silent for `$CACHE{...}`, for a read before the call, and for `OCX_<NAME>_ENV_<KEY>` of a key that no cache entry named.
 

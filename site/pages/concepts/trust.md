@@ -53,9 +53,9 @@ It pins the digest of each tool for each platform, and ocx refuses a package tha
 A refusal of a stale or missing lock keeps a changed `ocx.toml` from running unpinned tools.
 `ocx_policy` is the only way to switch verification off, and [its guide](../guides/policy.md) says what that weakens.
 
-## Updating the module {#self-update}
+## Updating the module {#module update}
 
-`ocx_self_update` reads the `SHA256SUMS` of a release from the same host as the two module files.
+`ocx_module_update` reads the `SHA256SUMS` of a release from the same host as the two module files.
 That catches a corrupt or partial download, and it rests on TLS to the host.
 It does not catch a host that serves a forged pair with a matching `SHA256SUMS`.
 [Update the vendored files](../guides/update-vendored.md) shows how to run it.

@@ -38,16 +38,16 @@ That call installs the packages at configure, unless your lazy choice defers the
 
 ## What runs at build time {#build}
 
-Every call sets a command prefix, `<name>_RUN`, that re-enters `ocx exec` or `ocx package exec`.
+Every call sets a command prefix, `<name>_EXEC`, that re-enters `ocx exec` or `ocx package exec`.
 Each build step that uses the prefix starts ocx, which installs a missing package on first use.
 No wrapper script is written, so the prefix works in `add_custom_command`, `add_test` and `execute_process`.
-[Run form and target form](run-form-and-targets.md) compares this with imported targets.
+[Exec form and target form](exec-form-and-targets.md) compares this with imported targets.
 
 ## Where state lives {#state}
 
 The module keeps what it resolved in global properties and never in `CMakeLists.txt` state.
 The cache holds only what you set with `-D`, and the entries that `ROOT` and the provider write, `<name>_ROOT` and `__OCX_ROOT_KEY_<name>`.
-`ocx_get_run` reads the prefix from the global property `OCX_RUN_<name>`.
+`ocx_get_exec` reads the prefix from the global property `OCX_EXEC_<name>`.
 A property is per configure, so a new configure resolves everything again, and no memo carries over.
 
 ## Next steps {#next}

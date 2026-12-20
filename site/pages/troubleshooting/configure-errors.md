@@ -63,10 +63,10 @@ The same text with `ocx_package` in place of `ocx_project` applies to a package 
 | `ocx_package(<name>): TOOLS filters targets, and there are none` | `TOOLS` without `TARGETS`. | `add TARGETS, or drop TOOLS` |
 | `<name>: the package is deferred, its PATH row <path> does not exist yet` | A lazy choice left the package uninstalled, and `ROOT` or a prefix needs it. | `pass LAZY_MODE never on this call, or set the package's own lazy mode to never, so that ocx installs the package` |
 | `tool '<t>' of <name> was not found in the reported PATH rows; the reported tools are: <list>` | `TOOLS` with `TARGETS` names an executable that ocx did not report. | `name a tool ocx reports in TOOLS, or drop TOOLS` |
-| `tool '<t>' cannot be a target name` | The executable name holds characters that a target name cannot hold. | `leave it out of TOOLS and run it through <name>_RUN` |
+| `tool '<t>' cannot be a target name` | The executable name holds characters that a target name cannot hold. | `leave it out of TOOLS and run it through <name>_EXEC` |
 | `target <name>::<tool> is already bound to <a>, and this call found <b>` | A second call with the same `<name>` found another file. | `use a distinct <name> for each project or package set` |
-| `no command prefix named '<name>'` | `ocx_get_run` names a prefix that no call set. | `call ocx_project(<name> ...) or ocx_package(<name> ...) first` |
-| `ocx_project: TARGETS needs a project, there are no targets under cmake -P` or `ocx_package(<name>): TARGETS and ROOT need a project, they have no meaning under cmake -P` | `TARGETS` or `ROOT` in a script: the first message is for a project, the second for a package. | `drop them and run tools through <name>_RUN` |
+| `no command prefix named '<name>'` | `ocx_get_exec` names a prefix that no call set. | `call ocx_project(<name> ...) or ocx_package(<name> ...) first` |
+| `ocx_project: TARGETS needs a project, there are no targets under cmake -P` or `ocx_package(<name>): TARGETS and ROOT need a project, they have no meaning under cmake -P` | `TARGETS` or `ROOT` in a script: the first message is for a project, the second for a package. | `drop them and run tools through <name>_EXEC` |
 | `... was removed ...` or `the CMake variable <name> is no longer read` | A keyword, a variable or a result of 0.4 that 0.5 dropped. | The fix of the message, quoted in [Removed names](removed-names.md). |
 
 ## Error: an include-file command or a second copy is refused {#include-file}
