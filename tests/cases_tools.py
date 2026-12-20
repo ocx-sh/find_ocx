@@ -1125,7 +1125,7 @@ def error_env_call(t):
 def removed_ocx_index(t):
     t.mk("ocx_index(FIND)\n")
     t.conf()
-    t.assert_refused("ocx_index was removed")
+    t.assert_refused("ocx_index was removed in find_ocx 0.5")
     t.assert_out("OCX_ARGS")
     t.assert_out("--frozen")
     t.assert_out("refresh a committed index with: ocx index update --index <dir> <package>...")
