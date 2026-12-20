@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 The OCX Authors
 
-# Example: the tools of an ocx project in the run form. ocx.toml declares jq in
+# Example: the tools of an ocx project in the exec form. ocx.toml declares jq in
 # the default group and shellcheck in the lint group; ocx.lock pins both.
 # ocx comes from discovery (OCX_EXECUTABLE, a binary on PATH); add
 # ocx_bootstrap() to let the project download it. ocx.cmake and Findocx.cmake
@@ -25,7 +25,7 @@ ocx_project(dev)
 add_custom_target(
   validate
   ALL
-  COMMAND ${dev_RUN} jq -n -e --arg config "$<CONFIG>" [[$config | length >= 0]]
+  COMMAND ${dev_EXEC} jq -n -e --arg config "$<CONFIG>" [[$config | length >= 0]]
   VERBATIM
 )
 
@@ -33,7 +33,7 @@ add_custom_target(
 ocx_project(lint GROUPS lint LAZY_MODE always)
 add_custom_target(
   lint
-  COMMAND ${lint_RUN} shellcheck "${CMAKE_CURRENT_SOURCE_DIR}/hello.sh"
+  COMMAND ${lint_EXEC} shellcheck "${CMAKE_CURRENT_SOURCE_DIR}/hello.sh"
   VERBATIM
 )
 # endregion groups
@@ -43,7 +43,7 @@ add_custom_target(
 ocx_project(ci GROUPS default lint TOOLS jq shellcheck)
 add_test(
   NAME data_valid
-  COMMAND ${ci_RUN} jq -e ".greeting == \"hello\"" "${CMAKE_CURRENT_SOURCE_DIR}/data.json"
+  COMMAND ${ci_EXEC} jq -e ".greeting == \"hello\"" "${CMAKE_CURRENT_SOURCE_DIR}/data.json"
 )
-add_test(NAME shellcheck_hello COMMAND ${ci_RUN} shellcheck "${CMAKE_CURRENT_SOURCE_DIR}/hello.sh")
+add_test(NAME shellcheck_hello COMMAND ${ci_EXEC} shellcheck "${CMAKE_CURRENT_SOURCE_DIR}/hello.sh")
 # endregion combined

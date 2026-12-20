@@ -32,7 +32,7 @@ The recording does this with every network route dead.
 
 <!-- cast: guides-offline-and-frozen/frozen-offline -->
 
-The run form moves no bytes at configure, so a cold store configures and then fails at the first build use with ocx's own error.
+The exec form moves no bytes at configure, so a cold store configures and then fails at the first build use with ocx's own error.
 A `TARGETS` call installs at configure and is refused there with `ocx env exited ...`.
 `ocx pull` before the build is the explicit way to warm a store, and it is yours to run, because the module never calls it.
 

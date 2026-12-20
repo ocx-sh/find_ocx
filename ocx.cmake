@@ -194,7 +194,7 @@ The module never writes a lock and never calls ``ocx lock``, ``ocx pull`` or ``o
     :break: verbatim
 
   ``<name>``
-    Names the prefix ``<name>_RUN`` and the targets ``<name>::<tool>``.
+    Names the prefix ``<name>_EXEC`` and the targets ``<name>::<tool>``.
     It is letters, digits and ``_`` and starts with a letter.
     ``ocx`` is refused, because the bootstrap owns it.
 
@@ -223,7 +223,7 @@ The module never writes a lock and never calls ``ocx lock``, ``ocx pull`` or ``o
 
   ``EXEC_OPTIONS``
     Flags of ``ocx exec``, for example ``--pinned`` or ``--clean``.
-    They apply to the run form only.
+    They apply to the exec form only.
 
 .. command:: ocx_package
 
@@ -245,7 +245,7 @@ The module never writes a lock and never calls ``ocx lock``, ``ocx pull`` or ``o
     As for :command:`ocx_project` with ``TARGETS``, and it needs ``TARGETS``.
 
   ``TARGETS``, ``LAZY_MODE``, ``EXEC_OPTIONS``
-    As for :command:`ocx_project`, see the run form and the target form there.
+    As for :command:`ocx_project`, see the exec form and the target form there.
     ``EXEC_OPTIONS`` are flags of ``ocx package exec``.
 
   ``ROOT``
@@ -280,16 +280,16 @@ The module never writes a lock and never calls ``ocx lock``, ``ocx pull`` or ``o
   The call applies to the commands that follow it, in every directory.
   Calling it again with fewer keywords withdraws the others.
 
-The run form
+The exec form
 """"""""""""
 
-Every call sets ``<name>_RUN``, a CMake list that is a command prefix, in the caller's scope and in a global property:
+Every call sets ``<name>_EXEC``, a CMake list that is a command prefix, in the caller's scope and in a global property:
 
 .. code-block:: cmake
 
   ocx_project(dev GROUPS codegen)
   add_custom_command(OUTPUT api.pb.cc
-    COMMAND ${dev_RUN} protoc --cpp_out=${CMAKE_CURRENT_BINARY_DIR} api.proto
+    COMMAND ${dev_EXEC} protoc --cpp_out=${CMAKE_CURRENT_BINARY_DIR} api.proto
     DEPENDS api.proto VERBATIM)
 
 It reads ``cmake -E env <entries> -- <ocx> <OCX_ARGS> --project <file> exec <group flags> <lazy flag> <EXEC_OPTIONS> --``.
@@ -303,20 +303,20 @@ It refuses a lock that is not current, a group the project does not have and a t
 ``ocx.toml`` and ``ocx.lock`` are watched, so editing either reruns configure.
 An ``ocx.lock`` created later needs a manual reconfigure.
 
-.. command:: ocx_get_run
+.. command:: ocx_get_exec
 
-  Reads the run prefix of a project or package call made in another directory.
+  Reads the exec prefix of a project or package call made in another directory.
 
   .. signature::
-    ocx_get_run(<out-var> <name>)
-    :target: ocx_get_run
+    ocx_get_exec(<out-var> <name>)
+    :target: ocx_get_exec
     :break: verbatim
 
   Reads the prefix of ``<name>`` in any directory.
   A ``<name>`` that no :command:`ocx_project` or :command:`ocx_package` call has set is refused.
-  The same value is in the global property ``OCX_RUN_<name>``.
+  The same value is in the global property ``OCX_EXEC_<name>``.
   The property is global, so when two directories call the same ``<name>`` the last call wins here.
-  The variable ``<name>_RUN`` stays per directory.
+  The variable ``<name>_EXEC`` stays per directory.
 
 The entries of the prefix are:
 
@@ -371,7 +371,6 @@ The module sets none of ``OCX_HOME``, ``OCX_LAZY_MODE`` or ``OCX_OFFLINE``, so t
   ocx's own default ``notify`` prints a notice, ``apply`` installs an update after the command, and ``manual`` never checks.
   So a build never replaces the binary this module chose.
   ocx takes lower case only and exits 78 on another value.
-  It is not :variable:`OCX_SELF_UPDATE_VERSION`, which updates this module.
   A CMake variable replaces the value and an empty one drops the entry, as for :variable:`OCX_NO_CONSENT`.
 
 .. variable:: OCX_NO_CONFIG_REFRESH
@@ -411,7 +410,7 @@ For a project, ocx writes ``<project>/.ocx/toolchain/`` on this call, as it does
 When a package is deferred, or is an entry-point package, the file is a shim that starts ocx.
 One warning per configure says so, whichever name raises it first.
 The shim needs ``OCX_BINARY_PIN`` or ocx on ``PATH``, and the same ``OCX_HOME``, at build time.
-The run form needs neither.
+The exec form needs neither.
 
 A shim starts ocx with the build's raw environment, so ``ocx_policy()`` does not govern it.
 An ambient ``OCX_NO_VERIFY`` or ``OCX_ALLOW_YANKED`` reaches it, and the build-tool defaults do not.
@@ -562,7 +561,7 @@ Limits of ocx_toolchain
 """""""""""""""""""""""
 
 * The generator's build program is looked up before the include file runs, so ``ninja`` must be on ``PATH`` or be passed as ``CMAKE_MAKE_PROGRAM``.
-* A tool that needs the composed environment of ocx at build time must be an entry point, or the build runs through ``<name>_RUN`` of :command:`ocx_project`.
+* A tool that needs the composed environment of ocx at build time must be an entry point, or the build runs through ``<name>_EXEC`` of :command:`ocx_project`.
 * CMake caches the path of the compiler, so a changed group needs a fresh build tree (``--fresh``).
 * Naming the compiler with ``-DCMAKE_C_COMPILER=zig`` in a preset needs ``--fresh`` on every later ``cmake --preset``, even for an unchanged group.
   CMake rewrites the cached compiler to its resolved path.
@@ -653,13 +652,13 @@ Its provider calls ``ocx_provide_dependency`` for the names it does not serve it
 Update the module files
 ^^^^^^^^^^^^^^^^^^^^^^^
 
-.. command:: ocx_self_update
+.. command:: ocx_module_update
 
   Replaces ``ocx.cmake`` and the ``Findocx.cmake`` beside it with a released find_ocx version.
 
   .. signature::
-    ocx_self_update()
-    :target: ocx_self_update
+    ocx_module_update()
+    :target: ocx_module_update
     :break: verbatim
 
   The command runs in script mode only.
@@ -668,25 +667,25 @@ Update the module files
 
   .. code-block:: sh
 
-    cmake -DOCX_SELF_UPDATE_VERSION=v0.5.1 -P cmake/ocx.cmake
+    cmake -DOCX_MODULE_UPDATE_VERSION=v0.5.1 -P cmake/ocx.cmake
 
 How the update runs
 """""""""""""""""""
 
-1. It reads the release tag from :variable:`OCX_SELF_UPDATE_VERSION`, else asks the GitHub releases API for the latest release.
+1. It reads the release tag from :variable:`OCX_MODULE_UPDATE_VERSION`, else asks the GitHub releases API for the latest release.
 2. It downloads the release ``SHA256SUMS`` and reads it strictly.
    It wants exactly one line each for ``ocx.cmake`` and ``Findocx.cmake``, in the format of ``sha256sum``.
    A line is the 64-digit lowercase hex sha256, two spaces or a space and ``*``, and the name.
    Any other line, name, case or length refuses the update, and nothing else in the file is trusted.
-3. It downloads both files into ``.ocx-self-update-tmp`` beside ``ocx.cmake`` and checks each sha256 right after its download.
-4. It refuses a release whose module version is lower than the running one, unless ``OCX_SELF_UPDATE_VERSION`` names it.
+3. It downloads both files into ``.ocx-module-update-tmp`` beside ``ocx.cmake`` and checks each sha256 right after its download.
+4. It refuses a release whose module version is lower than the running one, unless ``OCX_MODULE_UPDATE_VERSION`` names it.
 5. It prints ``find_ocx: <old> -> <new> (<tag>)``, then moves both files into place.
    When the second move fails, the first file is put back.
    A failed update leaves the old pair as it was.
 
 A directory without ``Findocx.cmake`` is updated for ``ocx.cmake`` alone.
 The directory path of ``ocx.cmake`` must hold no semicolon, and the command writes only in that directory.
-A refused update removes ``.ocx-self-update-tmp``.
+A refused update removes ``.ocx-module-update-tmp``.
 An interrupted run can leave it, and so can a failed rollback, which keeps the old files there as ``old-<name>`` and says so.
 The next run wipes it.
 
@@ -702,16 +701,16 @@ Every URL is ``https`` and holds no ``@``.
 A redirect to another ``https`` host is followed, and a hop to any scheme but ``https`` refuses the update.
 A transient failure is retried like a download of ocx, and :variable:`OCX_INSTALL_CA_BUNDLE` applies.
 
-.. variable:: OCX_SELF_UPDATE_VERSION
+.. variable:: OCX_MODULE_UPDATE_VERSION
 
   Release tag to install, ``vX.Y.Z``, where the ``v`` is optional.
   The default is the latest release on GitHub.
   Naming a tag is the only way to install a version lower than the running one.
 
-.. variable:: OCX_SELF_UPDATE_URL
+.. variable:: OCX_MODULE_UPDATE_URL
 
   Base URL that serves ``<tag>/SHA256SUMS``, ``<tag>/ocx.cmake`` and ``<tag>/Findocx.cmake`` in place of the GitHub release downloads.
-  It requires ``OCX_SELF_UPDATE_VERSION``, because a mirror does not serve the releases API.
+  It requires ``OCX_MODULE_UPDATE_VERSION``, because a mirror does not serve the releases API.
   ``https`` only, no ``@``, and the mirror must allow anonymous read.
 #]=]
 
@@ -2523,8 +2522,26 @@ set(
   "OCX_PROJECT_FILE|use FILE <ocx.toml or its directory> of ocx_project"
   "OCX_DEFAULT_PLATFORM|use PLATFORM <platform> of ocx_package, with ROOT"
   "OCX_SIGSTORE_TRUSTED_ROOT|${__OCX_T_SIGSTORE}"
+  "OCX_SELF_UPDATE_VERSION|use OCX_MODULE_UPDATE_VERSION"
+  "OCX_SELF_UPDATE_URL|use OCX_MODULE_UPDATE_URL"
 )
 set_property(GLOBAL PROPERTY __OCX_T_GONE_VARIABLES "${__OCX_T_GONE_VARIABLES}")
+
+# Refuses a CMake variable of the 0.4 module that 0.5 does not read. The module update calls it too.
+function(__ocx_t_removed_variables)
+  __ocx_t_constants()
+  foreach(row IN LISTS __OCX_T_GONE_VARIABLES)
+    string(REPLACE "|" ";" row "${row}")
+    list(GET row 0 name)
+    list(GET row 1 fix)
+    if(DEFINED ${name})
+      __ocx_refuse(
+        "the CMake variable ${name} is no longer read"
+        "${fix}, and remove -D${name} (cmake -U${name} clears an entry that a 0.x configure left in the cache)"
+      )
+    endif()
+  endforeach()
+endfunction()
 
 # Refuses every name of the 0.4 module that 0.5 dropped, with its replacement. <argv> is the
 # caller's "${ARGV}": a keyword is refused before any parsing takes it for a tool or a package.
@@ -2540,17 +2557,7 @@ function(__ocx_t_removed command argv)
       __ocx_refuse("${command}: ${keyword} was removed in find_ocx 0.5" "${fix}")
     endif()
   endforeach()
-  foreach(row IN LISTS __OCX_T_GONE_VARIABLES)
-    string(REPLACE "|" ";" row "${row}")
-    list(GET row 0 name)
-    list(GET row 1 fix)
-    if(DEFINED ${name})
-      __ocx_refuse(
-        "the CMake variable ${name} is no longer read"
-        "${fix}, and remove -D${name} (cmake -U${name} clears an entry that a 0.x configure left in the cache)"
-      )
-    endif()
-  endforeach()
+  __ocx_t_removed_variables()
   if(DEFINED OCX_ALLOW_FLOATING OR DEFINED ENV{OCX_ALLOW_FLOATING})
     __ocx_refuse(
       "OCX_ALLOW_FLOATING was removed: the module no longer polices floating tags"
@@ -2577,7 +2584,7 @@ function(__ocx_t_gone_read var access)
     get_property(name GLOBAL PROPERTY "__OCX_T_GONE:${var}")
     __ocx_refuse(
       "${var} was removed in find_ocx 0.5"
-      "use \${${name}_RUN} as the command prefix, as in \${${name}_RUN} <tool>, or ocx_get_run(<out> ${name}) in another directory; TARGETS gives <name>::<tool> and ROOT gives a prefix"
+      "use \${${name}_EXEC} as the command prefix, as in \${${name}_EXEC} <tool>, or ocx_get_exec(<out> ${name}) in another directory; TARGETS gives <name>::<tool> and ROOT gives a prefix"
     )
   endif()
 endfunction()
@@ -2748,16 +2755,16 @@ function(__ocx_t_head head_out entries_out with_project)
   set(${entries_out} "${entries}" PARENT_SCOPE)
 endfunction()
 
-function(ocx_get_run out name)
-  get_property(known GLOBAL PROPERTY "OCX_RUN_${name}" SET)
+function(ocx_get_exec out name)
+  get_property(known GLOBAL PROPERTY "OCX_EXEC_${name}" SET)
   if(NOT known)
     __ocx_refuse(
       "no command prefix named '${name}'"
       "call ocx_project(${name} ...) or ocx_package(${name} ...) first"
     )
   endif()
-  get_property(run GLOBAL PROPERTY "OCX_RUN_${name}")
-  set(${out} "${run}" PARENT_SCOPE)
+  get_property(exec_prefix GLOBAL PROPERTY "OCX_EXEC_${name}")
+  set(${out} "${exec_prefix}" PARENT_SCOPE)
 endfunction()
 
 # --- The one configure-time call --------------------------------------------
@@ -3046,7 +3053,7 @@ function(__ocx_t_warn_deferred name)
     "find_ocx: ${name}: some ${name}:: targets are shims, because a package is deferred (lazy mode) or an entry-point launcher. "
     "A shim needs OCX_BINARY_PIN or ocx on PATH, and the same OCX_HOME, in the build's environment. "
     "It starts ocx with the build's raw environment: an ambient OCX_NO_VERIFY or OCX_ALLOW_YANKED reaches it, and the build-tool defaults do not. "
-    "The run form ${name}_RUN needs none of this."
+    "The exec form ${name}_EXEC needs none of this."
   )
 endfunction()
 
@@ -3095,7 +3102,7 @@ function(__ocx_t_targets name json tools_var)
       if(DEFINED ${tools_var})
         __ocx_refuse(
           "tool '${tool}' cannot be a target name"
-          "leave it out of TOOLS and run it through ${name}_RUN"
+          "leave it out of TOOLS and run it through ${name}_EXEC"
         )
       endif()
       continue()
@@ -3275,7 +3282,7 @@ function(ocx_project)
   if(arg_TARGETS AND CMAKE_SCRIPT_MODE_FILE)
     __ocx_refuse(
       "ocx_project: TARGETS needs a project, there are no targets under cmake -P"
-      "drop TARGETS and run tools through ${name}_RUN"
+      "drop TARGETS and run tools through ${name}_EXEC"
     )
   endif()
 
@@ -3298,7 +3305,7 @@ function(ocx_project)
     set(lazy --lazy-mode "${arg_LAZY_MODE}")
   endif()
   set(
-    run
+    exec_prefix
     ${head}
     --project
     "${file}"
@@ -3308,8 +3315,8 @@ function(ocx_project)
     ${arg_EXEC_OPTIONS}
     --
   )
-  set(${name}_RUN "${run}" PARENT_SCOPE)
-  set_property(GLOBAL PROPERTY "OCX_RUN_${name}" "${run}")
+  set(${name}_EXEC "${exec_prefix}" PARENT_SCOPE)
+  set_property(GLOBAL PROPERTY "OCX_EXEC_${name}" "${exec_prefix}")
 
   if(NOT CMAKE_SCRIPT_MODE_FILE)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${file}" "${dir}/ocx.lock")
@@ -3422,7 +3429,7 @@ function(ocx_package)
   if((arg_TARGETS OR arg_ROOT) AND CMAKE_SCRIPT_MODE_FILE)
     __ocx_refuse(
       "ocx_package(${name}): TARGETS and ROOT need a project, they have no meaning under cmake -P"
-      "drop them and run tools through ${name}_RUN"
+      "drop them and run tools through ${name}_EXEC"
     )
   endif()
 
@@ -3432,7 +3439,7 @@ function(ocx_package)
     set(lazy --lazy-mode "${arg_LAZY_MODE}")
   endif()
   set(
-    run
+    exec_prefix
     ${head}
     package
     exec
@@ -3441,8 +3448,8 @@ function(ocx_package)
     ${arg_PACKAGES}
     --
   )
-  set(${name}_RUN "${run}" PARENT_SCOPE)
-  set_property(GLOBAL PROPERTY "OCX_RUN_${name}" "${run}")
+  set(${name}_EXEC "${exec_prefix}" PARENT_SCOPE)
+  set_property(GLOBAL PROPERTY "OCX_EXEC_${name}" "${exec_prefix}")
 
   # One `package env` serves both TARGETS and ROOT unless PLATFORM sets them apart.
   set(root_report "")
@@ -3803,16 +3810,24 @@ function(__ocx_su_version core pre text)
 endfunction()
 
 function(ocx_self_update)
+  __ocx_refuse(
+    "ocx_self_update was removed in find_ocx 0.5"
+    "use ocx_module_update(), which runs in script mode only: cmake [-DOCX_MODULE_UPDATE_VERSION=vX.Y.Z] -P <dir>/ocx.cmake"
+  )
+endfunction()
+
+function(ocx_module_update)
+  __ocx_t_removed_variables()
   if(ARGC GREATER 0)
     __ocx_refuse(
-      "ocx_self_update: unexpected arguments: ${ARGV}"
-      "call ocx_self_update() without arguments"
+      "ocx_module_update: unexpected arguments: ${ARGV}"
+      "call ocx_module_update() without arguments"
     )
   endif()
   if(NOT CMAKE_SCRIPT_MODE_FILE)
     __ocx_refuse(
-      "ocx_self_update rewrites the module files and runs in script mode only"
-      "run cmake [-DOCX_SELF_UPDATE_VERSION=vX.Y.Z] -P <dir>/ocx.cmake"
+      "ocx_module_update rewrites the module files and runs in script mode only"
+      "run cmake [-DOCX_MODULE_UPDATE_VERSION=vX.Y.Z] -P <dir>/ocx.cmake"
     )
   endif()
   get_property(module_file GLOBAL PROPERTY __OCX_MODULE_FILE)
@@ -3825,18 +3840,18 @@ function(ocx_self_update)
     )
   endif()
 
-  # Knobs and every URL, before the first request. The two __OCX_SELF_UPDATE_* names
+  # Knobs and every URL, before the first request. The two __OCX_MODULE_UPDATE_* names
   # are test seams, not knobs; they pass the same URL check.
-  __ocx_knob(explicit OCX_SELF_UPDATE_VERSION)
-  __ocx_knob(mirror OCX_SELF_UPDATE_URL)
-  __ocx_knob(releases __OCX_SELF_UPDATE_RELEASES_URL)
-  __ocx_knob(api __OCX_SELF_UPDATE_API_URL)
+  __ocx_knob(explicit OCX_MODULE_UPDATE_VERSION)
+  __ocx_knob(mirror OCX_MODULE_UPDATE_URL)
+  __ocx_knob(releases __OCX_MODULE_UPDATE_RELEASES_URL)
+  __ocx_knob(api __OCX_MODULE_UPDATE_API_URL)
   if(DEFINED mirror)
     set(origin "${mirror}")
-    set(origin_name OCX_SELF_UPDATE_URL)
+    set(origin_name OCX_MODULE_UPDATE_URL)
   elseif(DEFINED releases)
     set(origin "${releases}")
-    set(origin_name __OCX_SELF_UPDATE_RELEASES_URL)
+    set(origin_name __OCX_MODULE_UPDATE_RELEASES_URL)
   else()
     set(origin "https://github.com/ocx-sh/find_ocx/releases/download")
     set(origin_name "the release URL")
@@ -3865,8 +3880,8 @@ function(ocx_self_update)
     endif()
   elseif(DEFINED mirror)
     __ocx_refuse(
-      "OCX_SELF_UPDATE_URL is set without OCX_SELF_UPDATE_VERSION, and a mirror does not serve the releases API"
-      "pass -DOCX_SELF_UPDATE_VERSION=vX.Y.Z"
+      "OCX_MODULE_UPDATE_URL is set without OCX_MODULE_UPDATE_VERSION, and a mirror does not serve the releases API"
+      "pass -DOCX_MODULE_UPDATE_VERSION=vX.Y.Z"
     )
   else()
     __ocx_url_check("${api}" "the releases API URL")
@@ -3880,7 +3895,7 @@ function(ocx_self_update)
   __ocx_ca_bundle(unused_ca)
 
   # Staging beside the target: the final moves stay on one filesystem.
-  set(stage "${module_dir}/.ocx-self-update-tmp")
+  set(stage "${module_dir}/.ocx-module-update-tmp")
   file(REMOVE_RECURSE "${stage}")
   execute_process(
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${stage}"
@@ -3902,7 +3917,7 @@ function(ocx_self_update)
       __ocx_fetch_refuse(
         "${stage}"
         "the latest release record is larger than 1 MiB"
-        "pass -DOCX_SELF_UPDATE_VERSION=vX.Y.Z"
+        "pass -DOCX_MODULE_UPDATE_VERSION=vX.Y.Z"
       )
     endif()
     file(READ "${stage}/latest.json" api_json)
@@ -3911,7 +3926,7 @@ function(ocx_self_update)
       __ocx_fetch_refuse(
         "${stage}"
         "the latest release record names no find_ocx release tag"
-        "pass -DOCX_SELF_UPDATE_VERSION=vX.Y.Z"
+        "pass -DOCX_MODULE_UPDATE_VERSION=vX.Y.Z"
       )
     endif()
   endif()
@@ -4028,7 +4043,7 @@ function(ocx_self_update)
       __ocx_fetch_refuse(
         "${stage}"
         "release ${tag} holds module ${new_version}, lower than the running ${module_version}"
-        "pass -DOCX_SELF_UPDATE_VERSION=${tag} to install it anyway"
+        "pass -DOCX_MODULE_UPDATE_VERSION=${tag} to install it anyway"
       )
     endif()
   endif()
@@ -4094,5 +4109,5 @@ cmake_policy(POP)
 # `cmake -P ocx.cmake` runs the update. An include() from another script leaves
 # CMAKE_SCRIPT_MODE_FILE at the outer script, so a plain include never does.
 if(CMAKE_SCRIPT_MODE_FILE AND CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
-  ocx_self_update()
+  ocx_module_update()
 endif()

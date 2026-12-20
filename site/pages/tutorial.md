@@ -40,7 +40,7 @@ Create `CMakeLists.txt`.
 
 The `include(ocx)` line defines commands and does nothing else.
 The `ocx_bootstrap()` line finds the `ocx` on your `PATH` and downloads nothing.
-The `ocx_project(dev)` call reads `ocx.toml` and `ocx.lock`, and it sets `dev_RUN`.
+The `ocx_project(dev)` call reads `ocx.toml` and `ocx.lock`, and it sets `dev_EXEC`.
 That variable is a command prefix that runs a tool from the pinned toolchain.
 The `show_jq` target uses it to run `jq --version` on every build.
 

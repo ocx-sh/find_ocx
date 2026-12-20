@@ -37,10 +37,10 @@ Each limit has a cause that you can check.
 - `CC` in the `environment` of a preset does not use `CMAKE_PROGRAM_PATH`. CMake looks `CC` up on the process `PATH` only.
 - Do not list `CMAKE_PROJECT_TOP_LEVEL_INCLUDES` in `CMAKE_TRY_COMPILE_PLATFORM_VARIABLES`. The include file would run in every `try_compile` project, and the command refuses there.
 - A lazy choice refuses. The `PATH` rows then hold shims and a deferred package has no prefix yet, so pass `LAZY_MODE never` or set the package's own mode.
-- A tool that needs the composed environment of ocx at build time must be an entry point, or the build runs it through `<name>_RUN` of `ocx_project`.
+- A tool that needs the composed environment of ocx at build time must be an entry point, or the build runs it through `<name>_EXEC` of `ocx_project`.
 
 ## Next steps {#next-steps}
 
 - [Provide tools and packages before project()](toolchain-include.md) for the include file and preset.
 - [Configure errors](../troubleshooting/configure-errors.md#include-file) for the refusals named above.
-- [Run form and target form](../concepts/run-form-and-targets.md) for entry points and shims.
+- [Exec form and target form](../concepts/exec-form-and-targets.md) for entry points and shims.

@@ -21,7 +21,7 @@ ocx_project(dev)
 add_custom_target(
   validate
   ALL
-  COMMAND ${dev_RUN} jq -e ".greeting == \"hello\"" "${CMAKE_CURRENT_SOURCE_DIR}/data.json"
+  COMMAND ${dev_EXEC} jq -e ".greeting == \"hello\"" "${CMAKE_CURRENT_SOURCE_DIR}/data.json"
   VERBATIM
 )
-add_test(NAME jq_version COMMAND ${dev_RUN} jq --version)
+add_test(NAME jq_version COMMAND ${dev_EXEC} jq --version)

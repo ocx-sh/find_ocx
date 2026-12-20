@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* Copyright 2026 The OCX Authors */
 
-/* LD_PRELOAD library of the self-update rollback cases: rename() fails for the paths FAIL_NEW (target suffix) and
+/* LD_PRELOAD library of the module update rollback cases: rename() fails for the paths FAIL_NEW (target suffix) and
    FAIL_OLD (source substring) name. No file mode makes rename() fail for the owner on Linux. */
 #define _GNU_SOURCE
 #include <dlfcn.h>

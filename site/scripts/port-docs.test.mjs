@@ -24,7 +24,7 @@ const CAST = (doc) => `#!/usr/bin/env bash\n# cast: true\n# doc: ${doc}\n# title
 test('module blocks yield 9 commands and every variable with a name', () => {
   assert.deepEqual(
     src.commands.map((c) => c.name),
-    ['ocx_bootstrap', 'ocx_project', 'ocx_package', 'ocx_policy', 'ocx_get_run', 'ocx_toolchain', 'ocx_dependency_provider', 'ocx_provide_dependency', 'ocx_self_update'],
+    ['ocx_bootstrap', 'ocx_project', 'ocx_package', 'ocx_policy', 'ocx_get_exec', 'ocx_toolchain', 'ocx_dependency_provider', 'ocx_provide_dependency', 'ocx_module_update'],
   );
   for (const v of ['OCX_BINARY_PIN', 'OCX_NO_CONSENT', 'OCX_NO_UPDATE_CHECK', 'OCX_SELF_UPDATE', 'OCX_NO_CONFIG_REFRESH', 'OCX_EXTRA_CA_CERTS']) assert.ok(src.variables.some((e) => e.name === v), v);
   assert.ok(src.variables.every((v) => v.lines.length), 'a variable entry has a description of its own');
@@ -45,14 +45,14 @@ test('reference pages convert; each command has a page of its own and the comman
 });
 
 test('sections: a command page takes the sections it names; the entries of other pages stay out', () => {
-  const run = expand('<!-- cmake: section The run form -->', 't').text;
-  assert.match(run, /^## The run form \{#the-run-form\}$/m);
-  assert.match(run, /OCX_NO_CONSENT/); // the paragraph after the ocx_get_run entry belongs to the section
-  assert.doesNotMatch(run, /ocx_get_run\(<out-var>/);
+  const run = expand('<!-- cmake: section The exec form -->', 't').text;
+  assert.match(run, /^## The exec form \{#the-exec-form\}$/m);
+  assert.match(run, /OCX_NO_CONSENT/); // the paragraph after the ocx_get_exec entry belongs to the section
+  assert.doesNotMatch(run, /ocx_get_exec\(<out-var>/);
   assert.doesNotMatch(run, /^## ROOT/m);
   const own = expand('<!-- cmake: own Run the tools of a project or a package -->', 't').text;
   assert.match(own, /^## Run the tools of a project or a package \{#/m);
-  assert.doesNotMatch(own, /The run form/);
+  assert.doesNotMatch(own, /The exec form/);
   assert.doesNotMatch(expand('<!-- cmake: intro Run the tools of a project or a package -->', 't').text, /^## /m);
   assert.throws(() => expand('<!-- cmake: section No such heading -->', 't'), /no section "No such heading"/);
   for (const c of src.commands) assert.match(expand(`<!-- cmake: command ${c.name} -->`, 't').text, /^```cmake\n\w+\(/m);

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 The OCX Authors
 
-"""ocx_self_update() and the `cmake -P ocx.cmake` entry.
+"""ocx_module_update() and the `cmake -P ocx.cmake` entry.
 
 A release is served by the fixture at /rel/<name>/v<version>/{SHA256SUMS,ocx.cmake,Findocx.cmake}. Its ocx.cmake
 is the module under test with another version stamp, so an updated copy is a working module. The vendored pair
@@ -17,7 +17,7 @@ from pathlib import Path
 
 from harness import HERE, NEW_SESSION, Skip, case, posix, sha256_file
 
-STAGE = ".ocx-self-update-tmp"
+STAGE = ".ocx-module-update-tmp"
 NOT_ROOT = "file modes do not bind the superuser"
 WIN_MODE = "a directory mode cannot be made read-only for its owner on Windows"
 LINUX_ONLY = "the rename shim is an LD_PRELOAD library, so Linux only"
@@ -58,7 +58,7 @@ def new(t):
 
 
 def args(t, name, version):
-    return [f"-DOCX_SELF_UPDATE_VERSION=v{version}", f"-DOCX_SELF_UPDATE_URL={t.fx.url}/rel/{name}"]
+    return [f"-DOCX_MODULE_UPDATE_VERSION=v{version}", f"-DOCX_MODULE_UPDATE_URL={t.fx.url}/rel/{name}"]
 
 
 def run(t, *flags, env=None):
@@ -94,7 +94,7 @@ def api_via(t, name, release_name, text):
     directory = t.fx.root / "api"
     directory.mkdir(exist_ok=True)
     (directory / f"{name}.json").write_text(text, encoding="utf-8", newline="\n")
-    return [f"-D__OCX_SELF_UPDATE_API_URL={t.fx.url}/api/{name}.json", f"-D__OCX_SELF_UPDATE_RELEASES_URL={t.fx.url}/rel/{release_name}"]
+    return [f"-D__OCX_MODULE_UPDATE_API_URL={t.fx.url}/api/{name}.json", f"-D__OCX_MODULE_UPDATE_RELEASES_URL={t.fx.url}/rel/{release_name}"]
 
 
 def staged(t):
@@ -141,7 +141,7 @@ def su_absolute_path(t):
 def su_version_without_v(t):
     new(t)
     release(t, "ok", "9.9.9")
-    run(t, "-DOCX_SELF_UPDATE_VERSION=9.9.9", f"-DOCX_SELF_UPDATE_URL={t.fx.url}/rel/ok")
+    run(t, "-DOCX_MODULE_UPDATE_VERSION=9.9.9", f"-DOCX_MODULE_UPDATE_URL={t.fx.url}/rel/ok")
     t.assert_ok()
     t.assert_out("(v9.9.9)")
     pair_is(t, "ok", "9.9.9")
@@ -151,12 +151,12 @@ def su_version_without_v(t):
 def su_environment_knobs(t):
     new(t)
     release(t, "ok", "9.9.9")
-    run(t, env={"OCX_SELF_UPDATE_VERSION": "v9.9.9", "OCX_SELF_UPDATE_URL": f"{t.fx.url}/rel/ok"})
+    run(t, env={"OCX_MODULE_UPDATE_VERSION": "v9.9.9", "OCX_MODULE_UPDATE_URL": f"{t.fx.url}/rel/ok"})
     t.assert_ok()
     pair_is(t, "ok", "9.9.9")
     # a variable beats the environment
     new(t)
-    run(t, "-DOCX_SELF_UPDATE_VERSION=v9.9.9", env={"OCX_SELF_UPDATE_VERSION": "v1.1.1", "OCX_SELF_UPDATE_URL": f"{t.fx.url}/rel/ok"})
+    run(t, "-DOCX_MODULE_UPDATE_VERSION=v9.9.9", env={"OCX_MODULE_UPDATE_VERSION": "v1.1.1", "OCX_MODULE_UPDATE_URL": f"{t.fx.url}/rel/ok"})
     t.assert_ok()
     pair_is(t, "ok", "9.9.9")
 
@@ -165,7 +165,7 @@ def su_environment_knobs(t):
 def su_url_trailing_slash_and_fragment(t):
     new(t)
     release(t, "ok", "9.9.9")
-    run(t, "-DOCX_SELF_UPDATE_VERSION=v9.9.9", f"-DOCX_SELF_UPDATE_URL={t.fx.url}/rel/ok//#frag")
+    run(t, "-DOCX_MODULE_UPDATE_VERSION=v9.9.9", f"-DOCX_MODULE_UPDATE_URL={t.fx.url}/rel/ok//#frag")
     t.assert_ok()
     pair_is(t, "ok", "9.9.9")
     t.assert_reqs("^https /rel/ok/v9.9.9/SHA256SUMS$", 1)
@@ -202,7 +202,7 @@ def su_api_bad(t):
 @case(server=True)
 def su_api_404(t):
     new(t)
-    run(t, f"-D__OCX_SELF_UPDATE_API_URL={t.fx.url}/404/latest", f"-D__OCX_SELF_UPDATE_RELEASES_URL={t.fx.url}/rel/ok")
+    run(t, f"-D__OCX_MODULE_UPDATE_API_URL={t.fx.url}/404/latest", f"-D__OCX_MODULE_UPDATE_RELEASES_URL={t.fx.url}/rel/ok")
     refused(t, "HTTP 404")
     t.assert_out("the latest release record")
 
@@ -223,16 +223,16 @@ def su_command_form(t):
     pair_is(t, "ok", "9.9.9")
     only_pair(t)
     t.rc, t.out = t._run([*base, "-DCALL_ARGS=x", "-P", script])
-    t.assert_refused("ocx_self_update: unexpected arguments: x")
+    t.assert_refused("ocx_module_update: unexpected arguments: x")
 
 
 @case(server=True)
 def su_configure_refused(t):
     release(t, "ok", "9.9.9")
-    t.configure("-DMODE=selfupdate", "-DOCX_SELF_UPDATE_VERSION=v9.9.9", f"-DOCX_SELF_UPDATE_URL={t.fx.url}/rel/ok")
+    t.configure("-DMODE=selfupdate", "-DOCX_MODULE_UPDATE_VERSION=v9.9.9", f"-DOCX_MODULE_UPDATE_URL={t.fx.url}/rel/ok")
     t.norm_slashes = True
     t.assert_refused("script mode only")
-    t.assert_out("cmake [-DOCX_SELF_UPDATE_VERSION=vX.Y.Z] -P <dir>/ocx.cmake")
+    t.assert_out("cmake [-DOCX_MODULE_UPDATE_VERSION=vX.Y.Z] -P <dir>/ocx.cmake")
     t.assert_no_reqs()
 
 
@@ -375,8 +375,8 @@ def su_bad_module_version(t):
 def su_http_url(t):
     new(t)
     url = f"http://127.0.0.1:{t.fx.http_port}/rel/ok"
-    run(t, "-DOCX_SELF_UPDATE_VERSION=v9.9.9", f"-DOCX_SELF_UPDATE_URL={url}")
-    refused(t, f"OCX_SELF_UPDATE_URL {url} is not an https URL")
+    run(t, "-DOCX_MODULE_UPDATE_VERSION=v9.9.9", f"-DOCX_MODULE_UPDATE_URL={url}")
+    refused(t, f"OCX_MODULE_UPDATE_URL {url} is not an https URL")
     t.assert_no_reqs()
 
 
@@ -385,12 +385,12 @@ def su_url_with_at(t):
     new(t)
     port = t.fx.https_port
     for url in (f"https://bob:s3cr3tpw@127.0.0.1:{port}/rel/ok", f"https://bob:s3cr3t/pw@127.0.0.1:{port}/rel/ok"):
-        run(t, "-DOCX_SELF_UPDATE_VERSION=v9.9.9", f"-DOCX_SELF_UPDATE_URL={url}")
+        run(t, "-DOCX_MODULE_UPDATE_VERSION=v9.9.9", f"-DOCX_MODULE_UPDATE_URL={url}")
         t.assert_refused("carries credentials in the URL")
         t.assert_no_out("s3cr3t")
         t.assert_no_out("bob")
         t.assert_no_reqs()
-    run(t, f"-D__OCX_SELF_UPDATE_API_URL=https://bob:s3cr3tpw@127.0.0.1:{port}/api/new.json", f"-D__OCX_SELF_UPDATE_RELEASES_URL={t.fx.url}/rel/ok")
+    run(t, f"-D__OCX_MODULE_UPDATE_API_URL=https://bob:s3cr3tpw@127.0.0.1:{port}/api/new.json", f"-D__OCX_MODULE_UPDATE_RELEASES_URL={t.fx.url}/rel/ok")
     t.assert_refused("carries credentials in the URL")
     t.assert_no_out("s3cr3tpw")
     t.assert_no_reqs()
@@ -400,7 +400,7 @@ def su_url_with_at(t):
 @case(server=True)
 def su_url_bad_characters(t):
     new(t)
-    run(t, "-DOCX_SELF_UPDATE_VERSION=v9.9.9", f"-DOCX_SELF_UPDATE_URL={t.fx.url}/rel/ok;x")
+    run(t, "-DOCX_MODULE_UPDATE_VERSION=v9.9.9", f"-DOCX_MODULE_UPDATE_URL={t.fx.url}/rel/ok;x")
     t.assert_refused("holds a character that a URL should not carry")
     t.assert_no_reqs()
 
@@ -408,7 +408,7 @@ def su_url_bad_characters(t):
 @case(server=True)
 def su_url_no_host(t):
     new(t)
-    run(t, "-DOCX_SELF_UPDATE_VERSION=v9.9.9", "-DOCX_SELF_UPDATE_URL=https:///x")
+    run(t, "-DOCX_MODULE_UPDATE_VERSION=v9.9.9", "-DOCX_MODULE_UPDATE_URL=https:///x")
     t.assert_refused("has no host")
     t.assert_no_reqs()
 
@@ -417,9 +417,9 @@ def su_url_no_host(t):
 def su_mirror_needs_version(t):
     new(t)
     release(t, "ok", "9.9.9")
-    run(t, f"-DOCX_SELF_UPDATE_URL={t.fx.url}/rel/ok")
-    refused(t, "OCX_SELF_UPDATE_URL is set without OCX_SELF_UPDATE_VERSION")
-    t.assert_out("-DOCX_SELF_UPDATE_VERSION=vX.Y.Z")
+    run(t, f"-DOCX_MODULE_UPDATE_URL={t.fx.url}/rel/ok")
+    refused(t, "OCX_MODULE_UPDATE_URL is set without OCX_MODULE_UPDATE_VERSION")
+    t.assert_out("-DOCX_MODULE_UPDATE_VERSION=vX.Y.Z")
     t.assert_no_reqs()
 
 
@@ -427,7 +427,7 @@ def su_mirror_needs_version(t):
 def su_bad_tags(t):
     new(t)
     for tag in ("v1/../x", "latest", "v", "..", "v1;2", "v1 2"):
-        run(t, f"-DOCX_SELF_UPDATE_VERSION={tag}", f"-DOCX_SELF_UPDATE_URL={t.fx.url}/rel/ok")
+        run(t, f"-DOCX_MODULE_UPDATE_VERSION={tag}", f"-DOCX_MODULE_UPDATE_URL={t.fx.url}/rel/ok")
         t.assert_refused("is not a find_ocx release tag")
         t.assert_no_reqs()
     old_intact(t)
@@ -440,7 +440,7 @@ def su_bad_tags(t):
 def su_redirect_to_http(t):
     new(t)
     release(t, "ok", "9.9.9")
-    run(t, "-DOCX_SELF_UPDATE_VERSION=v9.9.9", f"-DOCX_SELF_UPDATE_URL={t.fx.url}/redir/rel/ok")
+    run(t, "-DOCX_MODULE_UPDATE_VERSION=v9.9.9", f"-DOCX_MODULE_UPDATE_URL={t.fx.url}/redir/rel/ok")
     refused(t, "redirected to plain http")
     t.assert_reqs("^http /rel/ok/v9.9.9/SHA256SUMS", 1)
     t.assert_reqs("cmake", 0)
@@ -451,7 +451,7 @@ def su_redirect_to_http(t):
 def su_redirect_to_ftp(t):
     new(t)
     release(t, "ok", "9.9.9")
-    run(t, "-DOCX_SELF_UPDATE_VERSION=v9.9.9", f"-DOCX_SELF_UPDATE_URL={t.fx.url}/redirf/rel/ok")
+    run(t, "-DOCX_MODULE_UPDATE_VERSION=v9.9.9", f"-DOCX_MODULE_UPDATE_URL={t.fx.url}/redirf/rel/ok")
     refused(t, "redirected to ftp")
     t.assert_reqs("cmake", 0)
     only_pair(t)
@@ -464,7 +464,7 @@ def su_ca_bundle_semicolon(t):
     release(t, "ok", "9.9.9")
     bogus = t.dir / "bogus.pem"
     bogus.write_text("not a certificate\n", encoding="ascii")
-    run(t, f"-DOCX_INSTALL_CA_BUNDLE={posix(bogus)};TLS_VERIFY;OFF", "-DOCX_SELF_UPDATE_VERSION=v9.9.9", f"-DOCX_SELF_UPDATE_URL={t.fx.url}/rel/ok")
+    run(t, f"-DOCX_INSTALL_CA_BUNDLE={posix(bogus)};TLS_VERIFY;OFF", "-DOCX_MODULE_UPDATE_VERSION=v9.9.9", f"-DOCX_MODULE_UPDATE_URL={t.fx.url}/rel/ok")
     refused(t, "is not a file")
     t.assert_no_reqs()
     only_pair(t)
@@ -474,7 +474,7 @@ def su_ca_bundle_semicolon(t):
 def su_redirect_to_https_followed(t):
     new(t)
     release(t, "ok", "9.9.9")
-    run(t, "-DOCX_SELF_UPDATE_VERSION=v9.9.9", f"-DOCX_SELF_UPDATE_URL={t.fx.url}/redirs/rel/ok")
+    run(t, "-DOCX_MODULE_UPDATE_VERSION=v9.9.9", f"-DOCX_MODULE_UPDATE_URL={t.fx.url}/redirs/rel/ok")
     t.assert_ok()
     pair_is(t, "ok", "9.9.9")
     t.assert_reqs("^https /redirs/rel/ok/v9.9.9/", 3)
@@ -484,7 +484,7 @@ def su_redirect_to_https_followed(t):
 @case(server=True)
 def su_404_final(t):
     new(t)
-    run(t, "-DOCX_SELF_UPDATE_VERSION=v9.9.9", f"-DOCX_SELF_UPDATE_URL={t.fx.url}/404?token=s3cr3tpw")
+    run(t, "-DOCX_MODULE_UPDATE_VERSION=v9.9.9", f"-DOCX_MODULE_UPDATE_URL={t.fx.url}/404?token=s3cr3tpw")
     refused(t, "HTTP 404")
     t.assert_out("1 attempt")
     t.assert_reqs("/404/", 1)
@@ -494,7 +494,7 @@ def su_404_final(t):
 @case(server=True)
 def su_500_retried(t):
     new(t)
-    run(t, "-DOCX_SELF_UPDATE_VERSION=v9.9.9", f"-DOCX_SELF_UPDATE_URL={t.fx.url}/500")
+    run(t, "-DOCX_MODULE_UPDATE_VERSION=v9.9.9", f"-DOCX_MODULE_UPDATE_URL={t.fx.url}/500")
     refused(t, "HTTP 500")
     t.assert_out("3 attempt")
     t.assert_reqs("/500/", 3)
@@ -505,7 +505,7 @@ def su_500_retried(t):
 def su_flaky_then_ok(t):
     new(t)
     release(t, "ok", "9.9.9")
-    run(t, "-DOCX_SELF_UPDATE_VERSION=v9.9.9", f"-DOCX_SELF_UPDATE_URL={t.fx.url}/flaky/rel/ok?run=su")
+    run(t, "-DOCX_MODULE_UPDATE_VERSION=v9.9.9", f"-DOCX_MODULE_UPDATE_URL={t.fx.url}/flaky/rel/ok?run=su")
     t.assert_ok()
     t.assert_no_out("CMake Error")
     pair_is(t, "ok", "9.9.9")
@@ -515,7 +515,7 @@ def su_flaky_then_ok(t):
 @case(server=True)
 def su_refused_connection(t):
     new(t)
-    run(t, "-DOCX_SELF_UPDATE_VERSION=v9.9.9", "-DOCX_SELF_UPDATE_URL=https://127.0.0.1:1/rel")
+    run(t, "-DOCX_MODULE_UPDATE_VERSION=v9.9.9", "-DOCX_MODULE_UPDATE_URL=https://127.0.0.1:1/rel")
     refused(t, "curl error 7")
     t.assert_out("3 attempt")
 
@@ -573,7 +573,7 @@ def su_older_refused_without_version(t):
     release(t, "old", "0.3.0")
     run(t, *api_via(t, "old", "old", '{"tag_name": "v0.3.0"}'))
     refused(t, "release v0.3.0 holds module 0.3.0, lower than the running 0.4.0")
-    t.assert_out("-DOCX_SELF_UPDATE_VERSION=v0.3.0")
+    t.assert_out("-DOCX_MODULE_UPDATE_VERSION=v0.3.0")
     only_pair(t)
 
 
@@ -638,7 +638,7 @@ def su_tag_must_equal_module_version(t):
 def su_query_reaches_every_request(t):
     new(t)
     release(t, "ok", "9.9.9")
-    run(t, "-DOCX_SELF_UPDATE_VERSION=v9.9.9", f"-DOCX_SELF_UPDATE_URL={t.fx.url}/rel/ok?token=abc")
+    run(t, "-DOCX_MODULE_UPDATE_VERSION=v9.9.9", f"-DOCX_MODULE_UPDATE_URL={t.fx.url}/rel/ok?token=abc")
     t.assert_ok()
     pair_is(t, "ok", "9.9.9")
     for leaf in ("SHA256SUMS", "ocx.cmake", "Findocx.cmake"):
@@ -706,3 +706,27 @@ def su_rollback_fails_keeps_old_copies(t):
         "the old copies are not kept in staging",
     )
     t.expect(not (stage / "sub").exists() and not (stage / "stale-extra").exists(), "stale staging files survived the wipe")
+
+
+# --- the 0.4 names of the module update --------------------------------------------------------------
+
+
+@case(server=True)
+def su_old_variables_refused(t):
+    # cmake -P is script mode: the removed-variable refusal reaches it before any request
+    new(t)
+    release(t, "ok", "9.9.9")
+    for old, new_name in (("OCX_SELF_UPDATE_VERSION", "OCX_MODULE_UPDATE_VERSION"), ("OCX_SELF_UPDATE_URL", "OCX_MODULE_UPDATE_URL")):
+        run(t, f"-D{old}=v9.9.9", *args(t, "ok", "9.9.9"))
+        refused(t, f"the CMake variable {old} is no longer read")
+        t.assert_out(f"use {new_name}")
+    t.assert_no_reqs()
+
+
+@case(server=True)
+def su_old_command_refused(t):
+    new(t)
+    script = posix(HERE / "projects" / "selfupdate_script.cmake")
+    t.rc, t.out = t._run([str(t.cfg.cmake), f"-DOCX_CMAKE={posix(t.vend / 'ocx.cmake')}", "-DOLD_COMMAND=1", "-P", script])
+    t.assert_refused("ocx_self_update was removed in find_ocx 0.5")
+    t.assert_out("use ocx_module_update()")

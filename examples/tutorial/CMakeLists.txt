@@ -15,5 +15,5 @@ include(ocx)
 ocx_bootstrap()
 ocx_project(dev)
 
-add_custom_target(show_jq ALL COMMAND ${dev_RUN} jq --version VERBATIM)
+add_custom_target(show_jq ALL COMMAND ${dev_EXEC} jq --version VERBATIM)
 # endregion

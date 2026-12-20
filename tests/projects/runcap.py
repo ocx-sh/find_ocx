@@ -5,7 +5,7 @@
 
 Writes the stdout of the command to <out>, its stderr to <err> and its exit code to <out>.rc, echoes
 both streams and exits with the code of the command: a build target can then be checked for
-what the tool printed and for the exit code the run form forwarded, whatever the generator shows.
+what the tool printed and for the exit code the exec form forwarded, whatever the generator shows.
 """
 
 import subprocess
