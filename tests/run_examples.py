@@ -94,7 +94,7 @@ class Ctx:
 
     def run(self, step, cmd, cwd=None, extra_env=None, want=0, expect=(), forbid=()):
         """Runs a command; fails unless its exit status is `want` and every regex of `expect` (none of `forbid`) matches."""
-        proc = subprocess.run([str(c) for c in cmd], cwd=str(cwd or self.src), env=self.env(extra_env), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", timeout=STEP_TIMEOUT)
+        proc = subprocess.run([str(c) for c in cmd], cwd=str(cwd or self.src), env=self.env(extra_env), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", timeout=STEP_TIMEOUT, start_new_session=True)  # own session: see NEW_SESSION in harness.py
         out = proc.stdout.replace("\\", "/") if WINDOWS else proc.stdout
         self.log.append(f"--- {step}: {' '.join(str(c) for c in cmd)} (exit {proc.returncode})")
         if proc.returncode != want:

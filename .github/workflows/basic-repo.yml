@@ -38,7 +38,7 @@ jobs:
           version: "0.6.6"
           groups: default,test
       - name: Harness, CMake 3.25 / 3.31 / 4.4 against the ocx canary
-        # A stalled run is cancelled by the step, so its log is kept; a cancelled job loses it.
+        # Bounds a slow run (7 min healthy on macOS, 17 on Windows). It cannot save the log of a run that lost its runner; the harness starts every command in its own session so that no case can.
         timeout-minutes: 25
         run: task test
 

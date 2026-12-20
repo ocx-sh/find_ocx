@@ -15,7 +15,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from harness import HERE, Skip, case, posix, sha256_file
+from harness import HERE, NEW_SESSION, Skip, case, posix, sha256_file
 
 STAGE = ".ocx-self-update-tmp"
 NOT_ROOT = "file modes do not bind the superuser"
@@ -673,7 +673,7 @@ def build_shim(t):
     if not cc:
         raise Skip("no C compiler to build the rename shim")
     shim = t.dir / "rename_shim.so"
-    done = subprocess.run([cc, "-shared", "-fPIC", "-o", str(shim), str(HERE / "projects" / "rename_shim.c"), "-ldl"], capture_output=True)
+    done = subprocess.run([cc, "-shared", "-fPIC", "-o", str(shim), str(HERE / "projects" / "rename_shim.c"), "-ldl"], capture_output=True, **NEW_SESSION)
     if done.returncode != 0:
         raise Skip("the rename shim does not build here: " + done.stderr.decode("utf-8", "replace")[-200:])
     return str(shim)

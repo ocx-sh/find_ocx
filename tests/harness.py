@@ -36,6 +36,8 @@ MACOS = sys.platform == "darwin"
 LINUX = sys.platform.startswith("linux")
 OS_NAME = "windows" if WINDOWS else "macos" if MACOS else "linux"
 EXE = "ocx.exe" if WINDOWS else "ocx"
+# Own session per command (macOS: a timed-out execute_process can hang up the whole process group, here ctest's, task's and the runner's).
+NEW_SESSION = {"start_new_session": True}
 
 # Every environment variable the module or ocx reads. None of them reaches a test unless it sets it.
 SCRUBBED_PREFIXES = ("OCX_", "__OCX")
@@ -155,7 +157,7 @@ class Config:
             if WINDOWS:
                 env["USERPROFILE"] = str(scratch)
             self.canary_doc = subprocess.run(
-                [self.canary, "--format", "json", "version"], env=env, capture_output=True, text=True, check=True, timeout=60
+                [self.canary, "--format", "json", "version"], env=env, capture_output=True, text=True, check=True, timeout=60, **NEW_SESSION
             ).stdout
         return self.canary_doc
 
@@ -256,6 +258,7 @@ class Fixture:
             capture_output=True,
             text=True,
             timeout=120,
+            **NEW_SESSION,
         )
         if result.returncode != 0:
             raise RuntimeError(f"fixture: openssl failed: {result.stderr}")
@@ -672,6 +675,7 @@ class T:
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             timeout=timeout,
+            **NEW_SESSION,
         )
         return result.returncode, result.stdout.decode("utf-8", "replace").replace("\r\n", "\n")
 
@@ -701,6 +705,7 @@ class T:
                     env=self.environment(rounds_env),
                     stdout=subprocess.PIPE,
                     stderr=subprocess.STDOUT,
+                    **NEW_SESSION,
                 )
             )
         results = []
@@ -876,7 +881,7 @@ class T:
 
     def run_split(self, cmd, cwd=None, extra_env=None, timeout=900):
         """(rc, stdout, stderr) of a command in the test environment."""
-        result = subprocess.run(cmd, cwd=str(cwd or self.dir / "cwd"), env=self.environment(extra_env), capture_output=True, timeout=timeout)
+        result = subprocess.run(cmd, cwd=str(cwd or self.dir / "cwd"), env=self.environment(extra_env), capture_output=True, timeout=timeout, **NEW_SESSION)
         text = lambda data: data.decode("utf-8", "replace").replace("\r\n", "\n")
         return result.returncode, text(result.stdout), text(result.stderr)
 
@@ -1043,7 +1048,7 @@ def build_warm_store(canary, store, workroot):
         for group in groups:
             cmd += ["-g", group]
         started = time.time()
-        result = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=1200)
+        result = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=1200, **NEW_SESSION)
         print(f"warm store: {name} {' '.join(groups)} in {time.time() - started:.0f} s (exit {result.returncode})", flush=True)
         if result.returncode != 0:
             return f"ocx pull of the fixture {name} failed ({result.returncode}):\n{result.stdout}\n{result.stderr}"
@@ -1068,7 +1073,7 @@ def build_fake(canary, store, workroot, out):
         cmd = [canary, "--project", str(work / "surf" / "ocx.toml"), "exec", "-g", "toolchain", "--", "zig", "cc", "-O1", "-o", str(out), source]
         if WINDOWS:
             cmd.append("-lshell32")
-    result = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=600)
+    result = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=600, **NEW_SESSION)
     if result.returncode != 0 or not out.is_file():
         return f"compiling the ocx stand-in failed ({result.returncode}): {' '.join(cmd)}\n{result.stdout}\n{result.stderr}"
     shutil.rmtree(work, ignore_errors=True)
