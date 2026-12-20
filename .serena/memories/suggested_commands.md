@@ -11,6 +11,6 @@ Run every task through `ocx exec -- task <name>`; `task --list` shows all.
 - `task dist:check` (offline snapshot guards plus CI pins), `task dist:test` (unit tests of the guards), `task dist:update` (bump snapshot, pin and setup-ocx pins in lockstep).
 - `task lint`: gersemi, actionlint, zizmor, hawkeye, lychee. On some hosts lychee fails on the ocx.sh certificate; that is environmental.
 - `task baseline:check`: template drift. `task lock:check`: ocx.lock current. `task copier:update`: pull template changes.
-- `task release:prepare VERSION=x.y.z`: pass the version; git-cliff would choose a different one.
+- `task release:prepare VERSION=x.y.z` (or `BUMP=auto`, which git-cliff resolves; a breaking change bumps the minor while the module is 0.x).
 
 Hosts may wrap commands with `rtk`; use `rtk proxy <cmd>` for unfiltered output.

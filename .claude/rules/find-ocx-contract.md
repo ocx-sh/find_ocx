@@ -19,7 +19,7 @@ find_ocx wraps the `ocx` binary from CMake. It is not an SDK and has no generate
 - SDK-GEN-01: there is no generator. The contract table is hand-written and a test compares it with the bound binary.
 - SDK-DEC-01 as a corpus gate: the module reads a few report fields with `string(JSON)` and tolerates unknown properties.
 - SDK-IDIOM-01: there is no dependency list.
-- SDK-API-01 as an API-diff tool gate: a breaking change is a major release, checked by review.
+- SDK-API-01 as an API-diff tool gate: a breaking change is a minor release while the module is 0.x and a major release from 1.0 on, checked by review.
 
 ## Lore
 
