@@ -38,6 +38,8 @@ jobs:
           version: "0.6.6"
           groups: default,test
       - name: Harness, CMake 3.25 / 3.31 / 4.4 against the ocx canary
+        # A stalled run is cancelled by the step, so its log is kept; a cancelled job loses it.
+        timeout-minutes: 25
         run: task test
 
   # `task test:examples` runs every project of examples/ on CMake 3.25, 3.31 and 4.4 against the canary.

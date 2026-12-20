@@ -904,7 +904,6 @@ def assert_no_module_uninitialized(t):
 def uninitialized_core_commands(t):
     t.fixture("basic")
     t.env["ID"] = ninja(t)
-    t.env["OCX_BOOTSTRAP_CACHE"] = ""  # reach the default cache root, which reads XDG_CACHE_HOME
     t.link_ocx("bin")
     vendor(t)
     t.allowed_warnings.append("uninitialized variable")
@@ -912,7 +911,8 @@ def uninitialized_core_commands(t):
         HEAD + 'include("${CMAKE_CURRENT_LIST_DIR}/cmake/ocx.cmake")\nocx_bootstrap()\nocx_policy(ALLOW_YANKED)\n'
         'ocx_project(dev FILE "${PROJ}" TARGETS)\nocx_package(Foo PACKAGES "$ENV{ID}" ROOT TARGETS)\nfind_package(Foo QUIET)\n'
     )
-    t.conf("-UOCX_EXECUTABLE", "--warn-uninitialized", "-Wno-error=dev")
+    # an empty variable reaches the default cache root, which reads XDG_CACHE_HOME; an empty environment value warns on Windows
+    t.conf("-UOCX_EXECUTABLE", "-DOCX_BOOTSTRAP_CACHE=", "--warn-uninitialized", "-Wno-error=dev")
     t.assert_ok()
     t.assert_out("(path)")
     assert_no_module_uninitialized(t)
