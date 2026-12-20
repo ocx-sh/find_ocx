@@ -1,6 +1,6 @@
 ---
 title: Everyday guides
-description: Guides for changing what a CMake build runs, controlling which ocx runs, updating the module and moving from 0.4 to 1.0.
+description: Guides for changing what a CMake build runs, controlling which ocx runs, updating the module and moving from 0.4 to 0.5.
 ---
 <!-- doc_type: landing -->
 <!-- doc_tier: everyday -->
@@ -23,7 +23,7 @@ Pick the task you came for, and each guide ends with the pages that come next.
 ## Upgrade {#upgrade}
 
 - [Update the vendored files](update-vendored.md)
-- [Move from 0.4 to 1.0](migrate-1-0.md)
+- [Move from 0.4 to 0.5](migrate-0-5.md)
 
 ## When a configure surprises you {#surprises}
 

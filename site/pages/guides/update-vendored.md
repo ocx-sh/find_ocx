@@ -88,6 +88,6 @@ A second copy of `ocx.cmake` at another version stops the configure.
 
 ## Next steps {#next-steps}
 
-- [Move from 0.4 to 1.0](migrate-1-0.md) when the update crosses the 1.0 release.
+- [Move from 0.4 to 0.5](migrate-0-5.md) when the update crosses the 0.5 release.
 - [Configure errors](../troubleshooting/configure-errors.md#include-file) for the two-copies refusal.
 - [Variables](../reference/variables.md#ocx_self_update_version) for `OCX_SELF_UPDATE_VERSION` and `OCX_SELF_UPDATE_URL`.

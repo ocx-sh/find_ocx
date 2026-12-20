@@ -1,13 +1,13 @@
-# find_ocx 1.0 documentation: information architecture plan
+# find_ocx 0.5 documentation: information architecture plan
 
-This plan replaces the plan for the 0.4 module. It describes the page set, the examples, the recordings and the deletions of the docs package of the 1.0 rewrite (ocx 0.7.0 or later).
+This plan replaces the plan for the 0.4 module. It describes the page set, the examples, the recordings and the deletions of the docs package of the 0.5 rewrite (ocx 0.7.0 or later).
 The next agents work from this file. The code decides: where `ocx.cmake` and its rst block disagree, the code wins and the rst is fixed in the same commit.
 
-`use-cases.yaml`, `notes.md` and `friction-logs/` describe the 0.3 module and its API. They stay as evidence of what readers tried to do, and nothing in them is a source of truth for 1.0. This file is.
+`use-cases.yaml`, `notes.md` and `friction-logs/` describe the 0.3 module and its API. They stay as evidence of what readers tried to do, and nothing in them is a source of truth for 0.5. This file is.
 
 - Product shape `library`, wrapper over a CLI. Ranking signal: friction-log severity from the 0.3 logs (no issues, no telemetry, no search logs). Tasks T01 to T15 keep their ids; T16 is new.
 - Tier is dependency order, not rank. The entry task is T02. The reader needs ocx on PATH once to write the lock (see O1 below); the project then commits the lock, and a teammate or a CI runner needs only CMake plus one of the ways to get ocx.
-- Published pages describe the released module (1.0 with ocx 0.7.0 or later). No word about a canary in a page, an example, the README or a cast. Tests and recordings run today against the canary through `OCX_EXECUTABLE`, a PATH entry, or the `OCX_INSTALL_BINARY` pair: harness detail, never page content.
+- Published pages describe the released module (0.5 with ocx 0.7.0 or later). No word about a canary in a page, an example, the README or a cast. Tests and recordings run today against the canary through `OCX_EXECUTABLE`, a PATH entry, or the `OCX_INSTALL_BINARY` pair: harness detail, never page content.
 
 ## Rules that every page carries
 
@@ -27,7 +27,7 @@ Base `/integrations/cmake/`. Six groups, as `site/sidebar.mjs` has them today. `
 
 ```text
 Get started   [first-steps]  index.md (landing) · tutorial.md (tutorial)
-Everyday      [everyday]     guides/index.md (landing) · add-a-tool · run-tools · find-package · get-ocx · update-vendored · migrate-1-0
+Everyday      [everyday]     guides/index.md (landing) · add-a-tool · run-tools · find-package · get-ocx · update-vendored · migrate-0-5
 Integrate     [integration]  download-ocx · ci · offline-and-frozen · cross-build · toolchain-include · compiler-from-a-package · chain-a-provider · policy
 Concepts                     how-it-works · entry-points · lazy-vs-eager · run-form-and-targets · trust · env-and-config
 Troubleshooting              configure-errors · download-errors · exit-codes
@@ -43,7 +43,7 @@ Sidebar labels (verb first for a how-to, a noun for the rest):
 | `/guides/find-package/` | Make find_package see a package |
 | `/guides/get-ocx/` | Tell the module which ocx to use |
 | `/guides/update-vendored/` | Update the vendored files |
-| `/guides/migrate-1-0/` | Move from 0.4 to 1.0 |
+| `/guides/migrate-0-5/` | Move from 0.4 to 0.5 |
 | `/guides/download-ocx/` | Download ocx, through a mirror if you need one |
 | `/guides/ci/` | Reproduce the build in CI |
 | `/guides/offline-and-frozen/` | Build offline or frozen |
@@ -62,7 +62,7 @@ Sidebar labels (verb first for a how-to, a noun for the rest):
 | `/troubleshooting/download-errors/` | Download errors |
 | `/troubleshooting/exit-codes/` | Exit codes |
 
-Slugs match titles. `migrate-1-0` replaces `migrate-04`. `pin-and-freeze`, `pin-digests`, `mirror`, `mirror-packages`, `policy-and-config`, `reproducible-first` and `module-conflicts` are gone (see the delete list).
+Slugs match titles. `migrate-0-5` replaces `migrate-04`. `pin-and-freeze`, `pin-digests`, `mirror`, `mirror-packages`, `policy-and-config`, `reproducible-first` and `module-conflicts` are gone (see the delete list).
 
 First-steps contract for T02: one precondition sentence above the first fence (CMake 3.25 or later, ocx 0.7.0 or later on PATH to write the lock, network access to the registry or a mirror), then at most 4 fenced blocks from the heading that introduces the runnable snippet to the first block that shows `jq` output. The tutorial keeps type `tutorial`: the reader assembles four interacting parts (vendored module, tool list plus lock, `ocx_project` result, a build target).
 
@@ -85,11 +85,11 @@ The refusal format is the spine of troubleshooting: every module refusal reads `
 | T11 tell when a configure touches the network | 11 | everyday | `concepts/lazy-vs-eager.md`, `concepts/run-form-and-targets.md` | rewrite, new |
 | T12 map a failed configure or an unfamiliar warning to its cause and fix | 12 | everyday | `troubleshooting/*` | rewrite, new |
 | T13 apply organisation-wide download rules to every build | 13 | integration | `guides/policy.md`, `guides/download-ocx.md`, `concepts/env-and-config.md` | new |
-| T14 move a project from the previous release to the new one | 14 | everyday | `guides/migrate-1-0.md` | new |
+| T14 move a project from the previous release to the new one | 14 | everyday | `guides/migrate-0-5.md` | new |
 | T15 look up one signature or one variable | 15 | everyday | `reference/**` | regenerate |
 | T16 use tools and packages before `project()` with an unedited `CMakeLists.txt` | new | integration | `guides/toolchain-include.md`, `guides/compiler-from-a-package.md`, `guides/chain-a-provider.md` | new |
 
-T08 changes meaning. The 0.4 nested-configure error came from `OCX_FROZEN` and `OCX_INDEX` inheritance, which no longer exist. Its 1.0 form is an inherited `OCX_BINARY_PIN` or a stale cached `OCX_EXECUTABLE`, and both are refusals with a fix.
+T08 changes meaning. The 0.4 nested-configure error came from `OCX_FROZEN` and `OCX_INDEX` inheritance, which no longer exist. Its 0.5 form is an inherited `OCX_BINARY_PIN` or a stale cached `OCX_EXECUTABLE`, and both are refusals with a fix.
 
 ## Pages
 
@@ -112,7 +112,7 @@ Action: rewrite (same path, new content), regenerate (a stub whose body port-doc
 | `guides/find-package.md` | rewrite | how-to, everyday | `ocx_package(... ROOT)`; `<name>_ROOT`; `find_package(Python3)` over a package; `find_program(... HINTS ${name}_ROOT)`; why `find_program` ignores `_ROOT`; `<name>_DIR` dropped on a change; `PLATFORM` with `ROOT`; deferred package refusal and `LAZY_MODE never`. No package ships a CMake config today: say that prefixes serve CMake's own Find modules. Cast `find-program`. |
 | `guides/get-ocx.md` | new | how-to, everyday | The discovery order, one section per source: `OCX_EXECUTABLE` (no fallback; `cmake -UOCX_EXECUTABLE` for a stale cached value), `OCX_INSTALL_BINARY` with `OCX_INSTALL_BINARY_SHA256`, inherited `OCX_BINARY_PIN` (what the message says and its two fixes), PATH (rejected candidates are skipped and listed), the module's cache (`OCX_BOOTSTRAP_CACHE`), download (link to `download-ocx`). `OCX_INSTALL_VERSION` as a requirement on every row. Read `ocx_SOURCE`, `ocx_VERSION`, `ocx_EXECUTABLE`. `find_package(ocx)` and `ocx::ocx`. Write the first lock with a downloaded ocx (cast at release). `.bat` and `.cmd` refused. |
 | `guides/update-vendored.md` | rewrite | how-to, everyday | `cmake -P cmake/ocx.cmake`, `OCX_SELF_UPDATE_VERSION`, `OCX_SELF_UPDATE_URL` with its version requirement, what is verified (SHA256SUMS from the same host: corruption, not a forged pair), rollback, `.ocx-self-update-tmp`, one copy per build. Quote the printed line `find_ocx: <old> -> <new> (<tag>)`. Backed by `tests/cases_selfupdate.py`. |
-| `guides/migrate-1-0.md` | new | how-to, everyday | One row per removed or renamed name (table below), then steps: raise ocx to 0.7.0, regenerate locks with `ocx lock`, rewrite calls, drop `-DOCX_EXECUTABLE` leftovers. Says what each old name does now: refusal with its text, or silent. |
+| `guides/migrate-0-5.md` | new | how-to, everyday | One row per removed or renamed name (table below), then steps: raise ocx to 0.7.0, regenerate locks with `ocx lock`, rewrite calls, drop `-DOCX_EXECUTABLE` leftovers. Says what each old name does now: refusal with its text, or silent. |
 
 ### Integrate
 
@@ -171,7 +171,7 @@ The docs gate ratchets generated pages (`site/docs-baseline.json`, all zeros). N
 
 One row per name. Column "Now": the replacement, or what the old form does. Rows marked (silent) are not refused by the code today; see Findings.
 
-| Old (0.4) | 1.0 |
+| Old (0.4) | 0.5 |
 |---|---|
 | automatic download of a pinned ocx at the first `include(ocx)` | Only on request: `ocx_bootstrap()` or `OCX_BOOTSTRAP=ON`. Nothing found and no permission: configure fails and names the fix. |
 | floor ocx 0.6.x | ocx 0.7.0 or later. A 0.6 binary is refused in every row. |
@@ -193,7 +193,7 @@ One row per name. Column "Now": the replacement, or what the old form does. Rows
 | `ocx_package(INDEX d)`, `NO_INDEX`, variable `OCX_INDEX` | The keywords are refused by the usage message; the variable is no longer read (silent). Freeze with the lock and `OCX_ARGS` (`--index <dir>`, `--frozen`). |
 | floating tag error, `OCX_ALLOW_FLOATING` | Refused. Pin with the lock; freeze with `OCX_ARGS`. |
 | `OCX_REFRESH`, memoized results | Refused. No memo exists; refresh a lock with `ocx lock`; `--remote` through `OCX_ARGS`. |
-| `ocx_index(FIND)`, `UPDATE_COMMAND` | Refused: "ocx_index was removed in find_ocx 1.0". |
+| `ocx_index(FIND)`, `UPDATE_COMMAND` | Refused: "ocx_index was removed in find_ocx 0.5". |
 | `OCX_FROZEN`, `OCX_DEFAULT_PLATFORM` as module variables | No longer read (silent). Pass `OCX_ARGS`; `OCX_OFFLINE` and `OCX_LAZY_MODE` are inherited by ocx as they are. |
 | `OCX_AUTH_*`, `OCX_MIRRORS` handled by the module | Inherited by ocx from the environment; the module reads none of them. |
 | `ocx_policy(SIGSTORE_TRUSTED_ROOT f)` | Refused as an unexpected argument. `ocx_policy([ALLOW_UNVERIFIED] [ALLOW_YANKED])` only. |
@@ -250,7 +250,7 @@ A record-at-release script is written now with the header `# cast: at-release`. 
 | `examples/frozen_index/` | Index snapshots are gone. |
 | `examples/package/index/` | Same. |
 | `examples/policy/ocx-config.toml` | `CONFIG` is gone. |
-| `site/pages/guides/pin-and-freeze.md`, `pin-digests.md`, `mirror.md`, `mirror-packages.md`, `policy-and-config.md`, `migrate-04.md` | Replaced by `offline-and-frozen`, `download-ocx`, `policy`, `migrate-1-0`. |
+| `site/pages/guides/pin-and-freeze.md`, `pin-digests.md`, `mirror.md`, `mirror-packages.md`, `policy-and-config.md`, `migrate-04.md` | Replaced by `offline-and-frozen`, `download-ocx`, `policy`, `migrate-0-5`. |
 | `site/pages/concepts/reproducible-first.md` | Replaced by `trust.md`. |
 | `site/pages/troubleshooting/module-conflicts.md` | The duplicate-`NAME` half is gone; the second-copy half moves to `configure-errors`. |
 | `site/pages/reference/commands/ocx_index.md` | Command removed. |

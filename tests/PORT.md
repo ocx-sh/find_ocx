@@ -468,11 +468,11 @@ CMake knows none of the Visual Studio generators the runner has.
 | `surf_compiler_env_absolute/cmake-<version>` | `CC` with the absolute link path configures twice without `--fresh`, at the price of hard-coding the link layout. |
 | `surf_provider_digest_join_real/cmake-<version>` | The digest join of `ocx_dependency_provider` without a fake ocx (runs on Windows): the zig binding of another group adds no row to `Python3_ROOT`. |
 | `surf_compiler_preamble_recipe/cmake-<version>` | The documented recipe: the include file names the compiler after `ocx_toolchain`; a second preset configure needs no `--fresh`, and the program builds and runs. |
-| `removed_keywords/cmake-<version>` | Every keyword of 0.4 that 1.0 dropped is refused in `ocx_project`, `ocx_package` and `ocx_policy` with the 1.0 form, before the ocx binary is resolved; a lower-case word is a value. |
-| `removed_variables/cmake-<version>` | Each of the 17 CMake variables of 0.4 that 1.0 does not read is refused as a `-D` value (also empty) in three commands, with its replacement; the environment variable of the same name passes. |
+| `removed_keywords/cmake-<version>` | Every keyword of 0.4 that 0.5 dropped is refused in `ocx_project`, `ocx_package` and `ocx_policy` with the 0.5 form, before the ocx binary is resolved; a lower-case word is a value. |
+| `removed_variables/cmake-<version>` | Each of the 17 CMake variables of 0.4 that 0.5 does not read is refused as a `-D` value (also empty) in three commands, with its replacement; the environment variable of the same name passes. |
 | `removed_variable_cache_entry/cmake-<version>` | An entry that a 0.4 configure left in the cache is refused until `-U` drops it. |
 | `removed_results_cache_and_read/cmake-<version>` | The cache entries of `OCX_<NAME>_RUN` and kin are removed by the call, and a read of one fails in 13 forms (a function, a subdirectory, `if(DEFINED)`, a deferred call, `cmake -P`, a fresh tree, `ocx_package`). |
-| `removed_names_documented_stay/cmake-<version>` | No variable or keyword that `ocx.cmake` documents is in the lists of removed names, and a call with every 1.0 keyword and variable passes. |
+| `removed_names_documented_stay/cmake-<version>` | No variable or keyword that `ocx.cmake` documents is in the lists of removed names, and a call with every 0.5 keyword and variable passes. |
 | `dl_file_url_names_binary_pair/cmake-<version>` | A `file://` manifest or mirror is refused with the `OCX_INSTALL_BINARY` pair named; an `http://` URL keeps its text. |
 | `bootstrap_force_skips_pin/cmake-<version>` | `ocx_bootstrap(FORCE)` skips an inherited `OCX_BINARY_PIN` as it skips `PATH`. |
 | `bootstrap_install_force_values/cmake-<version>` | `OCX_INSTALL_FORCE` of `1`, `true` or `yes` in any case, as a variable or in the environment, skips `PATH` and the pin. |

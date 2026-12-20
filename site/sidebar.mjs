@@ -11,7 +11,7 @@ export const GROUPS = [
       ['Make find_package see a package', '/guides/find-package/'],
       ['Tell the module which ocx to use', '/guides/get-ocx/'],
       ['Update the vendored files', '/guides/update-vendored/'],
-      ['Move from 0.4 to 1.0', '/guides/migrate-1-0/'],
+      ['Move from 0.4 to 0.5', '/guides/migrate-0-5/'],
     ],
   },
   {

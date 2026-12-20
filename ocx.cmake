@@ -668,7 +668,7 @@ Update the module files
 
   .. code-block:: sh
 
-    cmake -DOCX_SELF_UPDATE_VERSION=v1.1.0 -P cmake/ocx.cmake
+    cmake -DOCX_SELF_UPDATE_VERSION=v0.5.1 -P cmake/ocx.cmake
 
 How the update runs
 """""""""""""""""""
@@ -2477,7 +2477,7 @@ endmacro()
 
 # --- Removed names ----------------------------------------------------------
 
-# Keywords of the 0.4 commands that 1.0 dropped: "<commands>|<KEYWORD>|<fix>". A semicolon in a
+# Keywords of the 0.4 commands that 0.5 dropped: "<commands>|<KEYWORD>|<fix>". A semicolon in a
 # row would split it, so none has one.
 set(
   __OCX_T_SIGSTORE
@@ -2502,7 +2502,7 @@ set(
 )
 set_property(GLOBAL PROPERTY __OCX_T_GONE_KEYWORDS "${__OCX_T_GONE_KEYWORDS}")
 
-# CMake variables of the 0.4 module that 1.0 does not read: "<NAME>|<fix>". The environment of
+# CMake variables of the 0.4 module that 0.5 does not read: "<NAME>|<fix>". The environment of
 # the build reaches ocx unchanged, so most are the environment variable of the same name.
 set(
   __OCX_T_GONE_VARIABLES
@@ -2526,7 +2526,7 @@ set(
 )
 set_property(GLOBAL PROPERTY __OCX_T_GONE_VARIABLES "${__OCX_T_GONE_VARIABLES}")
 
-# Refuses every name of the 0.4 module that 1.0 dropped, with its replacement. <argv> is the
+# Refuses every name of the 0.4 module that 0.5 dropped, with its replacement. <argv> is the
 # caller's "${ARGV}": a keyword is refused before any parsing takes it for a tool or a package.
 function(__ocx_t_removed command argv)
   __ocx_t_constants()
@@ -2537,7 +2537,7 @@ function(__ocx_t_removed command argv)
     list(GET row 2 fix)
     string(REPLACE "," ";" commands "${commands}")
     if(command IN_LIST commands AND keyword IN_LIST argv)
-      __ocx_refuse("${command}: ${keyword} was removed in find_ocx 1.0" "${fix}")
+      __ocx_refuse("${command}: ${keyword} was removed in find_ocx 0.5" "${fix}")
     endif()
   endforeach()
   foreach(row IN LISTS __OCX_T_GONE_VARIABLES)
@@ -2576,7 +2576,7 @@ function(__ocx_t_gone_read var access)
   if(access MATCHES "^UNKNOWN_(READ|DEFINED)_ACCESS$")
     get_property(name GLOBAL PROPERTY "__OCX_T_GONE:${var}")
     __ocx_refuse(
-      "${var} was removed in find_ocx 1.0"
+      "${var} was removed in find_ocx 0.5"
       "use \${${name}_RUN} as the command prefix, as in \${${name}_RUN} <tool>, or ocx_get_run(<out> ${name}) in another directory; TARGETS gives <name>::<tool> and ROOT gives a prefix"
     )
   endif()
@@ -2612,7 +2612,7 @@ endfunction()
 
 function(ocx_index)
   __ocx_refuse(
-    "ocx_index was removed in find_ocx 1.0"
+    "ocx_index was removed in find_ocx 0.5"
     "freeze resolution with the ocx.lock of ocx_project(), or pass --index <dir> and --frozen through OCX_ARGS; refresh a committed index with: ocx index update --index <dir> <package>..."
   )
 endfunction()

@@ -1,12 +1,12 @@
 ---
-title: Move from 0.4 to 1.0
-description: Every command, keyword and variable of find_ocx 0.4 that 1.0 removed or renamed, what each does now and what replaces it.
+title: Move from 0.4 to 0.5
+description: Every command, keyword and variable of find_ocx 0.4 that 0.5 removed or renamed, what each does now and what replaces it.
 ---
 <!-- doc_type: how-to -->
 <!-- doc_tier: everyday -->
 
-find_ocx 1.0 drives ocx 0.7.0 or later, and it refuses an ocx below 0.7.0.
-This page lists every name of 0.4 that changed, says what the old form does in 1.0, and gives the replacement.
+find_ocx 0.5 drives ocx 0.7.0 or later, and it refuses an ocx below 0.7.0.
+This page lists every name of 0.4 that changed, says what the old form does in 0.5, and gives the replacement.
 A row marked refused stops the configure with the quoted text.
 A row marked silent is no longer read, and the build gets no message about it.
 Every other name of 0.4 that this page lists is refused, and [Removed names](../troubleshooting/removed-names.md) quotes the messages.
@@ -32,7 +32,7 @@ grep -rnE 'OCX_[A-Za-z0-9_]+_(RUN|PATHS|ENV_|CONTENT)|OCX_(INDEX|FROZEN|DEFAULT_
 
 ## Getting ocx {#getting-ocx}
 
-| Old (0.4) | 1.0 |
+| Old (0.4) | 0.5 |
 |---|---|
 | The first `include(ocx)` command downloads a pinned ocx | Only on request, with `ocx_bootstrap()` or `OCX_BOOTSTRAP=ON`. Nothing found and no permission is refused: `no usable ocx found ... Fix: add ocx_bootstrap() to the project, or pass -DOCX_BOOTSTRAP=ON, or set OCX_EXECUTABLE`. |
 | Floor ocx 0.6 | ocx 0.7.0 or later. A candidate below it is rejected, and the download of a version below it is refused. |
@@ -45,35 +45,35 @@ grep -rnE 'OCX_[A-Za-z0-9_]+_(RUN|PATHS|ENV_|CONTENT)|OCX_(INDEX|FROZEN|DEFAULT_
 
 ## Projects and packages {#projects-packages}
 
-| Old (0.4) | 1.0 |
+| Old (0.4) | 0.5 |
 |---|---|
-| `ocx_project(NAME <n> ...)` | `ocx_project(<name> ...)`, the name first, and never a keyword: `ocx_project(NAME TOOLS BINS jq)` becomes `ocx_project(tools TOOLS jq)`. The old form is refused: `ocx_project: NAME was removed in find_ocx 1.0`. |
+| `ocx_project(NAME <n> ...)` | `ocx_project(<name> ...)`, the name first, and never a keyword: `ocx_project(NAME TOOLS BINS jq)` becomes `ocx_project(tools TOOLS jq)`. The old form is refused: `ocx_project: NAME was removed in find_ocx 0.5`. |
 | `TOML <file>` and `LOCK <file>`, and the variable `OCX_PROJECT_FILE` | `FILE <ocx.toml or its directory>`, and the lock is the `ocx.lock` beside it. The keywords and the variable are refused. |
-| `BINS <tool>...` | `TOOLS <tool>...`. With `TARGETS` the names are executables. A call that only uses `${<name>_RUN}` drops `BINS` and names the tool after the prefix. Refused: `ocx_project: BINS was removed in find_ocx 1.0`. |
-| `PLATFORM <p>` on a project | Refused: `ocx_project: PLATFORM was removed in find_ocx 1.0`. Use `ocx_package(... ROOT PLATFORM <p>)` for content of another platform. |
-| `PULL` keyword and `OCX_PULL` | Both are refused: `ocx_project: PULL was removed in find_ocx 1.0` and `OCX_PULL was removed: configure moves no package bytes`. Use `TARGETS`, a build, or `ocx pull`. |
+| `BINS <tool>...` | `TOOLS <tool>...`. With `TARGETS` the names are executables. A call that only uses `${<name>_RUN}` drops `BINS` and names the tool after the prefix. Refused: `ocx_project: BINS was removed in find_ocx 0.5`. |
+| `PLATFORM <p>` on a project | Refused: `ocx_project: PLATFORM was removed in find_ocx 0.5`. Use `ocx_package(... ROOT PLATFORM <p>)` for content of another platform. |
+| `PULL` keyword and `OCX_PULL` | Both are refused: `ocx_project: PULL was removed in find_ocx 0.5` and `OCX_PULL was removed: configure moves no package bytes`. Use `TARGETS`, a build, or `ocx pull`. |
 | `CONFIG`, `NO_CONFIG` and `PATCH_SNAPSHOT` | Refused on `ocx_project` and `ocx_package`. The environment of the build reaches ocx, so use `--config <file>` in `OCX_ARGS`, or the environment variable of the same name. |
 | `ocx lock --check` on every call | One `ocx status` per project file. A stale or missing lock is refused with `run: ocx --project <dir> lock`. |
-| `OCX_<NAME>_RUN` and `OCX_<NAME>_RUN_<BIN>` | `<name>_RUN`, one prefix per call, and the tool name follows it. A read after the call is refused: `OCX_TOOLS_RUN was removed in find_ocx 1.0`. The call also removes the entries that a 0.4 build tree cached, so `${OCX_TOOLS_RUN} jq` never runs an old command line. |
+| `OCX_<NAME>_RUN` and `OCX_<NAME>_RUN_<BIN>` | `<name>_RUN`, one prefix per call, and the tool name follows it. A read after the call is refused: `OCX_TOOLS_RUN was removed in find_ocx 0.5`. The call also removes the entries that a 0.4 build tree cached, so `${OCX_TOOLS_RUN} jq` never runs an old command line. |
 | `OCX_<NAME>_PATHS`, `OCX_<NAME>_ENV_<KEY>`, `OCX_<NAME>_ENV_KEYS` and `OCX_<NAME>_CONTENT` | `TARGETS` for tools and `ROOT` for prefixes. The old names are refused as the row above says, except `OCX_<NAME>_ENV_<KEY>` of a key that no cache entry named, and a read through `$CACHE{...}` or before the call. |
-| `ocx_package(NAME <n> PACKAGE <id> ...)` | `ocx_package(<name> PACKAGES <id>...)`. The old form is refused: `ocx_package: NAME was removed in find_ocx 1.0`. |
-| `BINS`, `NO_ROOT`, `INDEX`, `NO_INDEX`, `PULL`, `CONFIG`, `NO_CONFIG` and `PATCH_SNAPSHOT` after `PACKAGES` | Refused: `ocx_package: <keyword> was removed in find_ocx 1.0`. Use `TOOLS` with `TARGETS`, and `ROOT` only when you need `<name>_ROOT`. A call that only uses the run prefix drops `BINS` and names the tool after it. |
+| `ocx_package(NAME <n> PACKAGE <id> ...)` | `ocx_package(<name> PACKAGES <id>...)`. The old form is refused: `ocx_package: NAME was removed in find_ocx 0.5`. |
+| `BINS`, `NO_ROOT`, `INDEX`, `NO_INDEX`, `PULL`, `CONFIG`, `NO_CONFIG` and `PATCH_SNAPSHOT` after `PACKAGES` | Refused: `ocx_package: <keyword> was removed in find_ocx 0.5`. Use `TOOLS` with `TARGETS`, and `ROOT` only when you need `<name>_ROOT`. A call that only uses the run prefix drops `BINS` and names the tool after it. |
 | `<name>_ROOT` set by default | Set only with `ROOT`. |
 | Same `NAME` twice with different arguments is an error | A second call with the same `<name>` is allowed. For `TARGETS`, a different file for the same `<name>::<tool>` is refused. |
 
 ## Resolution and freezing {#freezing}
 
-| Old (0.4) | 1.0 |
+| Old (0.4) | 0.5 |
 |---|---|
 | Floating-tag error and `OCX_ALLOW_FLOATING` | Refused: `OCX_ALLOW_FLOATING was removed: the module no longer polices floating tags`. Pin with the lock, or for `ocx_package` with an `@sha256` digest, and freeze with `OCX_ARGS`. |
 | `OCX_REFRESH` and the memoized results | Refused: `OCX_REFRESH was removed: the module keeps no resolution memo across configures`. Refresh a lock with `ocx lock`, or add `--remote` to `OCX_ARGS`. |
-| `ocx_index(FIND)` and `ocx_index(UPDATE_COMMAND ...)` | Refused: `ocx_index was removed in find_ocx 1.0`. Freeze with the lock, or pass `--index <dir>` and `--frozen` through `OCX_ARGS`. `ocx index update --index <dir> <package>...` refreshes an index snapshot. |
+| `ocx_index(FIND)` and `ocx_index(UPDATE_COMMAND ...)` | Refused: `ocx_index was removed in find_ocx 0.5`. Freeze with the lock, or pass `--index <dir>` and `--frozen` through `OCX_ARGS`. `ocx index update --index <dir> <package>...` refreshes an index snapshot. |
 | `OCX_INDEX` and `OCX_FROZEN` | Refused: `the CMake variable OCX_INDEX is no longer read`. Use `OCX_ARGS`, as in [Build offline or frozen](offline-and-frozen.md), or the environment variable. |
 | `OCX_DEFAULT_PLATFORM` | Refused as the row above says. Pass `PLATFORM` to `ocx_package`. |
 | `OCX_AUTH_*` and `OCX_MIRRORS` handled by the module | The module reads none of them. ocx reads them from the environment of the build. |
 | The CMake variables `OCX_HOME`, `OCX_OFFLINE`, `OCX_JOBS`, `OCX_REMOTE`, `OCX_MIRRORS`, `OCX_INSECURE_REGISTRIES`, `OCX_DEFAULT_REGISTRY`, `OCX_MANAGED_CONFIG`, `OCX_PATCHES`, `OCX_CONFIG`, `OCX_NO_CONFIG`, `OCX_PATCH_SNAPSHOT` and `OCX_SIGSTORE_TRUSTED_ROOT` | Refused when defined, as a normal or a cache variable, so a preset with `OCX_OFFLINE=ON` stops the configure instead of leaving the build online. Only the environment of the build reaches ocx, so export the variable there. A root flag goes through `OCX_ARGS`, for example `--offline`. |
-| `ocx_policy` called twice with different keywords, and the call placed before the first `ocx_project` | 0.4 made a differing repeat a fatal error and wanted the call first. In 1.0 a later call replaces the earlier one and applies to the commands that follow, and a call without keywords withdraws the policy. Nothing is refused. |
-| `ocx_policy(SIGSTORE_TRUSTED_ROOT <file>)` | Refused: `ocx_policy: SIGSTORE_TRUSTED_ROOT was removed in find_ocx 1.0`. ocx 0.7 reads the root of an install from the `trusted_root` key of a `sigstore.<fulcio host>` table in a `config.toml` tier, and `OCX_SIGSTORE_TRUSTED_ROOT` reaches `ocx package verify` and `ocx package sbom` only. |
+| `ocx_policy` called twice with different keywords, and the call placed before the first `ocx_project` | 0.4 made a differing repeat a fatal error and wanted the call first. In 0.5 a later call replaces the earlier one and applies to the commands that follow, and a call without keywords withdraws the policy. Nothing is refused. |
+| `ocx_policy(SIGSTORE_TRUSTED_ROOT <file>)` | Refused: `ocx_policy: SIGSTORE_TRUSTED_ROOT was removed in find_ocx 0.5`. ocx 0.7 reads the root of an install from the `trusted_root` key of a `sigstore.<fulcio host>` table in a `config.toml` tier, and `OCX_SIGSTORE_TRUSTED_ROOT` reaches `ocx package verify` and `ocx package sbom` only. |
 | The table of hints for exit codes 64 to 87 | Three mapped cases: 75, 74 with an `extra_ca_` detail and the two lock slugs. Every other code prints the message of ocx. |
 
 ## Next steps {#next-steps}

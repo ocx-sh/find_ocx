@@ -1169,7 +1169,7 @@ def removed_pull(t):
     t.assert_refused("OCX_PULL was removed")
 
 
-# Every keyword of 0.4 that 1.0 dropped, in a call of its own: (call, keyword, text of the fix).
+# Every keyword of 0.4 that 0.5 dropped, in a call of its own: (call, keyword, text of the fix).
 GONE_KEYWORDS = [
     ('ocx_project(NAME dev TOOLS ninja)', "NAME", "put the name first, as in ocx_project(<name> ...)"),
     ('ocx_package(NAME a PACKAGE x)', "NAME", "ocx_package(<name> PACKAGES <id>...)"),
@@ -1203,7 +1203,7 @@ def removed_keywords(t):
         t.mk(call + "\n")
         t.conf()
         command = call.split("(", 1)[0]
-        t.assert_refused(f"{command}: {keyword} was removed in find_ocx 1.0")
+        t.assert_refused(f"{command}: {keyword} was removed in find_ocx 0.5")
         t.assert_out(fix)
     # only the exact upper-case word is a keyword: a lower-case one is a value
     t.mk('ocx_project(dev FILE "${PROJ}" GROUPS pull)\n')
@@ -1247,7 +1247,7 @@ def removed_variables(t):
         # an empty -D, the opt-out of 0.4, is a definition too
         t.conf(f"-D{name}=")
         t.assert_refused(f"the CMake variable {name} is no longer read")
-        # the environment of the build is the 1.0 form and passes
+        # the environment of the build is the 0.5 form and passes
         t.env[name] = "from-the-environment"
         t.conf()
         t.assert_no_out("is no longer read")
@@ -1299,7 +1299,7 @@ def removed_results_cache_and_read(t):
         t.conf("-DSEED=ON")
         t.assert_ok()
         t.conf("-DSEED=OFF", keep=True)
-        t.assert_refused(f"{name} was removed in find_ocx 1.0")
+        t.assert_refused(f"{name} was removed in find_ocx 0.5")
         t.assert_out("use ${tools_RUN} as the command prefix, as in ${tools_RUN} <tool>, or ocx_get_run(<out> tools) in another directory")
         if how == "direct":
             cache = (t.dir / "build" / "CMakeCache.txt").read_text(encoding="utf-8")
@@ -1307,10 +1307,10 @@ def removed_results_cache_and_read(t):
     # a fresh tree has no entry, and the read still fails; the new prefix is untouched
     t.mk('ocx_package(tools PACKAGES x)\nmessage(STATUS "${OCX_TOOLS_RUN}")\n')
     t.conf()
-    t.assert_refused("OCX_TOOLS_RUN was removed in find_ocx 1.0")
+    t.assert_refused("OCX_TOOLS_RUN was removed in find_ocx 0.5")
     t.mk('ocx_project(tools FILE "${PROJ}" TOOLS ninja)\nmessage(STATUS "${OCX_TOOLS_RUN_NINJA}")\n')
     t.conf()
-    t.assert_refused("OCX_TOOLS_RUN_NINJA was removed in find_ocx 1.0")
+    t.assert_refused("OCX_TOOLS_RUN_NINJA was removed in find_ocx 0.5")
     t.mk('ocx_project(tools FILE "${PROJ}")\nmessage(STATUS "NEW:${tools_RUN}")\n')
     t.conf()
     t.assert_ok()
@@ -1318,12 +1318,12 @@ def removed_results_cache_and_read(t):
     # the same watch in a cmake -P script
     script = t.write("s.cmake", f'include("{t.module}")\nocx_project(tools FILE "${{PROJ}}")\nmessage(STATUS "${{OCX_TOOLS_RUN}}")\n')
     t.run_script(script)
-    t.assert_refused("OCX_TOOLS_RUN was removed in find_ocx 1.0")
+    t.assert_refused("OCX_TOOLS_RUN was removed in find_ocx 0.5")
 
 
 @case()
 def removed_names_documented_stay(t):
-    # No name that 1.0 documents is in a list of removed names, and a call with every 1.0 keyword and variable passes.
+    # No name that 0.5 documents is in a list of removed names, and a call with every 0.5 keyword and variable passes.
     text = Path(t.module).read_text(encoding="utf-8")
     documented = set(re.findall(r"^\.\. variable:: (\w+)$", text, re.M))
     signatures = " ".join(re.findall(r"^    (ocx_(?:project|package|policy|bootstrap)\(.*?\))\n    :target:", text, re.M | re.S))

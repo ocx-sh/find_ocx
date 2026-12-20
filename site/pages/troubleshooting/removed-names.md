@@ -1,20 +1,20 @@
 ---
 title: Removed names
-description: Every name of find_ocx 0.4 that 1.0 refuses, as the exact message the configure prints, with the replacement it names.
+description: Every name of find_ocx 0.4 that 0.5 refuses, as the exact message the configure prints, with the replacement it names.
 ---
 <!-- doc_type: troubleshooting -->
 
-find_ocx 1.0 refuses a name of 0.4 that it dropped, so that a build never runs on without it.
+find_ocx 0.5 refuses a name of 0.4 that it dropped, so that a build never runs on without it.
 A silent drop would end a frozen or offline build, or turn `${OCX_TOOLS_RUN} jq` into a bare `jq` that runs whatever the host has.
 Every message reads `find_ocx: <what>. Fix: <action>.` and stops the configure.
-The tables quote the message and the fix, and [Move from 0.4 to 1.0](../guides/migrate-1-0.md) says what each old form did.
+The tables quote the message and the fix, and [Move from 0.4 to 0.5](../guides/migrate-0-5.md) says what each old form did.
 
 ## Error: a keyword of 0.4 is refused {#keywords}
 
-This issue occurs when `ocx_project`, `ocx_package` or `ocx_policy` gets a keyword that 1.0 lacks.
+This issue occurs when `ocx_project`, `ocx_package` or `ocx_policy` gets a keyword that 0.5 lacks.
 The exact upper-case word is refused before any other argument is read.
 So it is never taken for a tool, a group or a package.
-The message reads `<command>: <keyword> was removed in find_ocx 1.0`.
+The message reads `<command>: <keyword> was removed in find_ocx 0.5`.
 
 | Keyword | Command | Fix |
 |---|---|---|
@@ -66,11 +66,11 @@ This issue occurs when `${...}` or `if(DEFINED ...)` reads `OCX_<NAME>_RUN`, `OC
 It applies after `ocx_project(<name> ...)` or `ocx_package(<name> ...)` ran.
 A build tree made by 0.4 still holds these as cache entries with old command lines.
 The call removes them and then refuses a read, in any directory, function or deferred call.
-The message reads `<variable> was removed in find_ocx 1.0`.
+The message reads `<variable> was removed in find_ocx 0.5`.
 
 | Message (`<what>`) | Fix |
 |---|---|
-| `OCX_TOOLS_RUN was removed in find_ocx 1.0` | `use ${tools_RUN} as the command prefix, as in ${tools_RUN} <tool>, or ocx_get_run(<out> tools) in another directory; TARGETS gives <name>::<tool> and ROOT gives a prefix` |
+| `OCX_TOOLS_RUN was removed in find_ocx 0.5` | `use ${tools_RUN} as the command prefix, as in ${tools_RUN} <tool>, or ocx_get_run(<out> tools) in another directory; TARGETS gives <name>::<tool> and ROOT gives a prefix` |
 
 The refusal is silent for `$CACHE{...}`, for a read before the call, and for `OCX_<NAME>_ENV_<KEY>` of a key that no cache entry named.
 

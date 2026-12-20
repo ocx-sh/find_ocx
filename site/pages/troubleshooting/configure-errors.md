@@ -54,7 +54,7 @@ The same text with `ocx_package` in place of `ocx_project` applies to a package 
 
 | Message (`<what>`) | Cause | Fix |
 |---|---|---|
-| `ocx_project: expected exactly one name before the keywords, got: <words>` | The name is missing, is a keyword, or a 0.4 form such as `NAME` or `BINS` was used. | `use ocx_project(<name> [FILE f] [GROUPS g...] [TOOLS t...] [TARGETS] [LAZY_MODE m] [EXEC_OPTIONS o...])`, see [Move from 0.4 to 1.0](../guides/migrate-1-0.md) |
+| `ocx_project: expected exactly one name before the keywords, got: <words>` | The name is missing, is a keyword, or a 0.4 form such as `NAME` or `BINS` was used. | `use ocx_project(<name> [FILE f] [GROUPS g...] [TOOLS t...] [TARGETS] [LAZY_MODE m] [EXEC_OPTIONS o...])`, see [Move from 0.4 to 0.5](../guides/migrate-0-5.md) |
 | `ocx_package: expected exactly one name before the keywords, got: <words>` | The same for packages. | `use ocx_package(<name> PACKAGES <id>... [TOOLS t...] [TARGETS] [ROOT] [PLATFORM p] [LAZY_MODE m] [EXEC_OPTIONS o...])` |
 | `ocx_project: '<name>' is not a usable name` | The name has other characters, or it is `ocx`. | `use letters, digits and '_', and not 'ocx', which the bootstrap owns` |
 | `ocx_package(<name>): PACKAGES is missing` | No identifier follows, or one starts with `-`. | `list at least one package identifier after PACKAGES` |
@@ -67,7 +67,7 @@ The same text with `ocx_package` in place of `ocx_project` applies to a package 
 | `target <name>::<tool> is already bound to <a>, and this call found <b>` | A second call with the same `<name>` found another file. | `use a distinct <name> for each project or package set` |
 | `no command prefix named '<name>'` | `ocx_get_run` names a prefix that no call set. | `call ocx_project(<name> ...) or ocx_package(<name> ...) first` |
 | `ocx_project: TARGETS needs a project, there are no targets under cmake -P` or `ocx_package(<name>): TARGETS and ROOT need a project, they have no meaning under cmake -P` | `TARGETS` or `ROOT` in a script: the first message is for a project, the second for a package. | `drop them and run tools through <name>_RUN` |
-| `... was removed ...` or `the CMake variable <name> is no longer read` | A keyword, a variable or a result of 0.4 that 1.0 dropped. | The fix of the message, quoted in [Removed names](removed-names.md). |
+| `... was removed ...` or `the CMake variable <name> is no longer read` | A keyword, a variable or a result of 0.4 that 0.5 dropped. | The fix of the message, quoted in [Removed names](removed-names.md). |
 
 ## Error: an include-file command or a second copy is refused {#include-file}
 
