@@ -2,12 +2,9 @@
 useDefault = true
 
 # Allowlist false positives by path or regex here, never by .gitleaksignore fingerprints.
-# gitleaks rejects an allowlist with no check, so the placeholder regex below matches nothing real;
-# replace it with your first real entry.
 [allowlist]
 description = "Repo-local allowlist for gitleaks false positives"
-# The Discord user id in ocx-mirror-generated workflows is a ping target, not a credential.
 regexTarget = "line"
 # TKN-4f9a-secret is the fake mirror query token of tests/cases_download.py, which proves it never reaches a log or a file.
-regexes = ['''OCX_MIRROR_DISCORD_USER_ID: "\d+"''', '''TKN-4f9a-secret''']
+regexes = ['''TKN-4f9a-secret''']
 paths = []

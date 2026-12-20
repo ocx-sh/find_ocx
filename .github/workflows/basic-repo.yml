@@ -19,7 +19,8 @@ jobs:
   test:
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    # A healthy run takes 7 min on macOS and 17 min on Windows; a stalled one should not hold the pull request for 45.
+    timeout-minutes: 30
     permissions:
       contents: read
     strategy:

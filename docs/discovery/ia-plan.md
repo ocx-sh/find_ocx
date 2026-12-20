@@ -200,8 +200,6 @@ One row per name. Column "Now": the replacement, or what the old form does. Rows
 | exit-code hint table 64 to 87 | Three mapped cases (75, 74 `extra_ca_`, lock slugs); the rest print ocx's own message. |
 | duplicate `NAME` error | Gone; a second target of the same `<name>` with another file is refused. |
 
-Verify each row against `git show af62b0d:site/legacy/ocx.cmake` (the 0.4 rst) before the page is written; `site/legacy/` goes away in the same package.
-
 ## Examples
 
 `task test:examples` runs every directory below on CMake 3.25.2, 3.31 and 4.4 (the three binaries `task test` already resolves), one scratch `OCX_HOME` under `build/` shared by the examples of a leg, the canary through `-DOCX_EXECUTABLE=` (never `OCX_BOOTSTRAP=ON`: the default download refuses until 0.7.0 is in the snapshot), the gate spelled for the binary (`-Werror=dev`, `-Werror=author` on 4.4). Configure, build and ctest each exit 0. CI runs the legs on ubuntu, macOS and Windows (the examples job of `.github/workflows/basic-repo.yml`, which is off today). `ci:test` calls `test` and `test:examples`. Locks are regenerated with `ocx lock` into a scratch store; a committed lock records the ocx that wrote it, so the examples are re-locked with the stable 0.7.0 at release.

@@ -34,6 +34,11 @@ tasks:
     desc: Full local gate, the same sequence CI runs
     cmds:
       - task: ci:lint
+      # The lint job of CI runs these beside ci:lint.
+      - task: lock:check
+      - task: baseline:check
+      - task: secrets
+      - task: workflows:lint
       - task: ci:test
       - task: ci:docs
 
@@ -84,6 +89,8 @@ tasks:
       vars: [VERSION]
     cmds:
       - grep -qx 'set(__OCX_MODULE_VERSION "{{.VERSION}}").*' ocx.cmake || { echo "ocx.cmake __OCX_MODULE_VERSION is not {{.VERSION}}" >&2; exit 1; }
+      # The default download refuses until the pin reaches the ocx floor: the dist update merges first.
+      - grep -qE '^set\(__OCX_PIN_VERSION "(0\.([7-9]|[1-9][0-9])|[1-9][0-9]*)\.' ocx.cmake || { echo "ocx.cmake pins an ocx below 0.7.0, merge the dist update (task dist:update) before the release" >&2; exit 1; }
       # A release is never tested against a canary: bind the stable ocx in [group.test.tools] first.
       - "! grep -nE '^[^#]*ocx\\.sh/ocx/cli:[^\"]*canary' ocx.toml || { echo 'ocx.toml binds an ocx canary: replace it with the stable release before cutting a release' >&2; exit 1; }"
 
@@ -96,6 +103,8 @@ tasks:
         | xargs -0 -r {{.GERSEMI}} --check
       # The repository's own workflows are linted by workflows:lint (actionlint + zizmor).
       - ocx exec -g lint -- actionlint examples/ci/github-actions.yml
+      # The example is copied into consumer repositories: it keeps the pin policy of .github/zizmor.yml (the version is ZIZMOR_VERSION of the baseline taskfile).
+      - ocx exec -g lint -- uvx --from zizmor==1.30.1 zizmor --no-online-audits --config .github/zizmor.yml examples/ci/github-actions.yml
       - ocx exec -g lint -- hawkeye check
       # Config and the not-yet-deployed ocx.sh/integrations/cmake/ exclude: lychee.toml.
       - ocx exec -g lint -- lychee README.md CONTRIBUTING.md SECURITY.md CHANGELOG.md 'site/pages/**/*.md'
