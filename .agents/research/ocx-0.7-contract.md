@@ -832,9 +832,9 @@ Measured on the `macos-latest` runner (Apple silicon, target `aarch64-apple-darw
 
 **24.6 Passing without change, with the new suite.** The warm store (29 s on the runner), the run form through Ninja and Unix Makefiles, a project path with a space, the offline cases, the cold first use, the self-update cases. 1108 tests with the compiled stand-in (built by the system `cc`, because zig cannot link here), 1102 passed, 6 skipped (the two rename-shim cases times 3 legs, Linux only), 0 failed, 414 s of test time.
 
-## 25. Upstream report candidate: `archive_entry_escape` on macOS and Windows (not filed)
+## 25. Upstream report: `archive_entry_escape` on macOS and Windows (filed as ocx-sh/ocx#872)
 
-A candidate for `ocx-sh/ocx`. No issue is open; the owner decides.
+Filed on 2026-12-20 as [ocx-sh/ocx#872](https://github.com/ocx-sh/ocx/issues/872). The first observation is kept below. The reproduction after it confirmed the cause.
 
 **What failed.** `ocx package env` of a linux/arm64 package exits 65 with the detail `archive_entry_escape` on the `macos-latest` and `windows-latest` runners, and passes on Linux. The CI run is `verify-basic` 50518039063 on commit 4a8f323 (jobs `Examples (macos-latest)`, `Examples (windows-latest)`, and the cast test `doc/guides-cross-build/target-root` in `Test (macos-latest)`; the example is `cross_build`, three CMake legs each, the same text every time).
 
@@ -846,11 +846,26 @@ A candidate for `ocx-sh/ocx`. No issue is open; the owner decides.
 | Exit code | 65 |
 | Error | `detail` `archive_entry_escape`; text, as the module printed it: `failed to find package: ocx.sh/astral-sh/python-build-standalone:slim-3.14.9 — dependency setup failed: archive entry 'share/terminfo/2/2621a' escapes the extraction root` |
 
-**What is not known.** The raw error document (stdout of ocx) was not captured: the module prints `error.message` only, and the CI log holds that text. So `error.kind` and `retryable` of this failure are unread. No macOS or Windows machine was available to re-run the command (this host is Linux), and no run with `OCX_LOG` or a verbose flag exists. Whether the Windows runner fails on the same entry as macOS is read from the message only: it names `share/terminfo/2/2621a` on both.
+**Reproduction (2026-12-20).** One workflow run on a scratch branch, [run 50588541679](https://github.com/ocx-sh/find_ocx/actions/runs/50588541679), ran the command of the table with the canary binary on `ubuntu-latest`, `macos-latest` and `windows-latest`, each time on an empty `OCX_HOME`. The cells are exit codes.
 
-**A hypothesis, not tested off Linux.** The package unpacked on Linux holds, in `share/terminfo/2/`, the symlinks `2621`, `2621-wl`, `2621A` and `2621a`, each pointing to `../h/hp2621`. `2621A` and `2621a` differ only in case. macOS (APFS) and Windows (NTFS) are case-insensitive by default (section 24.5), so the second symlink names an entry that already exists. A check of "does this entry stay inside the extraction root" that follows the first link on a case-insensitive file system, or that resolves the second link onto the first, would report an escape. The entry that fails is `2621a`, the later of the pair in the listing, which fits. This is a reading of one listing, not a reproduction.
+| Experiment | macOS | Windows | Ubuntu |
+|---|---|---|---|
+| The command of the table (`linux/arm64+libc.musl`) | 65 | 65 | 0 |
+| The other Linux layers of the tag (`linux/amd64+libc.musl`, `linux/arm64+libc.glibc`) | 65 | 65 | 0 |
+| Control `ocx.sh/fzf/fzf:0.76.0_20261215`, `linux/arm64+libc.musl` | 0 | 0 | 0 |
+| Native layer of the tag (`darwin/arm64`, `windows/amd64`) | 0 | 0 | not run |
+| `OCX_HOME` on a case-sensitive APFS volume | 0 | not run | not run |
+| `OCX_HOME` below a directory with the NTFS case-sensitive attribute | not run | 65 | not run |
+| `OCX_HOME` on ext4 with `casefold` | not run | not run | 65 |
+| Newest canary `0.7.0-canary+20261218152107` | 65 | 65 | 0 |
 
-**What a reproduction needs.** A case-insensitive volume and the package above, with the command of the table. A control is a package for the same foreign platform with no names that differ only in case: `ocx.sh/fzf/fzf:0.76.0_20261215` (one file, `fzf`, an AArch64 ELF) is the one the `cross_build` example uses from this commit.
+The error document on stdout has `kind` `data_error`, `detail` `archive_entry_escape`, `retryable` false and `exit_code` 65, the same on macOS and Windows.
+
+**Cause.** Confirmed by the runs: the failure follows the file system and the layer, not arm64. The Linux layers hold symlinks whose names differ only in case. `share/terminfo/2/2621A` and `2621a` are the first such pair in tar order, and a case-insensitive file system sees 33 colliding groups in all. The native layers hold none. Read from the ocx source at commit `d0250e48c`, and not isolated by a run: on macOS and Linux the check for a symlinked ancestor starts at the destination itself (`crates/ocx_util/src/archive/tar.rs` line 245, `crates/ocx_util/src/fs/symlink_walk.rs` line 65), so a case-insensitive lookup finds the first link at the name of the second. On Windows the link recorder folds names to lower case by compile target (`crates/ocx_util/src/archive/symlink_record.rs` lines 121 and 197), so a case-sensitive directory does not help there.
+
+**What it means for this module.** A foreign Linux package with such names cannot be fetched on macOS or Windows until ocx changes. The `cross_build` example keeps `ocx.sh/fzf/fzf` (one file, `fzf`, an AArch64 ELF). The module needs no change: it prints the `error.message` of ocx and branches on the exit code.
+
+**Not checked.** A tar that holds only one colliding pair of symlinks, and whether an ocx 0.6.x client unpacks the package on macOS.
 
 ## 26. macOS: a timed-out `execute_process` can hang up the whole process group
 
