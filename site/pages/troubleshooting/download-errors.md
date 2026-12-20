@@ -28,7 +28,7 @@ The checks run in the order of the table.
 | `the manifest row for ocx <version> has no 64-digit lowercase sha256` | A malformed row. | `fix the manifest` |
 | `the manifest row for ocx <version> has a <field> that is not one path segment` | The filename or tag holds a slash. | `fix the manifest` |
 | `the manifest row for ocx <version> names an archive that is not .tar.gz, .tar.xz or .zip` | An unsupported archive type. | `fix the manifest` |
-| `the manifest <url> lists ocx <version> for <target> with sha256 <a>, the embedded snapshot with <b>` | A custom manifest contradicts the snapshot for a release the snapshot knows. | `use a manifest that carries the published sha256 of every release the snapshot knows` |
+| `the manifest <url> lists ocx <version> for <target> with sha256 <a>, the embedded snapshot with <b>` | A custom manifest contradicts the snapshot for a release the snapshot knows, with or without a build suffix. The same refusal reads `the ocx downloaded from <url> reports version <v>, which the embedded snapshot lists ...` when the binary reports a release that the snapshot knows. | `use a manifest that carries the published sha256 of every release the snapshot knows` |
 | `the manifest row for ocx <version> has no url` | A row without `url` and no mirror set. | `fix the manifest, or set OCX_INSTALL_MIRROR_URL` |
 
 ## Error: the version is below the floor {#below-floor}
@@ -44,7 +44,8 @@ The default download refuses until the snapshot embedded in your copy of the mod
 
 ## Error: the transfer fails or the bytes do not match {#transfer}
 
-This issue occurs when the server is unreachable, answers with an error, redirects to plain http, or serves bytes with another sha256 than the row.
+This issue occurs when the server is unreachable or answers with an error.
+It also occurs when the server redirects to a scheme other than https, or serves bytes with another sha256 than the row.
 A mirror that requires credentials looks like the first row, because the module sends none.
 
 | Message (`<what>`) | Cause | Fix |
@@ -52,7 +53,7 @@ A mirror that requires credentials looks like the first row, because the module 
 | `could not download <what> <url> (HTTP <code>, <n> attempt(s))` | An HTTP error, such as 401 or 403 from a locked-down mirror, or 404 for a missing path. Codes 408, 429 and 5xx are tried three times, with waits of 1 s and 2 s. | `check the URL and the network, or set OCX_EXECUTABLE to an ocx you already have`, and check that the mirror allows anonymous read |
 | `could not download <what> <url> (curl error <n>, <reason>, <n> attempt(s))` | A network error. A refused connection and a timeout are tried three times. | The same fix. |
 | `could not download ... (curl error 60, ...)` | The certificate of the server is not trusted. | `set OCX_INSTALL_CA_BUNDLE to the CA bundle that signed the server certificate` |
-| `the download of <what> <url> was redirected to plain http` | The server redirects to `http://`. | `fix the server or mirror so that it redirects to https only` |
+| `the download of <what> <url> was redirected to plain http`, or to `ftp` or another scheme | The server redirects to `http://`, `ftp://` or any scheme but https. | `fix the server or mirror so that it redirects to https only` |
 | `<what> <url> has sha256 <actual>, not the <expected> that was expected` | The bytes differ from the row, or from the name of a `<sha256>.json` manifest. | `use the original file; a mirror must serve the exact bytes of the release, and a changed byte is refused` |
 
 ## Error: the archive is refused {#archive}

@@ -114,11 +114,11 @@ def knob_parity_with_www_setup(t):
     t.expect(classed <= set(names), f"classes for knobs the vendored list lacks: {sorted(classed - set(names))}")
     code = module_code()
     for name, how in HONOURED.items():
-        read = re.search(rf"__ocx_knob\(\w+ {re.escape(name)}\)", code) if how == "knob" else re.search(rf"ENV\{{{re.escape(name)}\}}", code)
+        read = re.search(rf"__ocx_knob\(\w+ {re.escape(name)}\)", code) if how == "knob" else re.search(rf"ENV\{{{re.escape(name)}\}}|__ocx_env\(\w+ {re.escape(name)}\)", code)
         t.expect(read is not None, f"{name} is classed honoured but ocx.cmake never reads it")
     for name in IGNORED:
         # a read is a knob lookup, an ENV{} or a DEFINED test; a name in a message or an env entry is no read
-        reads = rf"__ocx_knob\(\w+ {re.escape(name)}\)|ENV\{{{re.escape(name)}\}}|DEFINED {re.escape(name)}(?![A-Za-z0-9_])"
+        reads = rf"__ocx_knob\(\w+ {re.escape(name)}\)|__ocx_env\(\w+ {re.escape(name)}\)|ENV\{{{re.escape(name)}\}}|DEFINED {re.escape(name)}(?![A-Za-z0-9_])"
         t.expect(re.search(reads, code) is None, f"{name} is classed ignored but ocx.cmake reads it")
     t.expect("arg_FORCE" in code and re.search(r"cmake_parse_arguments\(PARSE_ARGV 0 arg \"FORCE\"", code) is not None, "ocx_bootstrap(FORCE) is gone")
 

@@ -24,6 +24,10 @@ A file named `<sha256>.json` is pinned: the module checks its content against th
 Any other name rests on TLS to its host, and the module warns.
 A row for a release that the embedded snapshot knows must carry the same sha256, so a custom manifest cannot contradict the snapshot.
 
+The check ignores a build suffix after a plus sign.
+It applies again to the version the downloaded binary reports, because the cache entry is named after that version.
+So a custom manifest cannot put its own binary under a known release, where a later configure without the manifest would reuse it.
+
 ## A mirror moves bytes {#mirror}
 
 `OCX_INSTALL_MIRROR_URL` replaces the URL of the row and nothing else.

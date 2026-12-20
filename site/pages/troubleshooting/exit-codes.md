@@ -19,6 +19,7 @@ This issue occurs when `ocx status`, `ocx env` or another configure-time call ex
 | 78 | `lock_missing` | `run: ocx --project <dir> lock` |
 | 65 | `lock_stale` | `run: ocx --project <dir> lock` |
 | 75 | any | `run the configure again, ocx says the failure is transient`, and the line carries `(transient, run again)` |
+| 79 | `package_not_found` | `check the package identifier, and when OCX_ARGS holds --offline, run ocx pull while online or drop --offline` |
 | 74 | starts with `extra_ca_` | `ocx cannot read the CA bundle in OCX_EXTRA_CA_CERTS, the file may be over its size cap; pass -DOCX_EXTRA_CA_CERTS= ...` |
 
 A 74 with an `extra_ca_` slug comes from a bundle that ocx cannot read.
@@ -27,7 +28,7 @@ A lock error is the common case, and [Add or change a pinned tool](../guides/add
 
 ## Error: ocx exited with another code {#other}
 
-This issue occurs when the code or slug has no entry above, for example a registry error, an offline cold store (79) or a refused package.
+This issue occurs when the code or slug has no entry above, for example a registry error or a refused package.
 The module prints the message that ocx gives and the fix `fix the cause ocx names above, then configure again`.
 Read the message of ocx, because it names the cause.
 

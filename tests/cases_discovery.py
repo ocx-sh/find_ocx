@@ -704,10 +704,20 @@ def bootstrap_empty_value(t):
     t.assert_refused("ocx_bootstrap:")
     t.configure("-DMODE=emptytriple")
     t.assert_refused("ocx_bootstrap:")
-    # a quoted "" is seen only where CMP0174 exists (3.31+); the module's policy range selects NEW there
-    if not t.cfg.cmake_version.startswith("3.25"):
-        t.configure("-DMODE=emptyquoted")
-        t.assert_refused("VERSION is empty")
+    # a quoted "" is an empty value on every CMake: the module reads the arguments, not cmake_parse_arguments
+    t.configure("-DMODE=emptyquoted")
+    t.assert_refused("ocx_bootstrap: VERSION is empty")
+    t.assert_out("Fix: set the variable that holds it before the call, or drop VERSION")
+
+
+@case()
+def bootstrap_semicolon_value(t):
+    t.link_ocx("bin")
+    t.configure("-DMODE=semiversion")
+    t.assert_refused("ocx_bootstrap: VERSION contains a semicolon: 0.7.0;x")
+    t.assert_no_out("report this as a find_ocx bug")
+    t.configure("-DMODE=semitriple")
+    t.assert_refused("ocx_bootstrap: TRIPLE contains a semicolon: a;b")
 
 
 # --- environment, cache file, results ------------------------------------------------------------

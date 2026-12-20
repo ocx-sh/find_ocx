@@ -10,7 +10,7 @@ The case names are the scratch names. A case that cannot run on an operating sys
 the driver exits 77, CTest reports it as skipped, and the reason is the test property `OCX_SKIP_REASON`
 (label `skipped-on-this-os`). A skip is never a pass.
 
-Summary: 148 of 148 ported; 1 skipped on Windows (`chmod -x`, see below); none skipped on Linux or macOS; 26 cases added.
+Summary: 148 of 148 ported; 1 skipped on Windows (`chmod -x`, see below); none skipped on Linux or macOS; 48 cases added.
 
 ## Skips per platform
 
@@ -481,6 +481,25 @@ CMake knows none of the Visual Studio generators the runner has.
 | `bootstrap_second_call_other_version/cmake-<version>` | A second call with another `VERSION` is refused with the fix `pass FORCE`; with `FORCE` the request is checked against the sources again. |
 | `error_timeout_install_calls/cmake-<version>` | The long limit reaches `ocx env` and `ocx package env` (through the seam `__OCX_T_INSTALL_TIMEOUT`). |
 | `root_platform_libc_verbatim/cmake-<version>` | A libc-qualified `PLATFORM` reaches `ocx package env -p` as one unchanged argument. |
+| `dl_redirect_to_ftp/cmake-<version>` | A redirect from https to `ftp://` refuses a download of ocx like a redirect to plain http. |
+| `su_redirect_to_ftp/cmake-<version>` | The same for the self-update: the release checksums never arrive over a scheme but https. |
+| `dl_snapshot_build_suffix/cmake-<version>` | A custom manifest row `0.7.0+x` is held to the snapshot sha256 of `0.7.0`. |
+| `dl_snapshot_binary_version/cmake-<version>` | The version the staged binary reports is held to the snapshot too, so a manifest cannot install its own binary under a known release; an honest sha installs. |
+| `su_ca_bundle_semicolon/cmake-<version>` | `OCX_INSTALL_CA_BUNDLE` with a `;` is refused by the self-update before any request, with no staging directory left. |
+| `find_cache_entry_is_not_a_result/cmake-<version>` | A cache entry `ocx_EXECUTABLE` does not pass `find_package(ocx)` when the module finds nothing. |
+| `genex_exec_option/cmake-<version>` | A `$<` in an option, a package argument or a directory name that enters the run prefix is refused, because CMake would evaluate it in the build command. |
+| `package_id_option/cmake-<version>` | A PACKAGES element that starts with `-` is refused: ocx would read it as an option. |
+| `status_unknown_lock_state/cmake-<version>` | Any `lock.current` but `current` is refused, so a state a later ocx adds fails closed. |
+| `report_row_semicolon/cmake-<version>` | A `;` in a `PATH` or `CMAKE_PREFIX_PATH` row of the ocx report is refused. |
+| `project_path_special_characters/cmake-<version>` | Quote, `$`, backtick, `%`, `!`, brackets and `&<>` in a project path reach ocx as one exact argument in the run, build and test forms. |
+| `module_never_sets_up_ocx/once` | A static scan: the module never runs `ocx self`, never writes `ENV{PATH}` and names no shell profile. |
+| `module_included_in_one_scope_used_in_another/cmake-<version>` | `include(ocx)` in a function or subdirectory, then every command and the removed-name refusals from a sibling scope. |
+| `surf_policy_change_splits_env/cmake-<version>` | The shared `ocx env` call of the provider is not reused after `ocx_policy` changes. |
+| `uninitialized_core_commands/cmake-<version>` | A configure with `--warn-uninitialized` names no variable of the module. |
+| `keyword_as_name/cmake-<version>` | A keyword of the command in the name slot is refused with a message that says so. |
+| `error_package_not_found/cmake-<version>` | Exit 79 with the slug `package_not_found` gets the fix that names `ocx pull` and `--offline`. |
+| `surf_no_ocx_names_the_include_file/cmake-<version>` | The include-file route's `no usable ocx found` fix names the include file. |
+| `bootstrap_semicolon_value/cmake-<version>` | `ocx_bootstrap(VERSION "0.7.0;x")` and a `TRIPLE` with a `;` are refused as the caller's value. |
 | `fake_ocx/setup` | The CTest fixture that compiles `tests/ocxfake.c` into `build/fake/` once per run; every case that declares `needs="fake"` requires it. |
 
 `offline_warm` (ported, in the table) is the replacement of the `Offline determinism` CI job of the 0.6 module: a

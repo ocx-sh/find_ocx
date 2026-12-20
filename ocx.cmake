@@ -55,7 +55,7 @@ A download checks the sha256 of the archive with ``file(SHA256)`` between downlo
 ``EXPECTED_HASH`` marks the whole configure failed after a retried 5xx.
 The manifest row, or a ``<sha256>.json`` name, is the trust root.
 A download makes up to three attempts and waits 1 s, then 2 s, after a refused connection, a timeout or HTTP 408, 429 or 5xx.
-A redirect to plain ``http`` refuses the transfer, and a version below 0.7.0 is not downloaded.
+A redirect to plain ``http`` or to any scheme but ``https`` refuses the transfer, and a version below 0.7.0 is not downloaded.
 
 When no row yields a usable ocx and no download is permitted, the refusal lists every rejected candidate.
 Its fix reads ``add ocx_bootstrap() to the project, or pass -DOCX_BOOTSTRAP=ON, or set OCX_EXECUTABLE``.
@@ -348,6 +348,7 @@ The module sets none of ``OCX_HOME``, ``OCX_LAZY_MODE`` or ``OCX_OFFLINE``, so t
 
   PEM file of CA certificates that ocx reads for its own TLS connections.
   Unless it is set, as a CMake variable or in the environment, every ocx call gets the bundle of :variable:`OCX_INSTALL_CA_BUNDLE` under this name.
+  A CMake variable with a value is forwarded to every ocx call as given, and it holds no ``;``.
   A defined, empty CMake variable (``-DOCX_EXTRA_CA_CERTS=``) makes the module forward nothing.
   ocx refuses a bundle over its own size cap, see the errors of :command:`ocx_project`.
 
@@ -428,6 +429,8 @@ The prefixes are the ``CMAKE_PREFIX_PATH`` rows as given.
 For each ``PATH`` row the prefix is its parent when the last segment is ``bin``, and the row itself otherwise.
 That is a heuristic for CMake's own Find modules such as ``Python3``.
 
+CMake reads ``<name>_ROOT`` only under policy CMP0074 NEW, which ``cmake_minimum_required(VERSION 3.12)`` or above sets.
+
 ``<name>_DIR`` is dropped from the cache when the value changes.
 A deferred package has no content, so ``ROOT`` then refuses.
 Pass ``LAZY_MODE never`` on the call or change the package's own setting.
@@ -457,6 +460,7 @@ The message reads ``the lock beside <file> is stale: ocx.toml changed after it w
 A keyword with no value is refused: ``FILE``, ``LAZY_MODE``, ``PLATFORM`` and ``PACKAGES``.
 A list that expands to nothing, as in ``GROUPS ${groups}`` with ``groups`` unset, is the same as no ``GROUPS``.
 The same holds for ``TOOLS`` and ``EXEC_OPTIONS``.
+A ``<name>`` that is a keyword of the command is refused, so the 0.4 call ``ocx_project(NAME TOOLS BINS jq)`` becomes ``ocx_project(tools TOOLS jq)``.
 
 The names of the 0.x releases of find_ocx are removed, and none passes silently.
 Every command of the module refuses them with the replacement, and the build stops at the first one.
@@ -695,7 +699,7 @@ It catches a corrupt or partial download.
 It never catches a host that serves a forged pair with a matching ``SHA256SUMS``.
 
 Every URL is ``https`` and holds no ``@``.
-A redirect to another ``https`` host is followed, and a hop to ``http`` refuses the update.
+A redirect to another ``https`` host is followed, and a hop to any scheme but ``https`` refuses the update.
 A transient failure is retried like a download of ocx, and :variable:`OCX_INSTALL_CA_BUNDLE` applies.
 
 .. variable:: OCX_SELF_UPDATE_VERSION
@@ -712,7 +716,10 @@ A transient failure is retried like a download of ocx, and :variable:`OCX_INSTAL
 #]=]
 
 if(CMAKE_VERSION VERSION_LESS 3.25)
-  message(FATAL_ERROR "find_ocx: ocx.cmake requires CMake >= 3.25; this is CMake ${CMAKE_VERSION}")
+  message(
+    FATAL_ERROR
+    "find_ocx: ocx.cmake requires CMake >= 3.25; this is CMake ${CMAKE_VERSION}.  Fix: configure with CMake 3.25 or newer."
+  )
 endif()
 
 include_guard(GLOBAL)
@@ -742,8 +749,8 @@ if(__ocx_loaded)
       FATAL_ERROR
       "find_ocx: two copies of ocx.cmake with different versions are loaded: "
       "${__ocx_loaded_version} from ${__ocx_loaded_file} and "
-      "${__OCX_MODULE_VERSION} from ${__ocx_this_file}\n"
-      "hint: vendor one copy and point CMAKE_MODULE_PATH at it"
+      "${__OCX_MODULE_VERSION} from ${__ocx_this_file}.  "
+      "Fix: vendor one copy and point CMAKE_MODULE_PATH at it."
     )
   endif()
 else()
@@ -1118,6 +1125,16 @@ function(__ocx_knob out name)
   endif()
 endfunction()
 
+# <out> = the environment variable <name>, empty when unset. An unset one is read
+# only behind DEFINED, so --warn-uninitialized stays quiet.
+function(__ocx_env out name)
+  set(value "")
+  if(DEFINED ENV{${name}})
+    set(value "$ENV{${name}}")
+  endif()
+  set(${out} "${value}" PARENT_SCOPE)
+endfunction()
+
 function(__ocx_exe_name out)
   if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
     set(${out} "ocx.exe" PARENT_SCOPE)
@@ -1153,14 +1170,16 @@ endfunction()
 function(__ocx_cache_root out)
   __ocx_knob(root OCX_BOOTSTRAP_CACHE)
   if(NOT DEFINED root)
+    __ocx_env(home HOME)
+    __ocx_env(xdg XDG_CACHE_HOME)
     if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
-      set(root "$ENV{LOCALAPPDATA}")
-    elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND NOT "$ENV{HOME}" STREQUAL "")
-      set(root "$ENV{HOME}/Library/Caches")
-    elseif(NOT "$ENV{XDG_CACHE_HOME}" STREQUAL "" AND IS_ABSOLUTE "$ENV{XDG_CACHE_HOME}")
-      set(root "$ENV{XDG_CACHE_HOME}")
-    elseif(NOT "$ENV{HOME}" STREQUAL "")
-      set(root "$ENV{HOME}/.cache")
+      __ocx_env(root LOCALAPPDATA)
+    elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND NOT home STREQUAL "")
+      set(root "${home}/Library/Caches")
+    elseif(NOT xdg STREQUAL "" AND IS_ABSOLUTE "${xdg}")
+      set(root "${xdg}")
+    elseif(NOT home STREQUAL "")
+      set(root "${home}/.cache")
     endif()
   endif()
   if(DEFINED root AND NOT root STREQUAL "")
@@ -1259,6 +1278,8 @@ endfunction()
 # <full_var> then hold its versions. Includes the OCX_INSTALL_VERSION requirement.
 function(__ocx_check reason_var core_var full_var path)
   set(reason "")
+  set(core "")
+  set(full "")
   get_filename_component(ext "${path}" LAST_EXT)
   string(TOLOWER "${ext}" ext)
   if(ext STREQUAL ".bat" OR ext STREQUAL ".cmd")
@@ -1360,7 +1381,10 @@ function(
   version
   target
 )
-  set(force ${ARGV5})
+  set(force FALSE)
+  if(ARGC GREATER 5)
+    set(force "${ARGV5}")
+  endif()
   __ocx_exe_name(exe)
   set(dest "${cache_root}/${version}/${target}")
   file(LOCK "${cache_root}/.lock" GUARD FUNCTION TIMEOUT 120 RESULT_VARIABLE locked)
@@ -1398,8 +1422,9 @@ function(__ocx_url_display out url)
   # An '@' anywhere may belong to userinfo whose password holds '/', '?' or '#': print nothing of it.
   if(url MATCHES "@")
     set(${out} "(a URL with an @ sign, not shown)" PARENT_SCOPE)
-  elseif(url MATCHES "^([A-Za-z][A-Za-z0-9+.-]*)://([^/?#]*)([^?#]*)")
-    set(${out} "${CMAKE_MATCH_1}://${CMAKE_MATCH_2}${CMAKE_MATCH_3}" PARENT_SCOPE)
+  elseif(url MATCHES "^[A-Za-z][A-Za-z0-9+.-]*://")
+    string(REGEX REPLACE "[?#].*$" "" shown "${url}")
+    set(${out} "${shown}" PARENT_SCOPE)
   else()
     set(${out} "(not an URL)" PARENT_SCOPE)
   endif()
@@ -1436,6 +1461,23 @@ function(__ocx_url_check url what)
   endif()
 endfunction()
 
+# <out> = the file of OCX_INSTALL_CA_BUNDLE, unset when the knob is. A ';' would
+# add file(DOWNLOAD) options, a later TLS_VERIFY OFF among them.
+function(__ocx_ca_bundle out)
+  __ocx_knob(ca OCX_INSTALL_CA_BUNDLE)
+  if(DEFINED ca)
+    if(ca MATCHES ";" OR NOT EXISTS "${ca}" OR IS_DIRECTORY "${ca}")
+      __ocx_refuse(
+        "OCX_INSTALL_CA_BUNDLE=${ca} is not a file"
+        "point it at a PEM file of CA certificates"
+      )
+    endif()
+    set(${out} "${ca}" PARENT_SCOPE)
+  else()
+    unset(${out} PARENT_SCOPE)
+  endif()
+endfunction()
+
 # Removes <clean> (a caller's staging directory, may be empty) and refuses: a
 # refused download must not leave the caller's files behind.
 function(__ocx_fetch_refuse clean what fix)
@@ -1449,8 +1491,8 @@ endfunction()
 # curl 7 (refused), 28 (timeout) and HTTP 408, 429, 5xx after 1 s, then 2 s.
 # STATUS holds curl's code only; the HTTP code is read from LOG, whose text
 # also holds query tokens and Authorization headers: LOG is never printed or
-# stored, and is unset before this function returns. A hop to plain http
-# (LOG: "Issue another request to this URL: 'http:") refuses the transfer.
+# stored, and is unset before this function returns. A hop to any scheme but
+# https (LOG: "Issue another request to this URL: 'ftp:") refuses the transfer.
 # A failed attempt leaves no file. CLEAN <dir> is removed before any refusal.
 #
 # The hash is checked here with file(SHA256), not with EXPECTED_HASH (measured
@@ -1482,7 +1524,7 @@ function(__ocx_fetch url dest what)
     INACTIVITY_TIMEOUT
     "${seconds}"
   )
-  __ocx_knob(ca OCX_INSTALL_CA_BUNDLE)
+  __ocx_ca_bundle(ca)
   if(DEFINED ca)
     list(APPEND options TLS_CAINFO "${ca}")
   endif()
@@ -1494,16 +1536,28 @@ function(__ocx_fetch url dest what)
     file(DOWNLOAD "${url}" "${dest}" ${options} STATUS status LOG log)
     list(GET status 0 code)
     list(GET status 1 reason)
-    # A hop to plain http is refused whatever its outcome: the request has gone out.
-    if(log MATCHES "Issue another request to this URL: 'http:")
-      unset(log)
-      file(REMOVE "${dest}")
-      __ocx_fetch_refuse(
-        "${arg_CLEAN}"
-        "the download of ${what} ${shown} was redirected to plain http"
-        "fix the server or mirror so that it redirects to https only"
-      )
-    endif()
+    # A hop to any scheme but https is refused whatever its outcome: the request has gone out.
+    string(
+      REGEX MATCHALL "Issue another request to this URL: '[A-Za-z][A-Za-z0-9+.-]*:"
+      hops
+      "${log}"
+    )
+    foreach(hop IN LISTS hops)
+      string(TOLOWER "${hop}" hop)
+      if(NOT hop MATCHES ": 'https:$")
+        unset(log)
+        file(REMOVE "${dest}")
+        string(REGEX REPLACE "^.*'(.*):$" "\\1" scheme "${hop}")
+        if(scheme STREQUAL "http")
+          set(scheme "plain http")
+        endif()
+        __ocx_fetch_refuse(
+          "${arg_CLEAN}"
+          "the download of ${what} ${shown} was redirected to ${scheme}"
+          "fix the server or mirror so that it redirects to https only"
+        )
+      endif()
+    endforeach()
     if(code EQUAL 0)
       unset(log)
       if(DEFINED arg_SHA256)
@@ -1584,6 +1638,24 @@ function(__ocx_field out row key)
     set(value "")
   endif()
   set(${out} "${value}" PARENT_SCOPE)
+endfunction()
+
+# <out> = the sha256 that the embedded snapshot lists for <version> and <target>
+# (build metadata after '+' ignored) when it differs from <sha256>, else empty.
+# Keeps a custom manifest from putting its own bytes under a release that the
+# snapshot knows: the cache entry is keyed by the version the binary reports.
+function(__ocx_snapshot_differs out version target sha256)
+  set(${out} "" PARENT_SCOPE)
+  string(REGEX REPLACE "\\+.*$" "" plain "${version}")
+  get_property(snapshot GLOBAL PROPERTY __OCX_DIST_JSON)
+  __ocx_find_row(known "${snapshot}" "${plain}" "${target}")
+  if(known STREQUAL "")
+    return()
+  endif()
+  __ocx_field(known_sha "${known}" sha256)
+  if(NOT known_sha STREQUAL sha256)
+    set(${out} "${known_sha}" PARENT_SCOPE)
+  endif()
 endfunction()
 
 # Contract for the download step. Inputs:
@@ -1734,16 +1806,12 @@ function(__ocx_ensure out)
   endif()
   set(archive_name "archive.${CMAKE_MATCH_1}")
   if(custom)
-    get_property(snapshot GLOBAL PROPERTY __OCX_DIST_JSON)
-    __ocx_find_row(known "${snapshot}" "${version}" "${target}")
-    if(NOT known STREQUAL "")
-      __ocx_field(known_sha "${known}" sha256)
-      if(NOT known_sha STREQUAL row_sha)
-        __ocx_refuse(
-          "the manifest ${manifest_shown} lists ocx ${version} for ${target} with sha256 ${row_sha}, the embedded snapshot with ${known_sha}"
-          "use a manifest that carries the published sha256 of every release the snapshot knows"
-        )
-      endif()
+    __ocx_snapshot_differs(known_sha "${version}" "${target}" "${row_sha}")
+    if(NOT known_sha STREQUAL "")
+      __ocx_refuse(
+        "the manifest ${manifest_shown} lists ocx ${version} for ${target} with sha256 ${row_sha}, the embedded snapshot with ${known_sha}"
+        "use a manifest that carries the published sha256 of every release the snapshot knows"
+      )
     endif()
   endif()
 
@@ -1898,6 +1966,17 @@ function(__ocx_ensure out)
       "check that the manifest row for ocx ${version} points at that release; nothing was installed"
     )
   endif()
+  if(custom)
+    # The entry is keyed by the version the binary reports, which may differ from the row's.
+    __ocx_snapshot_differs(known_sha "${full}" "${target}" "${row_sha}")
+    if(NOT known_sha STREQUAL "")
+      file(REMOVE_RECURSE "${staging}")
+      __ocx_refuse(
+        "the ocx downloaded from ${archive_shown} reports version ${full}, which the embedded snapshot lists with sha256 ${known_sha}, not the manifest's ${row_sha}"
+        "use a manifest that carries the published sha256 of every release the snapshot knows; nothing was installed"
+      )
+    endif()
+  endif()
   file(SHA256 "${staging}/${exe}" binary_sha)
   __ocx_write_source(
     "${staging}"
@@ -2012,14 +2091,8 @@ function(__ocx_resolve)
   __ocx_exe_name(exe)
 
   # The CA bundle belongs to every ocx call, not only to this module's downloads.
-  __ocx_knob(ca OCX_INSTALL_CA_BUNDLE)
+  __ocx_ca_bundle(ca)
   if(DEFINED ca)
-    if(ca MATCHES ";" OR NOT EXISTS "${ca}" OR IS_DIRECTORY "${ca}")
-      __ocx_refuse(
-        "OCX_INSTALL_CA_BUNDLE=${ca} is not a file"
-        "point it at a PEM file of CA certificates"
-      )
-    endif()
     # The command layer hands the bundle to ocx; the process environment stays as it is.
     __ocx_knob(extra_ca OCX_EXTRA_CA_CERTS)
     if(NOT DEFINED extra_ca)
@@ -2131,20 +2204,22 @@ function(__ocx_resolve)
 
   if(NOT force)
     # 3. OCX_BINARY_PIN
-    if(NOT "$ENV{OCX_BINARY_PIN}" STREQUAL "")
-      __ocx_check(reason core full "$ENV{OCX_BINARY_PIN}")
+    __ocx_env(pin OCX_BINARY_PIN)
+    if(NOT pin STREQUAL "")
+      __ocx_check(reason core full "${pin}")
       if(NOT reason STREQUAL "")
         __ocx_refuse(
-          "OCX_BINARY_PIN=$ENV{OCX_BINARY_PIN} was rejected: ${reason}. The pin is inherited from an outer ocx"
+          "OCX_BINARY_PIN=${pin} was rejected: ${reason}. The pin is inherited from an outer ocx"
           "pass -DOCX_EXECUTABLE=<ocx>, which outranks the pin, or run unset OCX_BINARY_PIN"
         )
       endif()
-      __ocx_publish("$ENV{OCX_BINARY_PIN}" pin "${core}" "${full}")
+      __ocx_publish("${pin}" pin "${core}" "${full}")
       return()
     endif()
 
     # 4. PATH
-    file(TO_CMAKE_PATH "$ENV{PATH}" path_entries)
+    __ocx_env(path_env PATH)
+    file(TO_CMAKE_PATH "${path_env}" path_entries)
     set(dirs "")
     foreach(dir IN LISTS path_entries)
       if(NOT dir STREQUAL "" AND IS_ABSOLUTE "${dir}")
@@ -2262,6 +2337,13 @@ function(__ocx_resolve)
     )
   else()
     set(fix "add ocx_bootstrap() to the project, or pass -DOCX_BOOTSTRAP=ON, or set OCX_EXECUTABLE")
+    get_property(include_route GLOBAL PROPERTY __OCX_INCLUDE_ROUTE)
+    if(include_route)
+      set(
+        fix
+        "pass -DOCX_BOOTSTRAP=ON, or set OCX_EXECUTABLE, or call ocx_bootstrap() in the include file before ocx_toolchain or ocx_dependency_provider"
+      )
+    endif()
   endif()
   # SOFT (Findocx.cmake): nothing found and no download permission is not an error here.
   if(arg_SOFT)
@@ -2306,14 +2388,29 @@ function(ocx_bootstrap)
       "give the keyword a value"
     )
   endif()
-  foreach(keyword VERSION TRIPLE)
-    if(DEFINED arg_${keyword} AND arg_${keyword} STREQUAL "")
-      __ocx_refuse(
-        "ocx_bootstrap: ${keyword} is empty"
-        "a variable passed to ${keyword} is probably unset"
-      )
+  # Whole arguments: CMake below 3.31 leaves arg_<keyword> unset for an empty value, and a ';'
+  # would split on its way to the resolver.
+  set(i 0)
+  while(i LESS ARGC)
+    if("${ARGV${i}}" STREQUAL "VERSION" OR "${ARGV${i}}" STREQUAL "TRIPLE")
+      set(keyword "${ARGV${i}}")
+      math(EXPR i "${i} + 1")
+      if(i LESS ARGC)
+        if("${ARGV${i}}" STREQUAL "")
+          __ocx_refuse(
+            "ocx_bootstrap: ${keyword} is empty"
+            "set the variable that holds it before the call, or drop ${keyword}"
+          )
+        elseif("${ARGV${i}}" MATCHES ";")
+          __ocx_refuse(
+            "ocx_bootstrap: ${keyword} contains a semicolon: ${ARGV${i}}"
+            "give ${keyword} one value without ';'"
+          )
+        endif()
+      endif()
     endif()
-  endforeach()
+    math(EXPR i "${i} + 1")
+  endwhile()
 
   get_property(resolved GLOBAL PROPERTY __OCX_RESOLVED)
   if(resolved AND NOT arg_FORCE)
@@ -2356,6 +2453,25 @@ endfunction()
 # in seconds; the long one covers an install on a slow link.
 set(__OCX_T_STATUS_TIMEOUT 120)
 set(__OCX_T_INSTALL_TIMEOUT 1800)
+set_property(GLOBAL PROPERTY __OCX_T_STATUS_TIMEOUT "${__OCX_T_STATUS_TIMEOUT}")
+set_property(GLOBAL PROPERTY __OCX_T_INSTALL_TIMEOUT "${__OCX_T_INSTALL_TIMEOUT}")
+
+# include_guard(GLOBAL) runs this file in the scope of the first include only, so
+# the __OCX_T_* constants are plain variables of that scope. Each is copied to a GLOBAL
+# property where it is set, and each reader calls this macro first to see it in its own
+# scope. A variable the caller already set wins (the test seam of the two timeouts).
+macro(__ocx_t_constants)
+  foreach(
+    __ocx_c
+    IN
+    ITEMS STATUS_TIMEOUT INSTALL_TIMEOUT GONE_KEYWORDS GONE_VARIABLES DEFER_HINT
+  )
+    if(NOT DEFINED __OCX_T_${__ocx_c})
+      get_property(__OCX_T_${__ocx_c} GLOBAL PROPERTY __OCX_T_${__ocx_c})
+    endif()
+  endforeach()
+  unset(__ocx_c)
+endmacro()
 
 # --- Removed names ----------------------------------------------------------
 
@@ -2372,8 +2488,8 @@ set(
   "ocx_project|LOCK|drop it, the lock is the ocx.lock beside the project file"
   "ocx_project|PLATFORM|use ocx_package(<name> PACKAGES <id>... ROOT PLATFORM <platform>), ocx_project has no platform"
   "ocx_package|PACKAGE|use PACKAGES <id>..."
-  "ocx_project,ocx_package|BINS|use TOOLS <tool>..., with TARGETS the names are executables"
-  "ocx_project,ocx_package|PULL|use TARGETS to install at configure, otherwise ocx installs when the build first runs the tool"
+  "ocx_project,ocx_package|BINS|drop it when you only run tools through the prefix, and with TARGETS use TOOLS <tool>... to pick executables"
+  "ocx_project,ocx_package|PULL|use TARGETS or, for a prefix, ROOT to install at configure, otherwise ocx installs when the build first runs the tool"
   "ocx_package|NO_ROOT|drop it, ROOT is opt-in now"
   "ocx_package|INDEX|use --index <dir> in OCX_ARGS"
   "ocx_package|NO_INDEX|drop it, or use --remote in OCX_ARGS for live lookups"
@@ -2382,6 +2498,7 @@ set(
   "ocx_project,ocx_package|PATCH_SNAPSHOT|use the environment variable OCX_PATCH_SNAPSHOT"
   "ocx_policy|SIGSTORE_TRUSTED_ROOT|${__OCX_T_SIGSTORE}"
 )
+set_property(GLOBAL PROPERTY __OCX_T_GONE_KEYWORDS "${__OCX_T_GONE_KEYWORDS}")
 
 # CMake variables of the 0.4 module that 1.0 does not read: "<NAME>|<fix>". The environment of
 # the build reaches ocx unchanged, so most are the environment variable of the same name.
@@ -2405,10 +2522,12 @@ set(
   "OCX_DEFAULT_PLATFORM|use PLATFORM <platform> of ocx_package, with ROOT"
   "OCX_SIGSTORE_TRUSTED_ROOT|${__OCX_T_SIGSTORE}"
 )
+set_property(GLOBAL PROPERTY __OCX_T_GONE_VARIABLES "${__OCX_T_GONE_VARIABLES}")
 
 # Refuses every name of the 0.4 module that 1.0 dropped, with its replacement. <argv> is the
 # caller's "${ARGV}": a keyword is refused before any parsing takes it for a tool or a package.
 function(__ocx_t_removed command argv)
+  __ocx_t_constants()
   foreach(row IN LISTS __OCX_T_GONE_KEYWORDS)
     string(REPLACE "|" ";" row "${row}")
     list(GET row 0 commands)
@@ -2433,7 +2552,7 @@ function(__ocx_t_removed command argv)
   if(DEFINED OCX_ALLOW_FLOATING OR DEFINED ENV{OCX_ALLOW_FLOATING})
     __ocx_refuse(
       "OCX_ALLOW_FLOATING was removed: the module no longer polices floating tags"
-      "pin tags with the ocx.lock of ocx_project(), or pass --index <dir> and --frozen through OCX_ARGS, and remove OCX_ALLOW_FLOATING"
+      "pin tags with the ocx.lock of ocx_project(), pin an ocx_package identifier by its @sha256 digest, or pass --index <dir> and --frozen through OCX_ARGS, and remove OCX_ALLOW_FLOATING"
     )
   endif()
   if(DEFINED OCX_REFRESH OR DEFINED ENV{OCX_REFRESH})
@@ -2492,11 +2611,23 @@ endfunction()
 function(ocx_index)
   __ocx_refuse(
     "ocx_index was removed in find_ocx 1.0"
-    "freeze resolution with the ocx.lock of ocx_project(), or pass --index <dir> and --frozen through OCX_ARGS"
+    "freeze resolution with the ocx.lock of ocx_project(), or pass --index <dir> and --frozen through OCX_ARGS; refresh a committed index with: ocx index update --index <dir> <package>..."
   )
 endfunction()
 
 # --- Environment and prefix -------------------------------------------------
+
+# <value> enters a command that CMake evaluates later: a '$<' would be a
+# generator expression there, so the build would run other arguments than the
+# configure checked.
+function(__ocx_t_nogenex what value)
+  if("${value}" MATCHES "\\$<")
+    __ocx_refuse(
+      "${what} contains a generator expression: ${value}"
+      "use a value without '$<', CMake would evaluate it in the build command"
+    )
+  endif()
+endfunction()
 
 # A prefix is a CMake list, so a value with a semicolon cannot be one element.
 function(__ocx_t_nosemi what value)
@@ -2506,14 +2637,20 @@ function(__ocx_t_nosemi what value)
       "use a value without ';', the command prefix is a CMake list"
     )
   endif()
+  __ocx_t_nogenex("${what}" "${value}")
 endfunction()
 
 # One argument of a command: the prefix is a list, so none may be empty or hold a semicolon.
-function(__ocx_t_arg command i value)
+function(__ocx_t_arg command i value before)
   if("${value}" STREQUAL "")
+    if(i EQUAL 0)
+      set(where "the name")
+    else()
+      set(where "the argument after ${before}")
+    endif()
     __ocx_refuse(
-      "${command}: argument ${i} is empty"
-      "a variable passed to ${command}() is probably unset"
+      "${command}: ${where} is empty"
+      "set the variable that holds it before the call, or drop that argument"
     )
   endif()
   __ocx_t_nosemi("${command}: argument ${i}" "${value}")
@@ -2551,9 +2688,9 @@ function(__ocx_t_env out with_project)
     list(APPEND entries "${name}=${value}")
   endforeach()
   get_property(ca GLOBAL PROPERTY __OCX_EXTRA_CA_CERTS)
-  # A defined, empty OCX_EXTRA_CA_CERTS variable stops the forwarding of the recorded bundle.
-  if(DEFINED OCX_EXTRA_CA_CERTS AND "${OCX_EXTRA_CA_CERTS}" STREQUAL "")
-    set(ca "")
+  # A defined OCX_EXTRA_CA_CERTS variable replaces the recorded bundle; empty forwards none.
+  if(DEFINED OCX_EXTRA_CA_CERTS)
+    set(ca "${OCX_EXTRA_CA_CERTS}")
   endif()
   if(NOT "${ca}" STREQUAL "")
     __ocx_t_nosemi("the CA bundle" "${ca}")
@@ -2593,6 +2730,7 @@ function(__ocx_t_head head_out entries_out with_project)
   __ocx_t_env(entries ${with_project})
   __ocx_binary(ocx)
   __ocx_knob(root_args OCX_ARGS)
+  __ocx_t_nogenex("OCX_ARGS" "${root_args}")
   __ocx_t_nosemi("CMAKE_COMMAND" "${CMAKE_COMMAND}")
   set(
     ${head_out}
@@ -2679,6 +2817,11 @@ function(
       set(fix "run: ocx --project ${dir} lock")
     elseif(rc EQUAL 75)
       set(fix "run the configure again, ocx says the failure is transient")
+    elseif(rc EQUAL 79 AND detail STREQUAL "package_not_found")
+      set(
+        fix
+        "check the package identifier, and when OCX_ARGS holds --offline, run ocx pull while online or drop --offline"
+      )
     elseif(rc EQUAL 74 AND detail MATCHES "^extra_ca_")
       # ocx caps the bundle it reads at a size of its own; the module does not know the number.
       set(
@@ -2721,6 +2864,7 @@ endfunction()
 
 # <out> = the `ocx status` report of <file>; one call per file per configure.
 function(__ocx_t_status out file dir entries_var)
+  __ocx_t_constants()
   get_property(memo GLOBAL PROPERTY "__OCX_STATUS:${file}")
   if("${memo}" STREQUAL "")
     set(args --project "${file}" status)
@@ -2767,7 +2911,8 @@ function(
   set(groups ${${groups_var}})
   set(tools ${${tools_var}})
   string(JSON current ERROR_VARIABLE err GET "${report}" lock current)
-  if(NOT err AND (current STREQUAL "stale" OR current STREQUAL "no_lock"))
+  # Only a current lock passes: a state that a later ocx adds is not taken for one.
+  if(NOT err AND NOT current STREQUAL "current")
     if(current STREQUAL "stale")
       set(what "the lock beside ${file} is stale: ocx.toml changed after it was locked")
     else()
@@ -2842,6 +2987,9 @@ function(__ocx_t_parse_env json)
       endif()
       string(JSON pkg ERROR_VARIABLE no_pkg GET "${json}" items ${i} package)
       string(TOUPPER "${key}" key)
+      if(key STREQUAL "PATH" OR key STREQUAL "CMAKE_PREFIX_PATH")
+        __ocx_t_nosemi("a ${key} row of the ocx report" "${value}")
+      endif()
       if(key STREQUAL "PATH")
         list(APPEND rows "${value}")
         if(no_pkg)
@@ -2976,12 +3124,14 @@ set(
   __OCX_T_DEFER_HINT
   "pass LAZY_MODE never on this call, or set the package's own lazy mode to never, so that ocx installs the package"
 )
+set_property(GLOBAL PROPERTY __OCX_T_DEFER_HINT "${__OCX_T_DEFER_HINT}")
 
 # <out> = the prefixes of the rows named by the variables <path_rows_var> (PATH
 # rows) and <prefix_rows_var> (CMAKE_PREFIX_PATH rows): the latter as given,
 # for each PATH row its parent when the last segment is bin and the row itself
 # otherwise. A row that does not exist means a deferred package and is refused.
 function(__ocx_t_prefixes out name path_rows_var prefix_rows_var)
+  __ocx_t_constants()
   set(prefixes "")
   foreach(row IN LISTS ${prefix_rows_var})
     if(NOT IS_DIRECTORY "${row}")
@@ -3020,11 +3170,20 @@ function(__ocx_t_set_root name prefixes)
   if(CMAKE_HOST_WIN32)
     string(REPLACE "\\" "/" prefixes "${prefixes}")
   endif()
+  # An unset entry is read only behind DEFINED, so --warn-uninitialized stays quiet.
+  set(old_prefixes "")
+  if(DEFINED CACHE{${name}_ROOT})
+    set(old_prefixes "$CACHE{${name}_ROOT}")
+  endif()
+  set(old_key "")
+  if(DEFINED CACHE{__OCX_ROOT_KEY_${name}})
+    set(old_key "$CACHE{__OCX_ROOT_KEY_${name}}")
+  endif()
   set(changed FALSE)
-  if(NOT "$CACHE{${name}_ROOT}" STREQUAL "${prefixes}")
+  if(NOT old_prefixes STREQUAL prefixes)
     set(changed TRUE)
   endif()
-  if(DEFINED arg_KEY AND NOT "$CACHE{__OCX_ROOT_KEY_${name}}" STREQUAL "${arg_KEY}")
+  if(DEFINED arg_KEY AND NOT old_key STREQUAL arg_KEY)
     set(changed TRUE)
   endif()
   if(changed)
@@ -3044,6 +3203,7 @@ endfunction()
 
 # Sets the cache entry <name>_ROOT from the report <json>.
 function(__ocx_t_root name json)
+  __ocx_t_constants()
   __ocx_t_parse_env("${json}")
   __ocx_t_prefixes(prefixes "${name}" __pkg_rows __prefix_rows)
   if("${prefixes}" STREQUAL "")
@@ -3055,15 +3215,39 @@ endfunction()
 # --- ocx_project ------------------------------------------------------------
 
 function(ocx_project)
+  __ocx_t_constants()
   __ocx_t_removed(ocx_project "${ARGV}")
   # Whole arguments: the prefix is a list, so none may be empty or carry a semicolon.
   if(ARGC GREATER 0)
     math(EXPR last "${ARGC} - 1")
     foreach(i RANGE ${last})
-      __ocx_t_arg(ocx_project ${i} "${ARGV${i}}")
+      set(before "")
+      if(i GREATER 0)
+        math(EXPR previous "${i} - 1")
+        set(before "${ARGV${previous}}")
+      endif()
+      __ocx_t_arg(ocx_project ${i} "${ARGV${i}}" "${before}")
     endforeach()
   endif()
   cmake_parse_arguments(PARSE_ARGV 0 arg "TARGETS" "FILE;LAZY_MODE" "GROUPS;TOOLS;EXEC_OPTIONS")
+  # A keyword in the name slot would be parsed as the keyword it is.
+  if(ARGC GREATER 0)
+    set(
+      keywords
+      FILE
+      LAZY_MODE
+      GROUPS
+      TOOLS
+      EXEC_OPTIONS
+      TARGETS
+    )
+    if("${ARGV0}" IN_LIST keywords)
+      __ocx_refuse(
+        "ocx_project: the name '${ARGV0}' is a keyword of the command"
+        "give the name first and use a name that is no keyword, for example ocx_project(tools ...)"
+      )
+    endif()
+  endif()
   # A list that expands to nothing is an absent keyword; the others need a value.
   list(REMOVE_ITEM arg_KEYWORDS_MISSING_VALUES GROUPS TOOLS EXEC_OPTIONS)
   if(arg_KEYWORDS_MISSING_VALUES)
@@ -3146,11 +3330,17 @@ endfunction()
 # --- ocx_package ------------------------------------------------------------
 
 function(ocx_package)
+  __ocx_t_constants()
   __ocx_t_removed(ocx_package "${ARGV}")
   if(ARGC GREATER 0)
     math(EXPR last "${ARGC} - 1")
     foreach(i RANGE ${last})
-      __ocx_t_arg(ocx_package ${i} "${ARGV${i}}")
+      set(before "")
+      if(i GREATER 0)
+        math(EXPR previous "${i} - 1")
+        set(before "${ARGV${previous}}")
+      endif()
+      __ocx_t_arg(ocx_package ${i} "${ARGV${i}}" "${before}")
     endforeach()
   endif()
   cmake_parse_arguments(
@@ -3160,6 +3350,25 @@ function(ocx_package)
     "PLATFORM;LAZY_MODE"
     "PACKAGES;TOOLS;EXEC_OPTIONS"
   )
+  # A keyword in the name slot would be parsed as the keyword it is.
+  if(ARGC GREATER 0)
+    set(
+      keywords
+      PACKAGES
+      TOOLS
+      EXEC_OPTIONS
+      PLATFORM
+      LAZY_MODE
+      TARGETS
+      ROOT
+    )
+    if("${ARGV0}" IN_LIST keywords)
+      __ocx_refuse(
+        "ocx_package: the name '${ARGV0}' is a keyword of the command"
+        "give the name first and use a name that is no keyword, for example ocx_package(tools ...)"
+      )
+    endif()
+  endif()
   # A list that expands to nothing is an absent keyword; the others need a value.
   list(REMOVE_ITEM arg_KEYWORDS_MISSING_VALUES GROUPS TOOLS EXEC_OPTIONS)
   if(arg_KEYWORDS_MISSING_VALUES)
@@ -3188,6 +3397,14 @@ function(ocx_package)
       "list at least one package identifier after PACKAGES"
     )
   endif()
+  foreach(id IN LISTS arg_PACKAGES)
+    if(id MATCHES "^-")
+      __ocx_refuse(
+        "ocx_package(${name}): the package '${id}' starts with '-', ocx would read it as an option"
+        "put options in EXEC_OPTIONS, and give only package identifiers after PACKAGES"
+      )
+    endif()
+  endforeach()
   if(DEFINED arg_PLATFORM AND NOT arg_ROOT)
     __ocx_refuse(
       "ocx_package(${name}): PLATFORM has no use without ROOT"
@@ -3258,7 +3475,8 @@ function(ocx_package)
   endif()
 endfunction()
 
-# The one ocx env of a configure, per project file, groups and lazy mode.
+# The one ocx env of a configure, per project file, groups, lazy mode and env
+# entries (the policy among them: a call that ran with verification off is not reused).
 function(
   __ocx_s_env
   out
@@ -3268,7 +3486,8 @@ function(
   groups
   lazy_mode
 )
-  string(REPLACE ";" "," key "${file}|${groups}|${lazy_mode}")
+  __ocx_t_constants()
+  string(REPLACE ";" "," key "${file}|${groups}|${lazy_mode}|${entries}")
   get_property(memo GLOBAL PROPERTY "__OCX_S_ENV:${key}")
   if("${memo}" STREQUAL "")
     set(args --project "${file}" env)
@@ -3292,14 +3511,19 @@ function(__ocx_s_context command)
       "call it in a top-level include file that CMAKE_PROJECT_TOP_LEVEL_INCLUDES lists, in a configure"
     )
   endif()
-  if("${PROJECT_NAME}" STREQUAL "CMAKE_TRY_COMPILE")
+  set(project "")
+  if(DEFINED PROJECT_NAME)
+    set(project "${PROJECT_NAME}")
+  endif()
+  if("${project}" STREQUAL "CMAKE_TRY_COMPILE")
     __ocx_refuse(
       "${command}() ran inside a try_compile project"
       "remove CMAKE_PROJECT_TOP_LEVEL_INCLUDES from CMAKE_TRY_COMPILE_PLATFORM_VARIABLES"
     )
   endif()
+  set_property(GLOBAL PROPERTY __OCX_INCLUDE_ROUTE TRUE)
   get_property(languages GLOBAL PROPERTY ENABLED_LANGUAGES)
-  if("${PROJECT_NAME}" STREQUAL "" OR NOT "${languages}" STREQUAL "")
+  if("${project}" STREQUAL "" OR NOT "${languages}" STREQUAL "")
     __ocx_refuse(
       "${command}() was called outside the first project() call, where only a top-level include file runs"
       "call it in a file listed in CMAKE_PROJECT_TOP_LEVEL_INCLUDES (a preset's cacheVariables or -D), not in a CMakeLists.txt"
@@ -3347,6 +3571,7 @@ function(
   __ocx_t_project_file(file dir "${given}")
   __ocx_t_head(head entries TRUE)
   __ocx_t_status(report "${file}" "${dir}" entries)
+  set(__ocx_s_no_tools "")
   __ocx_t_check_project("${report}" "${file}" "${dir}" FALSE ${groups_var} __ocx_s_no_tools)
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${file}" "${dir}/ocx.lock")
   set(${file_out} "${file}" PARENT_SCOPE)
@@ -3371,7 +3596,12 @@ function(ocx_toolchain)
   if(ARGC GREATER 0)
     math(EXPR last "${ARGC} - 1")
     foreach(i RANGE ${last})
-      __ocx_t_arg(ocx_toolchain ${i} "${ARGV${i}}")
+      set(before "")
+      if(i GREATER 0)
+        math(EXPR previous "${i} - 1")
+        set(before "${ARGV${previous}}")
+      endif()
+      __ocx_t_arg(ocx_toolchain ${i} "${ARGV${i}}" "${before}")
     endforeach()
   endif()
   cmake_parse_arguments(PARSE_ARGV 0 arg "" "FILE;LAZY_MODE" "GROUPS")
@@ -3382,10 +3612,17 @@ function(ocx_toolchain)
   __ocx_t_parse_env("${json}")
   __ocx_t_prefixes(prefixes "ocx_toolchain" __pkg_rows __prefix_rows)
 
-  set(CMAKE_PROGRAM_PATH ${__rows} ${CMAKE_PROGRAM_PATH})
-  set(CMAKE_PREFIX_PATH ${prefixes} ${CMAKE_PREFIX_PATH})
-  set(CMAKE_PROGRAM_PATH "${CMAKE_PROGRAM_PATH}" PARENT_SCOPE)
-  set(CMAKE_PREFIX_PATH "${CMAKE_PREFIX_PATH}" PARENT_SCOPE)
+  # Prepend to the caller's lists; an unset one is read only behind DEFINED.
+  set(program_path ${__rows})
+  if(DEFINED CMAKE_PROGRAM_PATH)
+    list(APPEND program_path ${CMAKE_PROGRAM_PATH})
+  endif()
+  set(prefix_path ${prefixes})
+  if(DEFINED CMAKE_PREFIX_PATH)
+    list(APPEND prefix_path ${CMAKE_PREFIX_PATH})
+  endif()
+  set(CMAKE_PROGRAM_PATH "${program_path}" PARENT_SCOPE)
+  set(CMAKE_PREFIX_PATH "${prefix_path}" PARENT_SCOPE)
   set_property(GLOBAL PROPERTY __OCX_S_TOOLCHAIN_CALLED TRUE)
   message(VERBOSE "find_ocx: ocx_toolchain: program path ${__rows}, prefix path ${prefixes}")
 endfunction()
@@ -3525,7 +3762,12 @@ function(ocx_dependency_provider)
   if(ARGC GREATER 0)
     math(EXPR last "${ARGC} - 1")
     foreach(i RANGE ${last})
-      __ocx_t_arg(ocx_dependency_provider ${i} "${ARGV${i}}")
+      set(before "")
+      if(i GREATER 0)
+        math(EXPR previous "${i} - 1")
+        set(before "${ARGV${previous}}")
+      endif()
+      __ocx_t_arg(ocx_dependency_provider ${i} "${ARGV${i}}" "${before}")
     endforeach()
   endif()
   cmake_parse_arguments(PARSE_ARGV 0 arg "" "FILE;LAZY_MODE" "GROUPS")
@@ -3631,6 +3873,9 @@ function(ocx_self_update)
   if(NOT tag STREQUAL "" AND NOT tag MATCHES "^v[0-9][A-Za-z0-9._+-]*$")
     __ocx_refuse("'${tag}' is not a find_ocx release tag" "pass a tag such as v1.2.3")
   endif()
+
+  # The CA bundle is checked before anything is staged.
+  __ocx_ca_bundle(unused_ca)
 
   # Staging beside the target: the final moves stay on one filesystem.
   set(stage "${module_dir}/.ocx-self-update-tmp")

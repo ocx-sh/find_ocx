@@ -69,7 +69,7 @@ The default is `%LOCALAPPDATA%` on Windows, `~/Library/Caches` on macOS, and `$X
 In CI, cache that directory, or install ocx once per runner with [your CI](ci.md).
 
 A download makes up to three attempts and waits 1 s, then 2 s, after a refused connection, a timeout or HTTP 408, 429 or 5xx.
-A redirect to plain `http` refuses the transfer.
+A redirect to plain `http`, or to any scheme but `https`, refuses the transfer.
 Every refusal of the download path is in [Download errors](../troubleshooting/download-errors.md).
 
 ## Next steps {#next-steps}

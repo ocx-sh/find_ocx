@@ -15,6 +15,7 @@ Pin it with a digest when the build must not move, because `ocx_package` has no 
 
 `ROOT` installs the package at configure and sets the cache entry `<name>_ROOT` to the prefixes of the package.
 A later `find_package(<name>)` searches them, because CMake reads `<name>_ROOT` for the package of that name.
+CMake reads `<name>_ROOT` only under policy CMP0074 NEW, which `cmake_minimum_required(VERSION 3.12)` or above sets, and ignores it below.
 
 <!-- snippet: examples/package/CMakeLists.txt#package -->
 

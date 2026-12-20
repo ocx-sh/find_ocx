@@ -98,6 +98,21 @@ def find_not_found_clears_stale_results(t):
 
 
 @case()
+def find_cache_entry_is_not_a_result(t):
+    # a -D or a stale cache entry must not stand in for a handshaked binary
+    t.path = []
+    bogus = t.dir / ("notocx" + EXE.removeprefix("ocx"))
+    bogus.write_text("not ocx\n", encoding="ascii")
+    find(t, f"-Docx_EXECUTABLE={posix(bogus)}", "-DFIND_ARGS=0.7;REQUIRED")
+    assert_cmake_error(t, "Could NOT find ocx")
+    t.assert_out("find_ocx: no usable ocx found")
+    find(t, f"-Docx_EXECUTABLE={posix(bogus)}", "-DFIND_ARGS=0.7")
+    t.assert_ok()
+    found, exe, *_ = line(t, "TOP")
+    t.expect(found == "FALSE" and exe == "", f"the cache entry became the result: {found} {exe}")
+
+
+@case()
 def find_not_found_required_fails(t):
     t.path = []
     find(t, "-DFIND_ARGS=0.7;REQUIRED")

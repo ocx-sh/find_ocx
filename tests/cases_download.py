@@ -278,6 +278,16 @@ def dl_redirect_to_http(t):
 
 
 @case(server=True)
+def dl_redirect_to_ftp(t):
+    t.configure(*t.dl("m-good"), f"-DOCX_INSTALL_MIRROR_URL={t.fx.url}/redirf/good")
+    t.assert_refused("redirected to ftp")
+    t.assert_no_out("curl error")
+    t.assert_reqs("/redirf/good/v0.7.0/", 1)  # refused at the first hop, not retried
+    t.no_entry()
+    t.no_staged_files()
+
+
+@case(server=True)
 def dl_redirect_to_http_then_404(t):
     # the http hop fails: the user still sees the real cause
     t.configure(*t.dl("m-good"), f"-DOCX_INSTALL_MIRROR_URL={t.fx.url}/redir/missing")
@@ -453,6 +463,49 @@ def dl_snapshot_contradiction(t):
     # the same copy with the true sha256 accepts the manifest
     copy.write_text(copy.read_text(encoding="utf-8").replace(fake_sha, t.fx.good_sha()), encoding="utf-8", newline="\n")
     t.configure(*t.dl("m-good"), module=copy.as_posix())
+    t.assert_result(t.cached_bin(), "download")
+
+
+def snapshot_copy(t, version, sha):
+    """A copy of the module whose embedded snapshot also lists <version> for this target, with <sha>."""
+    row = (
+        f'{{"version":"{version}","channel":"stable","tag":"v0.7.0","target":"{t.target}",'
+        f'"filename":"ocx-{t.target}.tar.gz","sha256":"{sha}","url":"https://example.invalid/x.tar.gz"}},'
+    )
+    text = Path(t.module).read_text(encoding="utf-8")
+    copy = t.dir / "ocx_snap.cmake"
+    copy.write_text(text.replace('"releases": [', '"releases": [\n    ' + row, 1), encoding="utf-8", newline="\n")
+    return copy.as_posix()
+
+
+@case(server=True)
+def dl_snapshot_build_suffix(t):
+    # a row '0.7.0+x' is the snapshot's 0.7.0: build metadata does not make a release unknown
+    fake_sha = "ab" * 32
+    module = snapshot_copy(t, "0.7.0", fake_sha)
+    t.fx.manifest("m-suffix", [t.fx.row("good", version="0.7.0+x")], latest="0.7.0+x")
+    t.configure(*t.dl("m-suffix"), module=module)
+    t.assert_refused(f"the embedded snapshot with {fake_sha}")
+    t.assert_reqs("/good/", 0)
+    t.no_entry()
+
+
+@case(server=True)
+def dl_snapshot_binary_version(t):
+    # the entry is keyed by the version the binary reports: a row of another name cannot reach a known release
+    fake_sha = "ab" * 32
+    reported = re.sub(r"\+.*$", "", t.canary_full)
+    module = snapshot_copy(t, reported, fake_sha)
+    t.fx.manifest("m-evil", [t.fx.row("good", version="0.7.0-evil")], latest="0.7.0-evil")
+    t.configure(*t.dl("m-evil"), module=module)
+    t.assert_refused(f"reports version {t.canary_full}")
+    t.assert_out(f"the embedded snapshot lists with sha256 {fake_sha}")
+    t.no_entry()
+    t.no_staged_files()
+    # the same row of an honest sha256 installs
+    copy = Path(module)
+    copy.write_text(copy.read_text(encoding="utf-8").replace(fake_sha, t.fx.good_sha()), encoding="utf-8", newline="\n")
+    t.configure(*t.dl("m-evil"), module=module)
     t.assert_result(t.cached_bin(), "download")
 
 

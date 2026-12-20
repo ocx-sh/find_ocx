@@ -613,6 +613,15 @@ def semi_package_id(t):
 
 
 @case()
+def package_id_option(t):
+    for word in ("--offline", "--"):
+        t.mk(f'ocx_package(dev PACKAGES {word} ocx.sh/a/b:1)\n')
+        t.conf()
+        t.assert_refused(f"the package '{word}' starts with '-'")
+        t.assert_out("Fix: put options in EXEC_OPTIONS")
+
+
+@case()
 def semi_file(t):
     t.fixture("basic")
     t.mk('ocx_project(dev FILE "${PROJ};x/ocx.toml")\n')
@@ -638,12 +647,69 @@ def semi_in_source_dir(t):
     t.assert_refused("ocx_project: argument 2 contains a semicolon")
 
 
+# --- generator expressions ----------------------------------------------------------------------------
+# CMake evaluates a '$<' of the run prefix in add_custom_command and add_test: the build would run other
+# arguments than the configure checked.
+
+
+@case()
+def genex_exec_option(t):
+    t.fixture("basic")
+    t.mk('ocx_project(dev FILE "${PROJ}" EXEC_OPTIONS --env "K=\\$<1:E>")\n')
+    t.conf()
+    t.assert_refused("contains a generator expression: K=$<1:E>")
+    t.assert_out("Fix: use a value without '$<'")
+
+
+@case()
+def genex_root_arguments(t):
+    t.fixture("basic")
+    t.mk('set(OCX_ARGS "--offline;\\$<1:E>")\nocx_project(dev FILE "${PROJ}")\n')
+    t.conf()
+    t.assert_refused("OCX_ARGS contains a generator expression")
+
+
+@case(skip={"windows": "a file name cannot hold '<' on Windows"})
+def genex_in_source_dir(t):
+    genex = t.dir / "g$<1:E>x"
+    shutil.copytree(FIXTURES / "basic", genex)
+    t.env["GENEX_DIR"] = posix(genex)
+    t.mk('ocx_project(dev FILE "$ENV{GENEX_DIR}")\n')
+    t.conf()
+    t.assert_refused("ocx_project: argument 2 contains a generator expression")
+
+
 @case()
 def empty_argument(t):
     t.fixture("basic")
     t.mk('set(unset_thing "")\nocx_project(dev FILE "${PROJ}" GROUPS "${unset_thing}")\n')
     t.conf()
-    t.assert_refused("is empty")
+    t.assert_refused("ocx_project: the argument after GROUPS is empty")
+    t.assert_out("Fix: set the variable that holds it before the call, or drop that argument")
+    t.mk('ocx_project("" FILE "${PROJ}")\n')
+    t.conf()
+    t.assert_refused("ocx_project: the name is empty")
+
+
+# The literal 0.4 rewrite ocx_project(NAME TOOLS BINS jq) gives ocx_project(TOOLS TOOLS jq): a keyword is no name.
+@case()
+def keyword_as_name(t):
+    t.fixture("basic")
+    for body in (
+        "ocx_project(TOOLS TOOLS jq)",
+        "ocx_project(GROUPS GROUPS default)",
+        'ocx_project(FILE "${PROJ}")',
+        "ocx_project(LAZY_MODE LAZY_MODE never)",
+        "ocx_package(TARGETS PACKAGES x)",
+        "ocx_package(PACKAGES PACKAGES x)",
+        "ocx_package(LAZY_MODE PACKAGES x)",
+    ):
+        t.mk(body + "\n")
+        t.conf()
+        command, word = body.split("(")[0], body.split("(")[1].split(" ")[0]
+        t.assert_refused(f"{command}: the name '{word}' is a keyword of the command")
+        t.assert_out(f"Fix: give the name first and use a name that is no keyword, for example {command}(tools ...)")
+        t.assert_no_out("got:")
 
 
 @case()
@@ -652,7 +718,7 @@ def bad_names(t):
     for body, text in (
         ('ocx_project(ocx FILE "${PROJ}")', "'ocx' is not a usable name"),
         ('ocx_project("a b" FILE "${PROJ}")', "'a b' is not a usable name"),
-        ('ocx_project(FILE "${PROJ}")', "expected exactly one name"),
+        ('ocx_project(dev other FILE "${PROJ}")', "expected exactly one name before the keywords, got: dev;other"),
     ):
         t.mk(body + "\n")
         t.conf()
@@ -1062,6 +1128,7 @@ def removed_ocx_index(t):
     t.assert_refused("ocx_index was removed")
     t.assert_out("OCX_ARGS")
     t.assert_out("--frozen")
+    t.assert_out("refresh a committed index with: ocx index update --index <dir> <package>...")
 
 
 @case()
@@ -1072,6 +1139,7 @@ def removed_floating(t):
     t.assert_refused("OCX_ALLOW_FLOATING was removed")
     t.assert_out("ocx.lock")
     t.assert_out("--index <dir>")
+    t.assert_out("pin an ocx_package identifier by its @sha256 digest")
     t.env["OCX_ALLOW_FLOATING"] = "1"
     t.conf()
     t.assert_refused("OCX_ALLOW_FLOATING was removed")
@@ -1109,10 +1177,10 @@ GONE_KEYWORDS = [
     ('ocx_project(dev LOCK "${PROJ}/ocx.lock")', "LOCK", "the lock is the ocx.lock beside the project file"),
     ('ocx_project(dev PLATFORM linux/arm64)', "PLATFORM", "ROOT PLATFORM <platform>"),
     ('ocx_package(a PACKAGE x)', "PACKAGE", "use PACKAGES <id>..."),
-    ('ocx_project(dev FILE "${PROJ}" GROUPS extra BINS ninja)', "BINS", "use TOOLS <tool>..."),
-    ('ocx_package(a PACKAGES x BINS ninja)', "BINS", "use TOOLS <tool>..."),
-    ('ocx_project(dev FILE "${PROJ}" PULL)', "PULL", "use TARGETS to install at configure"),
-    ('ocx_package(a PACKAGES x PULL)', "PULL", "use TARGETS to install at configure"),
+    ('ocx_project(dev FILE "${PROJ}" GROUPS extra BINS ninja)', "BINS", "drop it when you only run tools through the prefix"),
+    ('ocx_package(a PACKAGES x BINS ninja)', "BINS", "with TARGETS use TOOLS <tool>... to pick executables"),
+    ('ocx_project(dev FILE "${PROJ}" PULL)', "PULL", "use TARGETS or, for a prefix, ROOT to install at configure"),
+    ('ocx_package(a PACKAGES x PULL)', "PULL", "use TARGETS or, for a prefix, ROOT to install at configure"),
     ('ocx_package(a PACKAGES x NO_ROOT)', "NO_ROOT", "ROOT is opt-in now"),
     ('ocx_package(a PACKAGES x INDEX idx)', "INDEX", "use --index <dir> in OCX_ARGS"),
     ('ocx_package(a PACKAGES x NO_INDEX)', "NO_INDEX", "use --remote in OCX_ARGS"),
@@ -1381,6 +1449,21 @@ def targets_empty_report(t):
     t.assert_refused("ocx printed no EnvVars report")
 
 
+@case(needs="fake")
+def report_row_semicolon(t):
+    # a row with ';' would split into extra search directories
+    t.fixture("basic")
+    for key in ("PATH", "CMAKE_PREFIX_PATH"):
+        report = t.write(
+            "report.json",
+            '{"schema_version":2,"items":[{"key":"%s","kind":"path","value":"/a;/b"}],"binaries":[],"entrypoints":[],"integrations":[],"advisories":[]}' % key,
+        )
+        fake_env(t, report)
+        t.mk('ocx_project(dev FILE "${PROJ}" TARGETS)\n')
+        t.conf()
+        t.assert_refused(f"a {key} row of the ocx report contains a semicolon: /a;/b")
+
+
 # --- review round: each case names the finding it covers --------------------------------------------------
 
 
@@ -1404,6 +1487,16 @@ def status_not_json(t):
     t.conf()
     t.assert_refused("ocx printed no status report")
     t.assert_no_out("known groups")
+
+
+@case(needs="fake")
+def status_unknown_lock_state(t):
+    t.fixture("basic")
+    t.wrap(on=[("* status*", t.answer('{"lock":{"current":"corrupt"},"groups":{}}\n'))])
+    t.mk('ocx_project(dev FILE "${PROJ}")\n')
+    t.conf()
+    t.assert_refused("has no usable ocx.lock")
+    t.assert_out("Fix: run: ocx --project")
 
 
 @case(needs="fake")
@@ -1629,7 +1722,7 @@ def package_bad_names(t):
     for body, text in (
         ("ocx_package(ocx PACKAGES x)", "'ocx' is not a usable name"),
         ('ocx_package("a b" PACKAGES x)', "'a b' is not a usable name"),
-        ("ocx_package(PACKAGES x)", "expected exactly one name"),
+        ("ocx_package(a b PACKAGES x)", "expected exactly one name before the keywords, got: a;b"),
         ('ocx_package(tools PACKAGES "")', "is empty"),
         ("ocx_package(tools PACKAGES)", "missing value for PACKAGES"),
         ("ocx_package(1ab PACKAGES x)", "is not a usable name"),
@@ -1663,6 +1756,22 @@ def error_lock_slugs(t):
     t.assert_refused("ocx status exited 1 (other_slug)")
     t.assert_out("Fix: fix the cause ocx names above")
     t.assert_no_out(f"ocx --project {t.prj} lock")
+
+
+@case(needs="fake")
+def error_package_not_found(t):
+    # the exit code and the slug decide the fix, never the message
+    t.fixture("basic")
+    t.mk('ocx_project(dev FILE "${PROJ}" TARGETS)\n')
+    body = t.answer(
+        '{"schema_version":2,"command":"env","exit_code":79,"error":{"kind":"x","detail":"package_not_found","message":"nothing like a slug here","retryable":false,"context":{}}}',
+        "",
+        79,
+    )
+    t.wrap(on=[("* env*", body)])
+    t.conf()
+    t.assert_refused("ocx env exited 79 (package_not_found)")
+    t.assert_out("Fix: check the package identifier, and when OCX_ARGS holds --offline, run ocx pull while online or drop --offline")
 
 
 @case(needs="fake")
@@ -1863,3 +1972,64 @@ def project_path_with_space(t):
     t.ctest()
     t.assert_ok()
     t.assert_out("100% tests passed")
+
+
+# A path that is a shell, a cmd and a Ninja command line at once: the run form must reach ocx as exact
+# argv in the build step and in ctest, and run nothing the name spells.
+SPECIAL_NAME = "s '$x' (y) {z} [w]" if WINDOWS else "s $(touch PWNED) `touch PWNED2` $$x \"q\" 'q' %PATH% !x &<>"
+
+
+@case(needs="warm")
+def project_path_special_characters(t):
+    t.fixture("basic")
+    special = t.dir / SPECIAL_NAME / "proj"
+    special.parent.mkdir()
+    shutil.copytree(t.dir / "proj", special)
+    t.env["SPECIAL"] = posix(special)
+    t.mk(
+        'enable_testing()\nocx_project(dev FILE "$ENV{SPECIAL}")\nshow(dev)\n'
+        'add_custom_target(go ALL COMMAND ${dev_RUN} ninja --version VERBATIM)\n'
+        "add_test(NAME ver COMMAND ${dev_RUN} ninja --version)\n"
+    )
+    t.conf()
+    t.assert_ok()
+    t.assert_out(f"E:dev|{posix(special)}/ocx.toml")
+    t.build()
+    t.expect(t.brc == 0, f"build failed: {t.berr[-300:]}")
+    t.assert_in(t.bout, "1.13.2")
+    t.ctest()
+    t.assert_ok()
+    t.assert_out("100% tests passed")
+    stray = [p.name for p in t.dir.rglob("PWNED*")]
+    t.expect(not stray, f"the path ran a command: {stray}")
+
+
+@case(once=True)
+def module_never_sets_up_ocx(t):
+    # SDK-PROV-01: no `ocx self setup`, no PATH write, no profile edit; comments and the rst block do not count
+    text = Path(t.module).read_text(encoding="utf-8")
+    code = re.sub(r"(?s)#\[=*\[.*?\]=*\]", "", text)
+    code = re.sub(r"(?m)^\s*#.*$", "", code)
+    for what, pattern in (
+        ("ocx self setup", r"\bself\s+setup\b"),
+        ("a PATH write", r"set\(\s*ENV\{PATH\}"),
+        ("a profile edit", r"\.(bashrc|zshrc|profile|bash_profile)\b|PowerShell_profile|config\.fish"),
+    ):
+        t.expect(re.search(pattern, code) is None, f"ocx.cmake holds {what}")
+
+
+@case(needs="warm")
+def module_included_in_one_scope_used_in_another(t):
+    # include(ocx) runs once, in the scope of its first include: every command must work from a sibling directory
+    t.fixture("basic")
+    t.env["ID"] = ninja(t)
+    t.plain("cmake_minimum_required(VERSION 3.25)\nproject(t LANGUAGES NONE)\nadd_subdirectory(a)\nadd_subdirectory(b)\n")
+    t.write("src/a/CMakeLists.txt", f'include("{t.module}")\n')
+    t.write(
+        "src/b/CMakeLists.txt",
+        'ocx_project(dev FILE "${PROJ}")\nocx_package(Foo PACKAGES "$ENV{ID}" ROOT)\nmessage(STATUS "SIBLING|${dev_RUN}")\n'
+        'set(OCX_FROZEN ON)\nocx_project(again FILE "${PROJ}")\n',
+    )
+    t.conf()
+    t.assert_refused("the CMake variable OCX_FROZEN is no longer read")
+    t.assert_out("SIBLING|")

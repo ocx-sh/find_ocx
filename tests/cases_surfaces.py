@@ -432,6 +432,18 @@ def surf_both_share_env(t):
 
 
 @case(needs="warm+fake")
+def surf_policy_change_splits_env(t):
+    # a call that ran under ALLOW_UNVERIFIED is not served to a command after the policy is withdrawn
+    t.project_files("surf")
+    t.wrap(log=True)
+    t.plain(HEAD + "find_package(Python3 3.8 REQUIRED COMPONENTS Interpreter)\n")
+    t.preamble("ocx_policy(ALLOW_UNVERIFIED)\nocx_toolchain(GROUPS deps)\nocx_policy()\nocx_dependency_provider(GROUPS deps)\n")
+    t.conf(t.top_level())
+    t.assert_ok()
+    env_calls(t, 2)
+
+
+@case(needs="warm+fake")
 def surf_both_other_groups(t):
     t.project_files("surf")
     t.wrap(log=True)
@@ -736,6 +748,12 @@ def ca_empty_variable_forwards_nothing(t):
     t.conf("-DOCX_EXTRA_CA_CERTS=")
     t.assert_ok()
     t.assert_no_out("OCX_EXTRA_CA_CERTS")
+    own = t.dir / "own.pem"
+    shutil.copy2(t.fx.ca, own)
+    t.conf(f"-DOCX_EXTRA_CA_CERTS={posix(own)}")
+    t.assert_ok()
+    t.assert_out(f"E:dev|OCX_EXTRA_CA_CERTS={posix(own)}")
+    t.assert_no_out(t.fx.ca)
 
 
 # --- review findings -------------------------------------------------------------------------------------------------------
@@ -862,3 +880,64 @@ def surf_prefix_deduplicated(t):
     major_minor = tuple(int(part) for part in t.cfg.cmake_version.split(".")[:2])
     root = f"{d('pfx')};{d('link')}" if WINDOWS and major_minor < (4, 4) else d("pfx")
     cache_has(t, rf"^Python3_ROOT:PATH={re.escape(root)}$")
+
+
+# --- no read of an unset variable ---------------------------------------------------------------------------------------
+# A project that gates on --warn-uninitialized must be able to use the module (CMK-CORE-03). CMake reports only
+# the files below the source or binary directory, so the module is vendored into the project. The flag runs with
+# the dev error switched off: the project's own reads cannot fail the configure, and only the module's are counted.
+
+
+def vendor(t):
+    (t.dir / "src" / "cmake").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(t.module, t.dir / "src" / "cmake" / "ocx.cmake")
+
+
+def assert_no_module_uninitialized(t):
+    chunks = re.split(r"(?=CMake (?:Deprecation )?(?:Warning|Error))", t.out)[1:]
+    for chunk in chunks:
+        flat = re.sub(r"\s+", " ", chunk)
+        t.expect("uninitialized variable" not in flat or "ocx.cmake" not in flat, f"the module reads an unset variable: {flat[:240]}")
+
+
+@case(needs="warm")
+def uninitialized_core_commands(t):
+    t.fixture("basic")
+    t.env["ID"] = ninja(t)
+    t.env["OCX_BOOTSTRAP_CACHE"] = ""  # reach the default cache root, which reads XDG_CACHE_HOME
+    t.link_ocx("bin")
+    vendor(t)
+    t.allowed_warnings.append("uninitialized variable")
+    t.plain(
+        HEAD + 'include("${CMAKE_CURRENT_LIST_DIR}/cmake/ocx.cmake")\nocx_bootstrap()\nocx_policy(ALLOW_YANKED)\n'
+        'ocx_project(dev FILE "${PROJ}" TARGETS)\nocx_package(Foo PACKAGES "$ENV{ID}" ROOT TARGETS)\nfind_package(Foo QUIET)\n'
+    )
+    t.conf("-UOCX_EXECUTABLE", "--warn-uninitialized", "-Wno-error=dev")
+    t.assert_ok()
+    t.assert_out("(path)")
+    assert_no_module_uninitialized(t)
+
+
+@case(needs="warm")
+def uninitialized_provider_and_toolchain(t):
+    t.project_files("surf")
+    vendor(t)
+    t.allowed_warnings.append("uninitialized variable")
+    t.plain(HEAD + "find_package(Python3 3.8 REQUIRED COMPONENTS Interpreter)\n")
+    t.write("src/ocx_preamble.cmake", 'include("${CMAKE_CURRENT_LIST_DIR}/cmake/ocx.cmake")\nocx_toolchain(GROUPS deps)\nocx_dependency_provider(GROUPS deps)\n')
+    t.conf(t.top_level(), "--warn-uninitialized", "-Wno-error=dev")
+    t.assert_ok()
+    assert_no_module_uninitialized(t)
+
+
+@case()
+def surf_no_ocx_names_the_include_file(t):
+    # the include-file route has no CMakeLists.txt to edit: the fix names the include file
+    t.project_files("surf")
+    t.path = []
+    t.plain(HEAD)
+    t.preamble("ocx_toolchain(GROUPS deps)\n")
+    t.conf(t.top_level(), "-UOCX_EXECUTABLE")
+    t.assert_refused("no usable ocx found, nothing on PATH or in the cache")
+    t.assert_out("or call ocx_bootstrap() in the include file before ocx_toolchain or ocx_dependency_provider")
+    t.assert_no_out("add ocx_bootstrap() to the project")

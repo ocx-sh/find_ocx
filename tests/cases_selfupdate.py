@@ -448,6 +448,29 @@ def su_redirect_to_http(t):
 
 
 @case(server=True)
+def su_redirect_to_ftp(t):
+    new(t)
+    release(t, "ok", "9.9.9")
+    run(t, "-DOCX_SELF_UPDATE_VERSION=v9.9.9", f"-DOCX_SELF_UPDATE_URL={t.fx.url}/redirf/rel/ok")
+    refused(t, "redirected to ftp")
+    t.assert_reqs("cmake", 0)
+    only_pair(t)
+
+
+@case(server=True)
+def su_ca_bundle_semicolon(t):
+    # a ';' in the bundle would add file(DOWNLOAD) options: TLS_VERIFY OFF accepts the untrusted fixture certificate
+    new(t)
+    release(t, "ok", "9.9.9")
+    bogus = t.dir / "bogus.pem"
+    bogus.write_text("not a certificate\n", encoding="ascii")
+    run(t, f"-DOCX_INSTALL_CA_BUNDLE={posix(bogus)};TLS_VERIFY;OFF", "-DOCX_SELF_UPDATE_VERSION=v9.9.9", f"-DOCX_SELF_UPDATE_URL={t.fx.url}/rel/ok")
+    refused(t, "is not a file")
+    t.assert_no_reqs()
+    only_pair(t)
+
+
+@case(server=True)
 def su_redirect_to_https_followed(t):
     new(t)
     release(t, "ok", "9.9.9")

@@ -186,7 +186,7 @@ class Fixture:
     Archives and manifests are built on first use: gzip of the canary costs a second.
     Special paths: /404/*, /500/*, /429/*, /408/* answer that status; /slow/* waits 6 s;
     /flaky/<p> answers 503 once per path and query, then serves <p>; /redir/<p> redirects to
-    plain http; /redirs/<p> redirects to https. Everything else is a file below the fixture root.
+    plain http; /redirs/<p> redirects to https; /redirf/<p> redirects to ftp (no listener). Everything else is a file below the fixture root.
     """
 
     def __init__(self, t):
@@ -305,6 +305,8 @@ class Fixture:
                     if first == "redir":
                         target = f"http://127.0.0.1:{fixture.http_port}{path[len('/redir'):]}"
                         return self.reply(302, b"", [("Location", target)])
+                    if first == "redirf":
+                        return self.reply(302, b"", [("Location", f"ftp://127.0.0.1:1{path[len('/redirf'):]}")])
                     if first == "redirs":
                         target = f"https://{fixture.host}:{fixture.https_port}{path[len('/redirs'):]}"
                         return self.reply(302, b"", [("Location", target)])

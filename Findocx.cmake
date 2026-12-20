@@ -57,10 +57,12 @@ Example
 
 include("${CMAKE_CURRENT_LIST_DIR}/ocx.cmake")
 
-unset(ocx_EXECUTABLE)
-unset(ocx_VERSION)
-unset(ocx_VERSION_FULL)
-unset(ocx_SOURCE)
+# A cache entry (-D, a stale tree) would show through the normal variable and pass the check below unvalidated.
+foreach(__ocx_name ocx_EXECUTABLE ocx_VERSION ocx_VERSION_FULL ocx_SOURCE)
+  unset(${__ocx_name})
+  unset(${__ocx_name} CACHE)
+endforeach()
+unset(__ocx_name)
 set(__ocx_reason "")
 
 __ocx_find(__ocx_found)
