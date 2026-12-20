@@ -2249,10 +2249,12 @@ function(__ocx_resolve)
       file(GLOB entries LIST_DIRECTORIES true RELATIVE "${cache_root}" "${cache_root}/*")
       list(FILTER entries INCLUDE REGEX "^[0-9]")
       # Sort key <core>|<1 release, 0 prerelease>|<entry>: a release outranks its own prerelease.
+      # Only a '-' part before any '+' makes a prerelease; build metadata after '+' never lowers the rank.
       set(keyed "")
       foreach(entry IN LISTS entries)
         string(REGEX REPLACE "[-+].*$" "" entry_core "${entry}")
-        if(entry STREQUAL entry_core)
+        string(REGEX REPLACE "[+].*$" "" entry_nometa "${entry}")
+        if(entry_nometa STREQUAL entry_core)
           list(APPEND keyed "${entry_core}|1|${entry}")
         else()
           list(APPEND keyed "${entry_core}|0|${entry}")

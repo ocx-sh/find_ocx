@@ -486,6 +486,16 @@ def row5_release_before_prerelease(t):
     t.assert_result(release, "cache")
 
 
+@case()
+def row5_build_metadata_is_no_prerelease(t):
+    t.configure(*pair(t))
+    t.assert_ok()
+    release = plant_cache_entry(t, "0.7.0+b", t.canary)
+    t.path = []
+    t.configure()
+    t.assert_result(release, "cache")
+
+
 # --- OCX_INSTALL_VERSION --------------------------------------------------------------------
 
 
