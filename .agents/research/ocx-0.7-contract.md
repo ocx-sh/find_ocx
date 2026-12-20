@@ -851,3 +851,25 @@ A candidate for `ocx-sh/ocx`. No issue is open; the owner decides.
 **A hypothesis, not tested off Linux.** The package unpacked on Linux holds, in `share/terminfo/2/`, the symlinks `2621`, `2621-wl`, `2621A` and `2621a`, each pointing to `../h/hp2621`. `2621A` and `2621a` differ only in case. macOS (APFS) and Windows (NTFS) are case-insensitive by default (section 24.5), so the second symlink names an entry that already exists. A check of "does this entry stay inside the extraction root" that follows the first link on a case-insensitive file system, or that resolves the second link onto the first, would report an escape. The entry that fails is `2621a`, the later of the pair in the listing, which fits. This is a reading of one listing, not a reproduction.
 
 **What a reproduction needs.** A case-insensitive volume and the package above, with the command of the table. A control is a package for the same foreign platform with no names that differ only in case: `ocx.sh/fzf/fzf:0.76.0_20261215` (one file, `fzf`, an AArch64 ELF) is the one the `cross_build` example uses from this commit.
+
+## 26. macOS: a timed-out `execute_process` can hang up the whole process group
+
+**Symptom.** From the commit that added `error_timeout_install_calls` (03af5cc) the `Test (macos-latest)` job hung at random. The step timeout and the job timeout never fired, the log was lost, and the server cancelled the job 5 minutes after the job timeout.
+
+**Proven (macOS runners, `macos-latest`, shards of the scratch branch `diag/macos-stall`).**
+
+- With the harness in its own process group under a watchdog, 7 of 15 shard runs died with `task: Signal received: hangup` (exit 129), and a loop over `-R error_timeout` died at its first start in 2 of 2. A dtrace showed the signal sent in the context of an exiting stand-in for `ocx` whose parent was pid 1, to every process of the group in the same instant.
+- In the real CI shape (`task test` started by the step shell, no `setpgrp`, no watchdog) the step shell, `hosted-compute-agent`, `Runner.Listener` and `Runner.Worker` share one process group (`ps` in run 50575902953: step shell pid 1434, pgid 1003, the same pgid as the agent and both runner processes). Two unfixed shards (jobs 156058142559 and 156058142621, the harness of 6af79aa, a loop over `-R error_timeout`) lost the runner: the `Harness` step stayed `in_progress`, no log exists (the log API answers `BlobNotFound`), the 12 min job timeout (03:42:12) did not fire, and the server cancelled both jobs at 03:47:12 and 03:47:13 with the annotation `The job has exceeded the maximum execution time of 12m0s`.
+- With every harness command in its own session, the same loop ran 23 and 22 rounds of the 6 timeout tests (run 50575902953, jobs 156058142432 and 156058142577) and 23 and 24 rounds (run 50577424139, jobs 156062828396 and 156062828587) with no death, no hang and no failed round. The full suite passed in both runs (1220 of 1220, jobs 156058142635 and 156062828591).
+
+**Mechanism (fits every observation; the kernel path was not read in the XNU source).**
+
+1. The cases `error_timeout` and `error_timeout_install_calls` set a 1 s limit, so the stand-in is a grandchild of the configuring `cmake` (`execute_process(COMMAND cmake -E env ... -- ocx ... TIMEOUT 1)`).
+2. On a timeout CMake kills the tree: SIGSTOP the child, run `ps` to find its children, recurse, SIGKILL, and on macOS SIGCONT. A process of the group is stopped while `ps` runs.
+3. The killed `cmake -E env` can finish before the killed stand-in does, so the stand-in is briefly an orphan of launchd (pid 1).
+4. When that orphan exits, the BSD job-control rule treats its process group as newly orphaned (its parent is in another group of the same session). A group with a stopped member (another case inside its own kill walk) then gets SIGHUP and SIGCONT on every member.
+5. Unproven by reading the kernel, proven by the runs above: in the CI step that group is the runner's, so the runner dies with the harness.
+
+**Why a change in the module is not the fix.** A consumer has one configure and one fatal timeout, so no second stopped tree exists.
+
+**Why the harness starts every command in its own session.** `start_new_session=True` (setsid) gives each command a session and a process group of its own. launchd is not in that session, so the rule of step 4 does not apply, and a job-control signal reaches only that command's processes, never ctest, task or the runner. `NEW_SESSION` in `tests/harness.py` is the one place; `tests/run_examples.py` sets the same option on its single call. Windows ignores the option. Nothing in `tests/` signals a process group or relies on children sharing the harness's group.
