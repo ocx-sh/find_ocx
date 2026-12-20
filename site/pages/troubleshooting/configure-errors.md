@@ -17,7 +17,7 @@ The [discovery order](../guides/get-ocx.md#order) says which source is read firs
 
 | Message (`<what>`) | Cause | Fix |
 |---|---|---|
-| `no usable ocx found, nothing on PATH or in the cache` | No source passes and no download is permitted. On the include-file route the fix names the include file instead of the project. | `add ocx_bootstrap() to the project, or pass -DOCX_BOOTSTRAP=ON, or set OCX_EXECUTABLE` |
+| `no usable ocx found, nothing on PATH or in the cache` | No source passes and no download is permitted. | `add ocx_bootstrap() to the project, or pass -DOCX_BOOTSTRAP=ON, or set OCX_EXECUTABLE` |
 | `no usable ocx found, rejected:` followed by `- <path>: <reason>` lines | A `PATH` or cache candidate failed. The reason says why, such as `not ocx JSON`, `ocx <version> is below 0.7.0` or `contract <key> is <got>, find_ocx needs <want>`. | The same fix, or put an ocx 0.7.0 or newer on `PATH`. |
 | `no usable ocx found ...` under `OCX_BOOTSTRAP=OFF` | The download is forbidden. | `set OCX_EXECUTABLE or put ocx 0.7.0 or newer on PATH, because OCX_BOOTSTRAP=OFF forbids the download` |
 | `OCX_EXECUTABLE=<path> was rejected: <reason>` | The explicit path fails and has no fallback. A cached `-D` value from an earlier tree is the usual cause. | `point OCX_EXECUTABLE at a working ocx 0.7.0 or newer, or drop it (cmake -UOCX_EXECUTABLE clears a cached value, unset OCX_EXECUTABLE the environment's)` |
@@ -44,7 +44,7 @@ The recordings of [Add or change a pinned tool](../guides/add-a-tool.md#refresh-
 | `ocx printed no status report` or `ocx printed no EnvVars report` | A root flag in `OCX_ARGS`, such as `--quiet`, silenced the report. | `run the same ocx command by hand and check its output, and drop any root flag in OCX_ARGS that silences it, such as --quiet` |
 | `ocx <word> exited <code> (<detail>): <message>` | An ocx call failed. The message is ocx's own text. | Per code, see [Exit codes](exit-codes.md). |
 | `ocx <word> did not finish: <rc> (limit <n> s)` | The call passed its limit of 120 s for `status` or 1800 s for `env`. | `run the configure again, or run the same ocx command by hand to see where it stops` |
-| `<what> contains a semicolon: <value>`, or a generator expression in its place | The prefix is a CMake list, so a `;` splits it, and CMake would evaluate a `$<` in the build command. | `use a value without ';', the command prefix is a CMake list` |
+| `<what> contains a semicolon: <value>`, or a generator expression | The prefix is a CMake list, so a `;` splits it and `$<` is evaluated. | `use a value without ';', the command prefix is a CMake list` |
 | `ocx_project: the argument after <word> is empty`, or the name is empty | A variable passed to the call is unset. | `set the variable that holds it before the call, or drop that argument` |
 
 ## Error: a call, a package or a target is refused {#packages-and-targets}
@@ -54,10 +54,10 @@ The same text with `ocx_package` in place of `ocx_project` applies to a package 
 
 | Message (`<what>`) | Cause | Fix |
 |---|---|---|
-| `ocx_project: expected exactly one name before the keywords, got: <words>` | The name is missing, or a 0.4 form such as `NAME` or `BINS` was used. A name that is a keyword of the command is refused as `the name '<word>' is a keyword of the command`. | `use ocx_project(<name> [FILE f] [GROUPS g...] [TOOLS t...] [TARGETS] [LAZY_MODE m] [EXEC_OPTIONS o...])`, see [Move from 0.4 to 1.0](../guides/migrate-1-0.md) |
+| `ocx_project: expected exactly one name before the keywords, got: <words>` | The name is missing, is a keyword, or a 0.4 form such as `NAME` or `BINS` was used. | `use ocx_project(<name> [FILE f] [GROUPS g...] [TOOLS t...] [TARGETS] [LAZY_MODE m] [EXEC_OPTIONS o...])`, see [Move from 0.4 to 1.0](../guides/migrate-1-0.md) |
 | `ocx_package: expected exactly one name before the keywords, got: <words>` | The same for packages. | `use ocx_package(<name> PACKAGES <id>... [TOOLS t...] [TARGETS] [ROOT] [PLATFORM p] [LAZY_MODE m] [EXEC_OPTIONS o...])` |
 | `ocx_project: '<name>' is not a usable name` | The name has other characters, or it is `ocx`. | `use letters, digits and '_', and not 'ocx', which the bootstrap owns` |
-| `ocx_package(<name>): PACKAGES is missing` | No identifier follows, or one starts with `-` and ocx would read it as an option. | `list at least one package identifier after PACKAGES`, and put options in `EXEC_OPTIONS` |
+| `ocx_package(<name>): PACKAGES is missing` | No identifier follows, or one starts with `-`. | `list at least one package identifier after PACKAGES` |
 | `<command>: missing value for <keyword>` | A keyword has no value. | `give each keyword a value` |
 | `ocx_package(<name>): PLATFORM has no use without ROOT` | Foreign content is not runnable. | `add ROOT, or drop PLATFORM` |
 | `ocx_package(<name>): TOOLS filters targets, and there are none` | `TOOLS` without `TARGETS`. | `add TARGETS, or drop TOOLS` |
