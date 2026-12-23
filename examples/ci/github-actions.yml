@@ -29,7 +29,7 @@ jobs:
         with:
           persist-credentials: false
       # One ocx on PATH: the module adopts it, so the build downloads no second copy.
-      - uses: ocx-sh/setup-ocx@25fa771f8572572dc64528db89560de68a163a0e # v1.4.0
+      - uses: ocx-sh/setup-ocx@808def05c25eb1e127026591d3dedcf104183821 # v1.4.2
         with:
           version: "0.7.0"
       # A changed ocx.lock is a new key; the store then holds exactly the locked packages.
